@@ -8,16 +8,19 @@ import {
 } from "@/lib/integrations/meta";
 import { processIncomingMessage } from "@/lib/ai/agent";
 
+export const dynamic = "force-dynamic";
+
 /**
  * Global Multi-Tenant Meta Webhook Verification (GET)
  * Configure a single webhook URL in Meta for Developers: https://atendik.com/api/webhooks/meta
  */
 export async function GET(request: NextRequest) {
   const mode = request.nextUrl.searchParams.get("hub.mode");
-  const token = request.nextUrl.searchParams.get("hub.verify_token");
+  const token = request.nextUrl.searchParams.get("hub.verify_token")?.trim() || "";
   const challenge = request.nextUrl.searchParams.get("hub.challenge");
 
-  const globalVerifyToken = process.env.META_WEBHOOK_VERIFY_TOKEN?.trim();
+  const globalVerifyToken =
+    process.env.META_WEBHOOK_VERIFY_TOKEN?.trim().replace(/^["']|["']$/g, "") || "";
 
   if (mode === "subscribe" && challenge && token) {
     if (globalVerifyToken && token === globalVerifyToken) {
@@ -36,6 +39,9 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  console.warn(
+    `[meta-webhook] GET verification rejected: mode=${mode || ""} hasGlobalToken=${Boolean(globalVerifyToken)} expectedLen=${globalVerifyToken.length} providedLen=${token.length}`
+  );
   return new NextResponse("Forbidden", { status: 403 });
 }
 
