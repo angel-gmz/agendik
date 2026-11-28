@@ -3,6 +3,7 @@ import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret, encryptSecret, maskSecret } from "@/lib/crypto";
 import { isGoogleOAuthConfigured } from "@/lib/integrations/google-calendar";
+import { getMetaEmbeddedSignupConfig } from "@/lib/integrations/meta";
 import { canActivateChannel } from "@/lib/billing/entitlements";
 import { ChannelType } from "@prisma/client";
 import { processIncomingMessage } from "@/lib/ai/agent";
@@ -59,6 +60,7 @@ export async function GET(
           }
         : { connected: false },
       googleOAuthConfigured: isGoogleOAuthConfigured(),
+      metaEmbeddedSignup: getMetaEmbeddedSignupConfig(),
       notificationRule,
       notificationLogs,
     });
