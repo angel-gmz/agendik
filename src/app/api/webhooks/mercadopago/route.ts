@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SubscriptionStatus } from "@prisma/client";
+import { SubscriptionStatus, TenantRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sendTransactionalEmail } from "@/lib/notifications";
 import {
@@ -19,6 +19,8 @@ export async function POST(request: NextRequest) {
     const topic = String(body.type || body.topic || url.searchParams.get("type") || url.searchParams.get("topic") || "");
     const dataId = String(body?.data?.id || url.searchParams.get("data.id") || url.searchParams.get("id") || "");
 
+    console.info(`[mp-webhook] incoming topic=${topic} dataId=${dataId}`);
+
     const signatureValid = verifyMpWebhookSignature({
       xSignature: request.headers.get("x-signature"),
       xRequestId: request.headers.get("x-request-id"),
@@ -26,6 +28,9 @@ export async function POST(request: NextRequest) {
     });
 
     if (!signatureValid) {
+      console.warn(
+        `[mp-webhook] 401 invalid signature topic=${topic} dataId=${dataId} hasHeader=${Boolean(request.headers.get("x-signature"))}`
+      );
       return NextResponse.json({ error: "Firma de webhook inválida" }, { status: 401 });
     }
 
@@ -106,10 +111,16 @@ export async function POST(request: NextRequest) {
       }
 
       if (!tenant || !targetPlan) {
+        console.warn(
+          `[mp-webhook] ignored: tenant/plan not found preapprovalId=${preapproval.id} planId=${preapproval.preapproval_plan_id || ""} extRef=${preapproval.external_reference || ""}`
+        );
         return NextResponse.json({ ok: true, ignored: "tenant o plan no encontrado" });
       }
 
       const mappedStatus = mapMpStatusToSubscriptionStatus(preapproval.status);
+      console.info(
+        `[mp-webhook] matched tenant=${tenant.slug} plan=${targetPlan.code} mpStatus=${preapproval.status} mapped=${mappedStatus}`
+      );
       const nextPeriodEnd = preapproval.next_payment_date
         ? new Date(preapproval.next_payment_date)
         : mappedStatus === SubscriptionStatus.ACTIVE
@@ -151,7 +162,16 @@ export async function POST(request: NextRequest) {
       });
 
       // Notify tenant owner by email on subscription activation or cancellation (non-blocking)
-      const notifyEmail = preapproval.payer_email || tenant.mpPayerEmail || tenant.email;
+      let notifyEmail = preapproval.payer_email || tenant.mpPayerEmail || tenant.email || "";
+      if (!notifyEmail || notifyEmail.endsWith(".local")) {
+        const owner = await prisma.tenantMembership.findFirst({
+          where: { tenantId: tenant.id, role: TenantRole.OWNER },
+          include: { user: { select: { email: true } } },
+        });
+        if (owner?.user?.email) {
+          notifyEmail = owner.user.email;
+        }
+      }
       if (notifyEmail) {
         try {
           const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
