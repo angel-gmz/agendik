@@ -3,6 +3,8 @@ import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ChannelType, ConversationStatus } from "@prisma/client";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ tenantSlug: string }> }

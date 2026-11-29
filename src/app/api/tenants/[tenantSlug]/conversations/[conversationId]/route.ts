@@ -3,6 +3,9 @@ import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ConversationStatus, MessageRole } from "@prisma/client";
 import { dispatchChannelOutbound } from "@/lib/integrations/meta";
+import { publishInboxEvent } from "@/lib/realtime";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(
   _request: NextRequest,
@@ -78,13 +81,32 @@ export async function POST(
       },
     });
 
+    const now = new Date();
     await prisma.conversation.update({
       where: { id: conversation.id },
       data: {
         status: ConversationStatus.HUMAN_HANDOFF,
         needsHumanAttention: false,
         assignedUserId: session.userId,
-        lastMessageAt: new Date(),
+        lastMessageAt: now,
+      },
+    });
+
+    publishInboxEvent({
+      type: "message.created",
+      tenantId: tenant.id,
+      conversationId: conversation.id,
+      channel: conversation.channel,
+      lastMessageAt: now.toISOString(),
+      status: ConversationStatus.HUMAN_HANDOFF,
+      needsHumanAttention: false,
+      message: {
+        id: message.id,
+        role: message.role,
+        content: message.content,
+        createdAt: message.createdAt.toISOString(),
+        tokensInput: message.tokensInput,
+        tokensOutput: message.tokensOutput,
       },
     });
 
@@ -144,6 +166,14 @@ export async function PATCH(
     if (updated.count === 0) {
       return NextResponse.json({ error: "Conversación no encontrada" }, { status: 404 });
     }
+
+    publishInboxEvent({
+      type: "conversation.updated",
+      tenantId: tenant.id,
+      conversationId,
+      status,
+      needsHumanAttention: false,
+    });
 
     return NextResponse.json({ ok: true, status });
   } catch (err) {

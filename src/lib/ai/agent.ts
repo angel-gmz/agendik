@@ -14,6 +14,7 @@ import {
 } from "../scheduling/engine";
 import { getTenantUsageSummary, recordUsage } from "../usage";
 import { dispatchTenantNotification } from "../notifications";
+import { publishInboxEvent } from "../realtime";
 import {
   ChannelType,
   ConversationStatus,
@@ -142,6 +143,14 @@ async function runLocalSimulator(params: {
         handoffReason: "Solicitado por el cliente",
       },
     });
+    publishInboxEvent({
+      type: "conversation.updated",
+      tenantId: params.tenantId,
+      conversationId: params.conversationId,
+      status: ConversationStatus.HUMAN_HANDOFF,
+      needsHumanAttention: true,
+      handoffReason: "Solicitado por el cliente",
+    });
     await recordUsage(params.tenantId, { humanHandoffCount: 1 });
     await dispatchTenantNotification({
       tenantId: params.tenantId,
@@ -224,7 +233,7 @@ export async function processIncomingMessage(
   const { conversation, contact } = await resolveOrCreateContactAndConversation(input);
 
   // Store incoming user message
-  await prisma.message.create({
+  const userMessage = await prisma.message.create({
     data: {
       tenantId: tenant.id,
       conversationId: conversation.id,
@@ -234,9 +243,28 @@ export async function processIncomingMessage(
     },
   });
 
+  const userMessageAt = new Date();
   await prisma.conversation.update({
     where: { id: conversation.id },
-    data: { lastMessageAt: new Date() },
+    data: { lastMessageAt: userMessageAt },
+  });
+
+  publishInboxEvent({
+    type: "message.created",
+    tenantId: tenant.id,
+    conversationId: conversation.id,
+    channel: conversation.channel,
+    lastMessageAt: userMessageAt.toISOString(),
+    status: conversation.status,
+    needsHumanAttention: conversation.needsHumanAttention,
+    message: {
+      id: userMessage.id,
+      role: userMessage.role,
+      content: userMessage.content,
+      createdAt: userMessage.createdAt.toISOString(),
+      tokensInput: userMessage.tokensInput,
+      tokensOutput: userMessage.tokensOutput,
+    },
   });
 
   await recordUsage(tenant.id, { messagesCount: 1 });
@@ -264,12 +292,28 @@ export async function processIncomingMessage(
   ) {
     const pausedReply =
       "En este momento nuestro asistente virtual está temporalmente inactivo. Un miembro del equipo te atenderá pronto.";
-    await prisma.message.create({
+    const pausedMessage = await prisma.message.create({
       data: {
         tenantId: tenant.id,
         conversationId: conversation.id,
         role: MessageRole.ASSISTANT,
         content: pausedReply,
+      },
+    });
+    publishInboxEvent({
+      type: "message.created",
+      tenantId: tenant.id,
+      conversationId: conversation.id,
+      channel: conversation.channel,
+      lastMessageAt: pausedMessage.createdAt.toISOString(),
+      status: conversation.status,
+      message: {
+        id: pausedMessage.id,
+        role: pausedMessage.role,
+        content: pausedMessage.content,
+        createdAt: pausedMessage.createdAt.toISOString(),
+        tokensInput: pausedMessage.tokensInput,
+        tokensOutput: pausedMessage.tokensOutput,
       },
     });
     return {
@@ -287,12 +331,28 @@ export async function processIncomingMessage(
   if (usage.messageLimitReached || usage.tokenLimitReached) {
     const quotaReply =
       "En este momento nuestro asistente virtual alcanzó su límite mensual. Un miembro del equipo te atenderá pronto.";
-    await prisma.message.create({
+    const quotaMessage = await prisma.message.create({
       data: {
         tenantId: tenant.id,
         conversationId: conversation.id,
         role: MessageRole.ASSISTANT,
         content: quotaReply,
+      },
+    });
+    publishInboxEvent({
+      type: "message.created",
+      tenantId: tenant.id,
+      conversationId: conversation.id,
+      channel: conversation.channel,
+      lastMessageAt: quotaMessage.createdAt.toISOString(),
+      status: conversation.status,
+      message: {
+        id: quotaMessage.id,
+        role: quotaMessage.role,
+        content: quotaMessage.content,
+        createdAt: quotaMessage.createdAt.toISOString(),
+        tokensInput: quotaMessage.tokensInput,
+        tokensOutput: quotaMessage.tokensOutput,
       },
     });
     return {
@@ -320,7 +380,7 @@ export async function processIncomingMessage(
         "Te estoy transfiriendo con un asesor humano del equipo.",
     });
 
-    await prisma.message.create({
+    const simMessage = await prisma.message.create({
       data: {
         tenantId: tenant.id,
         conversationId: conversation.id,
@@ -328,6 +388,24 @@ export async function processIncomingMessage(
         content: sim.reply,
         provider: runtime.provider,
         model: "local-simulator",
+      },
+    });
+
+    publishInboxEvent({
+      type: "message.created",
+      tenantId: tenant.id,
+      conversationId: conversation.id,
+      channel: conversation.channel,
+      lastMessageAt: simMessage.createdAt.toISOString(),
+      status: sim.escalated ? ConversationStatus.HUMAN_HANDOFF : ConversationStatus.AI_ACTIVE,
+      needsHumanAttention: sim.escalated ? true : undefined,
+      message: {
+        id: simMessage.id,
+        role: simMessage.role,
+        content: simMessage.content,
+        createdAt: simMessage.createdAt.toISOString(),
+        tokensInput: simMessage.tokensInput,
+        tokensOutput: simMessage.tokensOutput,
       },
     });
 
@@ -606,6 +684,14 @@ REGLAS ESTRICTAS:
               handoffReason: reason,
             },
           });
+          publishInboxEvent({
+            type: "conversation.updated",
+            tenantId: tenant.id,
+            conversationId: conversation.id,
+            status: ConversationStatus.HUMAN_HANDOFF,
+            needsHumanAttention: true,
+            handoffReason: reason,
+          });
           await recordUsage(tenant.id, { humanHandoffCount: 1 });
           await dispatchTenantNotification({
             tenantId: tenant.id,
@@ -753,6 +839,14 @@ REGLAS ESTRICTAS:
               handoffReason: reason,
             },
           });
+          publishInboxEvent({
+            type: "conversation.updated",
+            tenantId: tenant.id,
+            conversationId: conversation.id,
+            status: ConversationStatus.HUMAN_HANDOFF,
+            needsHumanAttention: true,
+            handoffReason: reason,
+          });
           await recordUsage(tenant.id, { humanHandoffCount: 1 });
           await dispatchTenantNotification({
             tenantId: tenant.id,
@@ -776,7 +870,7 @@ REGLAS ESTRICTAS:
       ? tenant.agentConfig.handoffMessage
       : "Disculpa, ¿podrías darme un poco más de detalle para ayudarte mejor?");
 
-  await prisma.message.create({
+  const assistantMessage = await prisma.message.create({
     data: {
       tenantId: tenant.id,
       conversationId: conversation.id,
@@ -786,6 +880,29 @@ REGLAS ESTRICTAS:
       tokensOutput,
       provider: runtime.provider,
       model: runtime.modelName,
+    },
+  });
+
+  await prisma.conversation.update({
+    where: { id: conversation.id },
+    data: { lastMessageAt: assistantMessage.createdAt },
+  });
+
+  publishInboxEvent({
+    type: "message.created",
+    tenantId: tenant.id,
+    conversationId: conversation.id,
+    channel: conversation.channel,
+    lastMessageAt: assistantMessage.createdAt.toISOString(),
+    status: escalated ? ConversationStatus.HUMAN_HANDOFF : ConversationStatus.AI_ACTIVE,
+    needsHumanAttention: escalated ? true : undefined,
+    message: {
+      id: assistantMessage.id,
+      role: assistantMessage.role,
+      content: assistantMessage.content,
+      createdAt: assistantMessage.createdAt.toISOString(),
+      tokensInput: assistantMessage.tokensInput,
+      tokensOutput: assistantMessage.tokensOutput,
     },
   });
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { processIncomingMessage } from "@/lib/ai/agent";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { publishInboxEvent } from "@/lib/realtime";
 import { ChannelType } from "@prisma/client";
 
 const messageSchema = z.object({
@@ -214,9 +215,20 @@ export async function PATCH(
     }
 
     if (Object.keys(contactUpdates).length > 0) {
-      await prisma.contact.update({
+      const updatedContact = await prisma.contact.update({
         where: { id: conv.contactId },
         data: contactUpdates,
+      });
+
+      publishInboxEvent({
+        type: "contact.updated",
+        tenantId: tenant.id,
+        conversationId: conv.id,
+        contact: {
+          name: updatedContact.name,
+          email: updatedContact.email,
+          phone: updatedContact.phone,
+        },
       });
     }
 
