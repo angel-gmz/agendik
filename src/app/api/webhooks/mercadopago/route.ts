@@ -58,15 +58,52 @@ export async function POST(request: NextRequest) {
       }
 
       const preapproval = await getMpSubscription(preapprovalId);
+      let tenant = null;
+      let targetPlan = null;
+
       const parsedRef = parseExternalReference(preapproval.external_reference);
-      if (!parsedRef) {
-        return NextResponse.json({ ok: true, ignored: "external_reference inválido" });
+      if (parsedRef) {
+        [tenant, targetPlan] = await Promise.all([
+          prisma.tenant.findUnique({ where: { id: parsedRef.tenantId } }),
+          prisma.plan.findUnique({ where: { code: parsedRef.planCode } }),
+        ]);
       }
 
-      const [tenant, targetPlan] = await Promise.all([
-        prisma.tenant.findUnique({ where: { id: parsedRef.tenantId } }),
-        prisma.plan.findUnique({ where: { code: parsedRef.planCode } }),
-      ]);
+      // Fallback for preapproval_plan checkouts (no external_reference on preapproval)
+      if ((!tenant || !targetPlan) && preapproval.preapproval_plan_id) {
+        const checkoutEvent = await prisma.billingEvent.findFirst({
+          where: { externalId: preapproval.preapproval_plan_id },
+          orderBy: { createdAt: "desc" },
+        });
+        if (checkoutEvent) {
+          tenant = await prisma.tenant.findUnique({ where: { id: checkoutEvent.tenantId } });
+          if (checkoutEvent.planCode) {
+            targetPlan = await prisma.plan.findUnique({ where: { code: checkoutEvent.planCode } });
+          }
+        }
+        if (!tenant) {
+          const byPlanId = await prisma.tenant.findFirst({
+            where: { mpPreapprovalId: preapproval.preapproval_plan_id },
+            include: { plan: true },
+          });
+          if (byPlanId) {
+            tenant = byPlanId;
+            targetPlan = targetPlan || byPlanId.plan;
+          }
+        }
+      }
+
+      // Fallback by existing subscription preapproval.id (e.g. renewal or cancellation)
+      if (!tenant) {
+        const bySubId = await prisma.tenant.findFirst({
+          where: { mpPreapprovalId: preapproval.id },
+          include: { plan: true },
+        });
+        if (bySubId) {
+          tenant = bySubId;
+          targetPlan = targetPlan || bySubId.plan;
+        }
+      }
 
       if (!tenant || !targetPlan) {
         return NextResponse.json({ ok: true, ignored: "tenant o plan no encontrado" });

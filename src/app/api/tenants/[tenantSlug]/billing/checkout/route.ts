@@ -4,7 +4,7 @@ import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   cancelMpSubscription,
-  createMpSubscription,
+  createMpSubscriptionPlan,
   isMercadoPagoConfigured,
 } from "@/lib/billing/mercadopago";
 
@@ -73,21 +73,14 @@ export async function POST(
       });
     }
 
-    // Paid plan: Live Mercado Pago or Local Simulator
+    // Paid plan: Live Mercado Pago (preapproval_plan without payer_email) or Local Simulator
     if (isMercadoPagoConfigured()) {
-      if (!payerEmail || !payerEmail.includes("@")) {
-        return NextResponse.json(
-          { error: "Se requiere un correo electrónico válido para crear la suscripción en Mercado Pago." },
-          { status: 400 }
-        );
-      }
-
       const origin =
         process.env.NEXT_PUBLIC_APP_URL ||
         `${request.nextUrl.protocol}//${request.nextUrl.host}`;
       const backUrl = `${origin}/dashboard/${tenant.slug}/billing?mp_status=returned&plan=${targetPlan.code}`;
 
-      const preapproval = await createMpSubscription({
+      const mpPlan = await createMpSubscriptionPlan({
         tenantId: tenant.id,
         tenantSlug: tenant.slug,
         tenantName: tenant.name,
@@ -95,15 +88,13 @@ export async function POST(
         planName: targetPlan.name,
         amountCents: targetPlan.priceMonthlyCents,
         currency: targetPlan.currency,
-        payerEmail,
         backUrl,
       });
 
       await prisma.tenant.update({
         where: { id: tenant.id },
         data: {
-          mpPayerEmail: payerEmail,
-          mpPreapprovalId: preapproval.id,
+          mpPreapprovalId: mpPlan.id,
         },
       });
 
@@ -111,14 +102,15 @@ export async function POST(
         data: {
           tenantId: tenant.id,
           provider: "MERCADOPAGO",
-          eventType: "SUBSCRIPTION_CREATED",
-          externalId: preapproval.id,
+          eventType: "SUBSCRIPTION_CHECKOUT_CREATED",
+          externalId: mpPlan.id,
           planCode: targetPlan.code,
           amountCents: targetPlan.priceMonthlyCents,
           currency: targetPlan.currency,
           status: "PENDING",
           metadataJson: {
-            initPoint: preapproval.init_point || preapproval.sandbox_init_point || null,
+            initPoint: mpPlan.init_point || null,
+            preapprovalPlanId: mpPlan.id,
           },
         },
       });
@@ -126,8 +118,8 @@ export async function POST(
       return NextResponse.json({
         ok: true,
         mode: "MERCADOPAGO",
-        preapprovalId: preapproval.id,
-        checkoutUrl: preapproval.init_point || preapproval.sandbox_init_point,
+        preapprovalId: mpPlan.id,
+        checkoutUrl: mpPlan.init_point,
       });
     }
 

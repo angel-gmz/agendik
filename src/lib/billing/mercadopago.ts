@@ -13,6 +13,7 @@ export function getMercadoPagoCurrency(): string {
 
 export interface MpPreapprovalResponse {
   id: string;
+  preapproval_plan_id?: string;
   init_point?: string;
   sandbox_init_point?: string;
   status: string; // pending | authorized | paused | cancelled
@@ -26,6 +27,13 @@ export interface MpPreapprovalResponse {
     transaction_amount: number;
     currency_id: string;
   };
+}
+
+export interface MpPreapprovalPlanResponse {
+  id: string;
+  init_point: string;
+  status: string;
+  reason?: string;
 }
 
 export function mapMpStatusToSubscriptionStatus(mpStatus: string): SubscriptionStatus {
@@ -42,6 +50,57 @@ export function mapMpStatusToSubscriptionStatus(mpStatus: string): SubscriptionS
     default:
       return SubscriptionStatus.PAST_DUE;
   }
+}
+
+/**
+ * Creates a Mercado Pago subscription plan (POST /preapproval_plan) so customers
+ * can pay directly on Mercado Pago's hosted checkout without providing payer_email upfront.
+ */
+export async function createMpSubscriptionPlan(params: {
+  tenantId: string;
+  tenantSlug: string;
+  tenantName: string;
+  planCode: PlanCode;
+  planName: string;
+  amountCents: number;
+  currency?: string;
+  backUrl: string;
+}): Promise<MpPreapprovalPlanResponse> {
+  const token = process.env.MP_ACCESS_TOKEN?.trim();
+  if (!token) {
+    throw new Error("MP_ACCESS_TOKEN no está configurado");
+  }
+
+  const currencyId = (params.currency || getMercadoPagoCurrency()).toUpperCase();
+  const transactionAmount = Number((params.amountCents / 100).toFixed(2));
+
+  const payload = {
+    reason: `Atendik — Plan ${params.planName} (${params.tenantName})`,
+    auto_recurring: {
+      frequency: 1,
+      frequency_type: "months",
+      transaction_amount: transactionAmount,
+      currency_id: currencyId,
+    },
+    back_url: params.backUrl,
+  };
+
+  const res = await fetch(`${MP_API_BASE}/preapproval_plan`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    const detail = data?.message || data?.cause?.[0]?.description || `HTTP ${res.status}`;
+    throw new Error(`Error creando plan de suscripción en Mercado Pago: ${detail}`);
+  }
+
+  return data as MpPreapprovalPlanResponse;
 }
 
 export async function createMpSubscription(params: {

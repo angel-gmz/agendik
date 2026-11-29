@@ -387,25 +387,6 @@ export default function BillingPage() {
         </div>
       </div>
 
-      {/* Payer Email for Mercado Pago */}
-      {data.mpConfigured && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <label className="mb-1 block text-xs font-semibold text-slate-700">
-            Correo de facturación de Mercado Pago
-          </label>
-          <input
-            type="email"
-            value={payerEmail}
-            onChange={(e) => setPayerEmail(e.target.value)}
-            placeholder="tu-correo@clinica.mx"
-            className="w-full max-w-md rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-          <p className="mt-1 text-[11px] text-slate-500">
-            Mercado Pago utilizará este correo para asociar tu suscripción recurrente y enviar recibos.
-          </p>
-        </div>
-      )}
-
       {/* Plans Catalog */}
       <div className="grid gap-5 lg:grid-cols-3">
         {data.plans.map((plan) => {
