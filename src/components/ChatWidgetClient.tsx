@@ -130,9 +130,21 @@ function SafeMarkdown({ content }: { content: string }) {
 export default function ChatWidgetClient({
   tenantSlug,
   embedded = false,
+  fillContainer = false,
+  senderName,
+  senderEmail,
+  senderPhone,
+  storageKeySuffix,
+  onClose,
 }: {
   tenantSlug: string;
   embedded?: boolean;
+  fillContainer?: boolean;
+  senderName?: string;
+  senderEmail?: string;
+  senderPhone?: string;
+  storageKeySuffix?: string;
+  onClose?: () => void;
 }) {
   const [tenant, setTenant] = useState<TenantPublicInfo | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -143,10 +155,10 @@ export default function ChatWidgetClient({
   const [error, setError] = useState("");
 
   // Lead capture inline state (during HUMAN_HANDOFF)
-  const [contactSaved, setContactSaved] = useState(false);
-  const [leadName, setLeadName] = useState("");
-  const [leadEmail, setLeadEmail] = useState("");
-  const [leadPhone, setLeadPhone] = useState("");
+  const [contactSaved, setContactSaved] = useState(Boolean(senderEmail || senderPhone));
+  const [leadName, setLeadName] = useState(senderName || "");
+  const [leadEmail, setLeadEmail] = useState(senderEmail || "");
+  const [leadPhone, setLeadPhone] = useState(senderPhone || "");
   const [savingLead, setSavingLead] = useState(false);
 
   // Resolution rating state
@@ -156,7 +168,9 @@ export default function ChatWidgetClient({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isNearBottomRef = useRef(true);
 
-  const storageKey = `agenteia_conv_${tenantSlug}`;
+  const storageKey = storageKeySuffix
+    ? `agenteia_conv_${tenantSlug}_${storageKeySuffix}`
+    : `agenteia_conv_${tenantSlug}`;
 
   const scrollToBottom = useCallback((force = false) => {
     const el = scrollRef.current;
@@ -289,6 +303,9 @@ export default function ChatWidgetClient({
         body: JSON.stringify({
           text,
           conversationId: conversationId || undefined,
+          ...(senderName ? { senderName } : {}),
+          ...(senderEmail ? { senderEmail } : {}),
+          ...(senderPhone ? { senderPhone } : {}),
         }),
       });
       const data = await res.json();
@@ -397,7 +414,9 @@ export default function ChatWidgetClient({
   return (
     <div
       className={`flex flex-col bg-white ${
-        embedded
+        fillContainer
+          ? "h-full w-full"
+          : embedded
           ? "h-[100dvh] w-full"
           : "mx-auto h-[100dvh] w-full max-w-2xl overflow-hidden sm:h-[calc(100dvh-3rem)] sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-xl"
       }`}
@@ -444,10 +463,16 @@ export default function ChatWidgetClient({
             </button>
           )}
 
-          {embedded && (
+          {(embedded || onClose) && (
             <button
               type="button"
-              onClick={() => window.parent?.postMessage({ type: "agenteia:close" }, "*")}
+              onClick={() => {
+                if (onClose) {
+                  onClose();
+                } else {
+                  window.parent?.postMessage({ type: "agenteia:close" }, "*");
+                }
+              }}
               title="Cerrar chat"
               className="rounded-lg p-1.5 transition hover:bg-white/20"
             >

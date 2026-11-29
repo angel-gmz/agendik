@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -16,7 +17,9 @@ import {
   ExternalLink,
   LogOut,
   Building2,
+  LifeBuoy,
 } from "lucide-react";
+import DashboardSupportWidget from "./DashboardSupportWidget";
 
 interface TenantSummary {
   id: string;
@@ -28,19 +31,27 @@ interface TenantSummary {
 export default function DashboardShell({
   currentTenant,
   userTenants,
+  userName,
   userEmail,
   isSuperAdmin = false,
+  supportTenantSlug = null,
   children,
 }: {
   currentTenant: TenantSummary;
   userTenants: TenantSummary[];
+  userName?: string | null;
   userEmail: string;
   isSuperAdmin?: boolean;
+  supportTenantSlug?: string | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [supportOpen, setSupportOpen] = useState(false);
   const base = `/dashboard/${currentTenant.slug}`;
+  const showSupportWidget = Boolean(
+    supportTenantSlug && supportTenantSlug !== currentTenant.slug
+  );
 
   const navItems = [
     { href: base, label: "Resumen y Analíticas", icon: LayoutDashboard, exact: true },
@@ -127,6 +138,16 @@ export default function DashboardShell({
               Panel SuperAdmin
             </Link>
           )}
+          {showSupportWidget && (
+            <button
+              type="button"
+              onClick={() => setSupportOpen(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              <LifeBuoy className="h-3.5 w-3.5 text-indigo-600" />
+              Ayuda y Soporte
+            </button>
+          )}
           <Link
             href={`/chat/${currentTenant.slug}`}
             target="_blank"
@@ -169,6 +190,18 @@ export default function DashboardShell({
 
         <main className="flex-1 p-5 lg:p-8">{children}</main>
       </div>
+
+      {showSupportWidget && supportTenantSlug && (
+        <DashboardSupportWidget
+          supportTenantSlug={supportTenantSlug}
+          currentTenant={currentTenant}
+          userName={userName}
+          userEmail={userEmail}
+          isOpen={supportOpen}
+          onOpen={() => setSupportOpen(true)}
+          onClose={() => setSupportOpen(false)}
+        />
+      )}
     </div>
   );
 }

@@ -37,6 +37,10 @@ export default async function DashboardLayout({
     });
   }
 
+  const supportTenantSlug =
+    (process.env.SUPPORT_TENANT_SLUG || process.env.NEXT_PUBLIC_SUPPORT_TENANT_SLUG || "").trim() ||
+    null;
+
   return (
     <DashboardShell
       currentTenant={{
@@ -46,8 +50,10 @@ export default async function DashboardLayout({
         planCode: access.tenant.plan.code,
       }}
       userTenants={userTenants}
+      userName={user.name}
       userEmail={user.email}
       isSuperAdmin={user.isSuperAdmin}
+      supportTenantSlug={supportTenantSlug}
     >
       {children}
     </DashboardShell>
