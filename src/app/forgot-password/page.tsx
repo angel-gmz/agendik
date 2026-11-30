@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Bot, Loader2, ArrowLeft } from "lucide-react";
+import { Loader2, ArrowLeft } from "lucide-react";
+import { AtendikLogo } from "@/components/AtendikLogo";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -36,39 +37,49 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
-            <Bot className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">Recuperar contraseña</h1>
-            <p className="text-xs text-slate-500">Te generaremos un enlace seguro de restablecimiento</p>
-          </div>
+    <div className="flex min-h-screen items-center justify-center bg-warm-bg px-4 py-12 text-warm-ink">
+      <div className="w-full max-w-md rounded-2xl border border-warm-border bg-warm-card p-8 shadow-[0_1px_2px_rgba(31,27,22,0.05)]">
+        <div className="mb-6">
+          <Link href="/" className="inline-block">
+            <AtendikLogo tone="warm" />
+          </Link>
+          <h1 className="mt-5 text-2xl font-medium tracking-[-0.015em] text-warm-ink">
+            Recuperar contraseña
+          </h1>
+          <p className="mt-1 text-sm text-warm-secondary">
+            Generaremos un enlace seguro para restablecer tu acceso
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Correo electrónico</label>
+            <label className="mb-1.5 block text-sm font-medium text-warm-ink">
+              Correo electrónico
+            </label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="tu@negocio.com"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              placeholder="tu@clinica.mx"
+              className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink transition-colors duration-150 ease-unslop focus:border-brand-600 focus:outline-none"
             />
           </div>
 
-          {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+          {error && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {error}
+            </div>
+          )}
           {message && (
-            <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</div>
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+              {message}
+            </div>
           )}
           {devUrl && (
-            <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-900">
-              <div className="font-semibold">Enlace directo (modo desarrollo / sin SMTP):</div>
-              <Link href={devUrl} className="mt-1 block break-all font-mono underline">
+            <div className="rounded-xl border border-warm-border bg-warm-bg p-3 text-xs text-warm-ink">
+              <div className="font-medium">Enlace directo (modo desarrollo / sin SMTP)</div>
+              <Link href={devUrl} className="mt-1 block break-all font-mono text-brand-700 underline">
                 {devUrl}
               </Link>
             </div>
@@ -77,18 +88,19 @@ export default function ForgotPasswordPage() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700 disabled:opacity-60"
           >
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Enviar enlace de recuperación
+            {loading && <Loader2 strokeWidth={1.5} className="h-4 w-4 animate-spin" />}
+            <span>Enviar enlace de recuperación</span>
           </button>
         </form>
 
         <Link
           href="/login"
-          className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:underline"
+          className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-brand-700 hover:underline"
         >
-          <ArrowLeft className="h-4 w-4" /> Volver a iniciar sesión
+          <ArrowLeft strokeWidth={1.5} className="h-4 w-4" />
+          <span>Volver a iniciar sesión</span>
         </Link>
       </div>
     </div>

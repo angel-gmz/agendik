@@ -127,14 +127,16 @@ export default function KnowledgePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Base de Conocimiento (FAQs + RAG)</h1>
-        <p className="text-sm text-slate-500">
-          Entrena a tu agente con preguntas frecuentes y documentos PDF, TXT o URLs indexados con pgvector
+        <h1 className="text-2xl font-medium tracking-[-0.015em] text-app-ink">
+          Base de conocimiento
+        </h1>
+        <p className="mt-1 text-sm text-app-secondary">
+          Entrena a tu recepcionista con preguntas frecuentes y documentos PDF, TXT o URLs
         </p>
       </div>
 
       {msg && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm text-indigo-800">
+        <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
           {msg}
         </div>
       )}
@@ -144,63 +146,66 @@ export default function KnowledgePage() {
         <div className="space-y-4">
           <form
             onSubmit={addFaq}
-            className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="space-y-3 rounded-xl border border-app-border bg-app-card p-5"
           >
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <BookOpen className="h-4 w-4 text-indigo-600" /> Nueva Pregunta Frecuente (FAQ)
+            <h2 className="flex items-center gap-2 text-base font-medium text-app-ink">
+              <BookOpen strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+              <span>Nueva pregunta frecuente</span>
             </h2>
             <input
               type="text"
               placeholder="Categoría (ej. Pagos, Horarios, Servicios)"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
             />
             <input
               type="text"
               required
-              placeholder="Pregunta del cliente"
+              placeholder="Pregunta del paciente"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
             />
             <textarea
               required
               rows={3}
-              placeholder="Respuesta oficial del negocio..."
+              placeholder="Respuesta oficial del consultorio"
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-app-border bg-white px-3 py-2 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
             />
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-600 px-4 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700 disabled:opacity-50"
             >
-              <Plus className="h-4 w-4" /> Guardar FAQ
+              <Plus strokeWidth={1.5} className="h-4 w-4" />
+              <span>Guardar FAQ</span>
             </button>
           </form>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {faqs.map((f) => (
               <div
                 key={f.id}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+                className="rounded-xl border border-app-border bg-app-card p-4"
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                    <span className="rounded-md bg-app-raised px-2 py-0.5 font-mono text-[11px] text-app-secondary">
                       {f.category}
                     </span>
-                    <h3 className="mt-1 text-sm font-bold text-slate-900">{f.question}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600">{f.answer}</p>
+                    <h3 className="mt-2 text-sm font-medium text-app-ink">{f.question}</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-app-secondary">{f.answer}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => removeItem("faq", f.id)}
-                    className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                    aria-label="Eliminar FAQ"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-app-muted transition-colors duration-150 ease-unslop hover:bg-red-50 hover:text-red-600"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 strokeWidth={1.5} className="h-4 w-4" />
                   </button>
                 </div>
               </div>
@@ -212,27 +217,32 @@ export default function KnowledgePage() {
         <div className="space-y-4">
           <form
             onSubmit={addDocument}
-            className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="space-y-3 rounded-xl border border-app-border bg-app-card p-5"
           >
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                <FileText className="h-4 w-4 text-indigo-600" /> Documentos RAG ({docs.length}/
-                {maxDocs})
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-medium text-app-ink">
+                <FileText strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+                <span>
+                  Documentos{" "}
+                  <span className="font-mono text-xs text-app-muted">
+                    ({docs.length}/{maxDocs})
+                  </span>
+                </span>
               </h2>
               <div className="flex gap-1">
                 {[
                   { id: "text", label: "Texto" },
-                  { id: "file", label: "PDF/TXT" },
+                  { id: "file", label: "PDF / TXT" },
                   { id: "url", label: "URL" },
                 ].map((m) => (
                   <button
                     key={m.id}
                     type="button"
                     onClick={() => setDocMode(m.id as typeof docMode)}
-                    className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                    className={`h-7 rounded-md px-2.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
                       docMode === m.id
-                        ? "bg-indigo-600 text-white"
-                        : "bg-slate-100 text-slate-600"
+                        ? "bg-brand-600 text-white"
+                        : "bg-app-raised text-app-secondary hover:text-app-ink"
                     }`}
                   >
                     {m.label}
@@ -247,17 +257,17 @@ export default function KnowledgePage() {
               value={docTitle}
               onChange={(e) => setDocTitle(e.target.value)}
               required={docMode !== "file"}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
             />
 
             {docMode === "text" && (
               <textarea
                 required
                 rows={4}
-                placeholder="Pega políticas, catálogo de precios, manuales..."
+                placeholder="Pega políticas, lista de precios o manuales"
                 value={docContent}
                 onChange={(e) => setDocContent(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-app-border bg-white px-3 py-2 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
               />
             )}
 
@@ -265,16 +275,16 @@ export default function KnowledgePage() {
               <input
                 type="url"
                 required
-                placeholder="https://minegocio.com/preguntas-frecuentes"
+                placeholder="https://tuclinica.mx/preguntas-frecuentes"
                 value={docUrl}
                 onChange={(e) => setDocUrl(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
               />
             )}
 
             {docMode === "file" && (
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 p-5 text-xs text-slate-500 hover:border-indigo-300">
-                <Upload className="mb-1.5 h-5 w-5 text-indigo-500" />
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-app-bg p-5 text-xs text-app-secondary transition-colors duration-150 ease-unslop hover:border-brand-600">
+                <Upload strokeWidth={1.5} className="mb-1.5 h-4 w-4 text-app-muted" />
                 <span>{file ? file.name : "Seleccionar archivo .PDF o .TXT"}</span>
                 <input
                   type="file"
@@ -288,39 +298,44 @@ export default function KnowledgePage() {
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-600 px-4 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700 disabled:opacity-50"
             >
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-              Indexar en RAG
+              {busy ? (
+                <Loader2 strokeWidth={1.5} className="h-4 w-4 animate-spin" />
+              ) : (
+                <Plus strokeWidth={1.5} className="h-4 w-4" />
+              )}
+              <span>Indexar documento</span>
             </button>
           </form>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {docs.map((d) => (
               <div
                 key={d.id}
-                className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+                className="flex items-center justify-between gap-3 rounded-xl border border-app-border bg-app-card p-4"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     {d.sourceType === "URL" ? (
-                      <Globe className="h-4 w-4 text-sky-500" />
+                      <Globe strokeWidth={1.5} className="h-4 w-4 shrink-0 text-app-muted" />
                     ) : (
-                      <FileText className="h-4 w-4 text-indigo-500" />
+                      <FileText strokeWidth={1.5} className="h-4 w-4 shrink-0 text-app-muted" />
                     )}
-                    <span className="truncate text-sm font-bold text-slate-900">{d.title}</span>
+                    <span className="truncate text-sm font-medium text-app-ink">{d.title}</span>
                   </div>
-                  <div className="mt-1 text-xs text-slate-500">
-                    {d.sourceType} · {d.chunkCount} fragmentos · Estado:{" "}
-                    <span className="font-semibold text-emerald-600">{d.status}</span>
+                  <div className="mt-1 font-mono text-xs text-app-muted">
+                    {d.sourceType} · {d.chunkCount} fragmentos ·{" "}
+                    <span className="text-emerald-700">{d.status}</span>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => removeItem("document", d.id)}
-                  className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                  aria-label="Eliminar documento"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-app-muted transition-colors duration-150 ease-unslop hover:bg-red-50 hover:text-red-600"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 strokeWidth={1.5} className="h-4 w-4" />
                 </button>
               </div>
             ))}

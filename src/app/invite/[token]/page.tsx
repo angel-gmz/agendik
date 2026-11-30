@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Bot, Loader2, CheckCircle2 } from "lucide-react";
+import { Loader2, CheckCircle2 } from "lucide-react";
+import { AtendikLogo } from "@/components/AtendikLogo";
 
 interface InviteInfo {
   email: string;
@@ -60,30 +61,30 @@ export default function AcceptInvitePage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-400">
-        <Loader2 className="h-6 w-6 animate-spin" />
+      <div className="flex min-h-screen items-center justify-center bg-warm-bg text-warm-muted">
+        <Loader2 strokeWidth={1.5} className="h-5 w-5 animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
-            <Bot className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold text-slate-900">Invitación al equipo</h1>
-            <p className="text-xs text-slate-500">
-              {info ? `Workspace: ${info.tenantName}` : "Verificando enlace"}
-            </p>
-          </div>
+    <div className="flex min-h-screen items-center justify-center bg-warm-bg px-4 py-12 text-warm-ink">
+      <div className="w-full max-w-md rounded-2xl border border-warm-border bg-warm-card p-8 shadow-[0_1px_2px_rgba(31,27,22,0.05)]">
+        <div className="mb-6">
+          <Link href="/" className="inline-block">
+            <AtendikLogo tone="warm" />
+          </Link>
+          <h1 className="mt-5 text-2xl font-medium tracking-[-0.015em] text-warm-ink">
+            Invitación al equipo
+          </h1>
+          <p className="mt-1 text-sm text-warm-secondary">
+            {info ? `Consultorio: ${info.tenantName}` : "Verificando enlace"}
+          </p>
         </div>
 
         {!info || info.expired || info.accepted ? (
-          <div className="space-y-4 text-sm text-slate-600">
-            <div className="rounded-xl bg-amber-50 p-4 text-amber-800">
+          <div className="space-y-4 text-sm text-warm-secondary">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
               {error ||
                 (info?.accepted
                   ? "Esta invitación ya fue aceptada."
@@ -91,34 +92,35 @@ export default function AcceptInvitePage() {
             </div>
             <Link
               href="/login"
-              className="inline-flex w-full items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700"
             >
               Ir a iniciar sesión
             </Link>
           </div>
         ) : (
           <form onSubmit={handleAccept} className="space-y-4">
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3 text-xs text-indigo-900">
-              Has sido invitado a <strong>{info.tenantName}</strong> como{" "}
-              <strong>{info.role}</strong> con el correo <strong>{info.email}</strong>.
+            <div className="rounded-xl border border-warm-border bg-warm-bg p-3.5 text-xs leading-relaxed text-warm-secondary">
+              Has sido invitado a <span className="font-medium text-warm-ink">{info.tenantName}</span>{" "}
+              como <span className="font-mono text-warm-ink">{info.role}</span> con el correo{" "}
+              <span className="font-mono text-warm-ink">{info.email}</span>.
             </div>
 
             {!info.userExists && (
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Tu nombre</label>
+                <label className="mb-1.5 block text-sm font-medium text-warm-ink">Tu nombre</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Nombre completo"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink focus:border-brand-600 focus:outline-none"
                 />
               </div>
             )}
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-warm-ink">
                 {info.userExists ? "Tu contraseña actual" : "Crea una contraseña"}
               </label>
               <input
@@ -128,23 +130,27 @@ export default function AcceptInvitePage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Mínimo 6 caracteres"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink focus:border-brand-600 focus:outline-none"
               />
             </div>
 
-            {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+            {error && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {error}
+              </div>
+            )}
 
             <button
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700 disabled:opacity-60"
             >
               {submitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 strokeWidth={1.5} className="h-4 w-4 animate-spin" />
               ) : (
-                <CheckCircle2 className="h-4 w-4" />
+                <CheckCircle2 strokeWidth={1.5} className="h-4 w-4" />
               )}
-              Aceptar invitación y entrar
+              <span>Aceptar invitación y entrar</span>
             </button>
           </form>
         )}

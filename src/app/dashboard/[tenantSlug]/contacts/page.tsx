@@ -35,82 +35,86 @@ export default function ContactsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Directorio de Contactos / Leads</h1>
-          <p className="text-sm text-slate-500">
-            Todos los clientes capturados desde Web, WhatsApp, Instagram y Messenger
+          <h1 className="text-2xl font-medium tracking-[-0.015em] text-app-ink">Contactos</h1>
+          <p className="mt-1 text-sm text-app-secondary">
+            Clientes capturados desde Web, WhatsApp, Instagram y Messenger
           </p>
         </div>
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search
+            strokeWidth={1.5}
+            className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-app-muted"
+          />
           <input
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar contacto..."
-            className="rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none"
+            placeholder="Buscar"
+            className="h-9 w-64 rounded-lg border border-app-border bg-app-card pl-9 pr-3 text-sm text-app-ink transition-colors duration-150 ease-unslop focus:border-brand-600 focus:outline-none"
           />
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-app-border bg-app-card">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+          <thead className="border-b border-app-border bg-app-bg text-xs font-medium text-app-muted">
             <tr>
-              <th className="px-4 py-3">Contacto</th>
-              <th className="px-4 py-3">Email / Teléfono</th>
-              <th className="px-4 py-3">Canales</th>
-              <th className="px-4 py-3 text-center">Chats</th>
-              <th className="px-4 py-3 text-center">Citas</th>
+              <th className="px-4 py-3 font-medium">Contacto</th>
+              <th className="px-4 py-3 font-medium">Correo y teléfono</th>
+              <th className="px-4 py-3 font-medium">Canales</th>
+              <th className="px-4 py-3 text-right font-medium">Chats</th>
+              <th className="px-4 py-3 text-right font-medium">Citas</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-app-border">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                  <Users className="mx-auto mb-2 h-5 w-5" />
-                  No se encontraron contactos.
+                <td colSpan={5} className="px-4 py-10 text-center text-app-muted">
+                  <Users strokeWidth={1.5} className="mx-auto mb-2 h-4 w-4" />
+                  No se encontraron contactos
                 </td>
               </tr>
             ) : (
               filtered.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-semibold text-slate-900">
-                    {c.name || "Visitante"}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-slate-600">
+                <tr
+                  key={c.id}
+                  className="transition-colors duration-150 ease-unslop hover:bg-app-bg"
+                >
+                  <td className="px-4 py-3 font-medium text-app-ink">{c.name || "Visitante"}</td>
+                  <td className="px-4 py-3 text-xs text-app-secondary">
                     <div>{c.email || "—"}</div>
-                    <div>{c.phone || "—"}</div>
+                    <div className="font-mono text-app-muted">{c.phone || "—"}</div>
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex flex-wrap gap-1 text-[10px] font-bold">
+                    <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
                       {c.whatsappId && (
-                        <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-700">
+                        <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-800">
                           WA
                         </span>
                       )}
                       {c.instagramId && (
-                        <span className="rounded bg-pink-100 px-1.5 py-0.5 text-pink-700">
+                        <span className="rounded-md bg-app-raised px-2 py-0.5 text-app-secondary">
                           IG
                         </span>
                       )}
                       {c.messengerId && (
-                        <span className="rounded bg-blue-100 px-1.5 py-0.5 text-blue-700">
+                        <span className="rounded-md bg-app-raised px-2 py-0.5 text-app-secondary">
                           FB
                         </span>
                       )}
                       {!c.whatsappId && !c.instagramId && !c.messengerId && (
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">
-                          WEB
+                        <span className="rounded-md bg-app-raised px-2 py-0.5 text-app-muted">
+                          Web
                         </span>
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-center font-medium text-slate-700">
+                  <td className="px-4 py-3 text-right font-mono tabular-nums text-app-secondary">
                     {c._count.conversations}
                   </td>
-                  <td className="px-4 py-3 text-center font-medium text-indigo-700">
+                  <td className="px-4 py-3 text-right font-mono tabular-nums text-brand-700">
                     {c._count.appointments}
                   </td>
                 </tr>

@@ -16,10 +16,10 @@ import {
   CreditCard,
   ExternalLink,
   LogOut,
-  Building2,
   LifeBuoy,
 } from "lucide-react";
 import DashboardSupportWidget from "./DashboardSupportWidget";
+import { AtendikLogo } from "./AtendikLogo";
 
 interface TenantSummary {
   id: string;
@@ -53,17 +53,22 @@ export default function DashboardShell({
     supportTenantSlug && supportTenantSlug !== currentTenant.slug
   );
 
-  const navItems = [
-    { href: base, label: "Resumen y Analíticas", icon: LayoutDashboard, exact: true },
-    { href: `${base}/inbox`, label: "Inbox Omnicanal", icon: MessageSquare },
-    { href: `${base}/appointments`, label: "Citas y Horarios", icon: Calendar },
-    { href: `${base}/knowledge`, label: "FAQs y Documentos", icon: BookOpen },
-    { href: `${base}/agent`, label: "Agente IA y Negocio", icon: Bot },
-    { href: `${base}/channels`, label: "Canales y Alertas", icon: Share2 },
-    { href: `${base}/contacts`, label: "Contactos / Leads", icon: Users },
-    { href: `${base}/team`, label: "Equipo y Roles", icon: UserCog },
-    { href: `${base}/billing`, label: "Plan y Facturación", icon: CreditCard },
+  const primaryNav = [
+    { href: base, label: "Resumen", icon: LayoutDashboard, exact: true },
+    { href: `${base}/inbox`, label: "Inbox", icon: MessageSquare },
+    { href: `${base}/appointments`, label: "Citas y horarios", icon: Calendar },
+    { href: `${base}/contacts`, label: "Contactos", icon: Users },
   ];
+
+  const configNav = [
+    { href: `${base}/knowledge`, label: "Base de conocimiento", icon: BookOpen },
+    { href: `${base}/agent`, label: "Agente y negocio", icon: Bot },
+    { href: `${base}/channels`, label: "Canales y alertas", icon: Share2 },
+    { href: `${base}/team`, label: "Equipo y roles", icon: UserCog },
+    { href: `${base}/billing`, label: "Plan y facturación", icon: CreditCard },
+  ];
+
+  const allNav = [...primaryNav, ...configNav];
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -71,30 +76,28 @@ export default function DashboardShell({
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen bg-app-bg text-app-ink">
       {/* Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="flex items-center gap-2.5 border-b border-slate-100 px-5 py-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
-            <Bot className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="truncate text-sm font-bold text-slate-900">Atendik</div>
-            <div className="truncate text-[11px] font-medium text-indigo-600">
-              Plan {currentTenant.planCode}
-            </div>
-          </div>
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-app-border bg-app-card lg:flex">
+        <div className="flex h-16 items-center border-b border-app-border px-4">
+          <Link href={base} className="min-w-0">
+            <AtendikLogo subtitle={`Plan ${currentTenant.planCode}`} />
+          </Link>
         </div>
 
         {/* Workspace Switcher */}
-        <div className="border-b border-slate-100 p-3">
-          <label className="mb-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            <Building2 className="h-3 w-3" /> Workspace
+        <div className="border-b border-app-border px-4 py-3">
+          <label
+            htmlFor="workspace-select"
+            className="mb-1.5 block text-xs font-normal text-app-muted"
+          >
+            Consultorio activo
           </label>
           <select
+            id="workspace-select"
             value={currentTenant.slug}
             onChange={(e) => router.push(`/dashboard/${e.target.value}`)}
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
+            className="h-9 w-full rounded-lg border border-app-border bg-app-raised px-3 text-sm font-medium text-app-ink transition-colors duration-150 ease-unslop hover:border-neutral-300 focus:border-brand-600 focus:bg-app-card focus:outline-none"
           >
             {userTenants.map((t) => (
               <option key={t.id} value={t.slug}>
@@ -105,66 +108,97 @@ export default function DashboardShell({
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 space-y-1 p-3">
-          {navItems.map((item) => {
-            const active = item.exact
-              ? pathname === item.href
-              : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
-                  active
-                    ? "bg-indigo-50 text-indigo-700"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                <item.icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </Link>
-            );
-          })}
+        <nav className="flex-1 overflow-y-auto px-3 py-4">
+          <div className="mb-2 px-2 text-xs font-normal text-app-muted">Operación</div>
+          <div className="space-y-1">
+            {primaryNav.map((item) => {
+              const active = item.exact
+                ? pathname === item.href
+                : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors duration-150 ease-unslop ${
+                    active
+                      ? "bg-app-raised font-medium text-app-ink"
+                      : "font-normal text-app-secondary hover:bg-app-raised/60 hover:text-app-ink"
+                  }`}
+                >
+                  <item.icon
+                    strokeWidth={1.5}
+                    className={`h-4 w-4 shrink-0 ${active ? "text-brand-600" : "text-app-muted"}`}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="mb-2 mt-6 px-2 text-xs font-normal text-app-muted">Configuración</div>
+          <div className="space-y-1">
+            {configNav.map((item) => {
+              const active = pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors duration-150 ease-unslop ${
+                    active
+                      ? "bg-app-raised font-medium text-app-ink"
+                      : "font-normal text-app-secondary hover:bg-app-raised/60 hover:text-app-ink"
+                  }`}
+                >
+                  <item.icon
+                    strokeWidth={1.5}
+                    className={`h-4 w-4 shrink-0 ${active ? "text-brand-600" : "text-app-muted"}`}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
         </nav>
 
         {/* Bottom links */}
-        <div className="space-y-2 border-t border-slate-100 p-3">
+        <div className="space-y-2 border-t border-app-border p-3">
           {isSuperAdmin && (
             <Link
               href="/superadmin"
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+              className="flex h-9 w-full items-center gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-medium text-amber-900 transition-colors duration-150 ease-unslop hover:bg-amber-100"
             >
-              <ShieldAlert className="h-3.5 w-3.5" />
-              Panel SuperAdmin
+              <ShieldAlert strokeWidth={1.5} className="h-4 w-4 shrink-0 text-amber-700" />
+              <span>Panel SuperAdmin</span>
             </Link>
           )}
           {showSupportWidget && (
             <button
               type="button"
               onClick={() => setSupportOpen(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+              className="flex h-9 w-full items-center gap-2.5 rounded-lg border border-app-border bg-app-card px-3 text-xs font-medium text-app-secondary transition-colors duration-150 ease-unslop hover:bg-app-raised hover:text-app-ink"
             >
-              <LifeBuoy className="h-3.5 w-3.5 text-indigo-600" />
-              Ayuda y Soporte
+              <LifeBuoy strokeWidth={1.5} className="h-4 w-4 shrink-0 text-app-muted" />
+              <span>Ayuda y soporte</span>
             </button>
           )}
           <Link
             href={`/chat/${currentTenant.slug}`}
             target="_blank"
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+            className="flex h-9 w-full items-center gap-2.5 rounded-lg border border-app-border bg-app-raised px-3 text-xs font-medium text-app-ink transition-colors duration-150 ease-unslop hover:border-neutral-300 hover:bg-neutral-200/60"
           >
-            <ExternalLink className="h-3.5 w-3.5" />
-            Abrir Chat Público
+            <ExternalLink strokeWidth={1.5} className="h-4 w-4 shrink-0 text-brand-600" />
+            <span>Abrir chat público</span>
           </Link>
-          <div className="flex items-center justify-between px-1 pt-1">
-            <span className="truncate text-xs text-slate-500">{userEmail}</span>
+          <div className="flex items-center justify-between gap-2 px-1 pt-1">
+            <span className="truncate text-xs text-app-muted">{userEmail}</span>
             <button
               type="button"
               onClick={handleLogout}
               title="Cerrar sesión"
-              className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              aria-label="Cerrar sesión"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-app-muted transition-colors duration-150 ease-unslop hover:bg-app-raised hover:text-app-ink"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut strokeWidth={1.5} className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -173,22 +207,32 @@ export default function DashboardShell({
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile top nav */}
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
-          <span className="font-bold text-slate-900">{currentTenant.name}</span>
-          <div className="flex items-center gap-2 overflow-x-auto">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
-              >
-                {item.label.split(" ")[0]}
-              </Link>
-            ))}
+        <header className="flex h-14 items-center justify-between gap-4 border-b border-app-border bg-app-card px-4 lg:hidden">
+          <span className="truncate text-sm font-medium text-app-ink">{currentTenant.name}</span>
+          <div className="flex items-center gap-1 overflow-x-auto">
+            {allNav.map((item) => {
+              const active =
+                "exact" in item && item.exact
+                  ? pathname === item.href
+                  : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs transition-colors duration-150 ease-unslop ${
+                    active
+                      ? "bg-app-raised font-medium text-app-ink"
+                      : "text-app-secondary hover:bg-app-raised"
+                  }`}
+                >
+                  {item.label.split(" ")[0]}
+                </Link>
+              );
+            })}
           </div>
         </header>
 
-        <main className="flex-1 p-5 lg:p-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-6 lg:p-8">{children}</main>
       </div>
 
       {showSupportWidget && supportTenantSlug && (

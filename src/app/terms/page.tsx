@@ -1,41 +1,44 @@
 import Link from "next/link";
-import { Bot, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { AtendikLogo } from "@/components/AtendikLogo";
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-12 text-slate-800">
-      <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm sm:p-10">
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
-              <Bot className="h-5 w-5" />
-            </div>
-            <span className="text-lg font-bold text-slate-900">Atendik / AgenteIA</span>
-          </div>
+    <div className="min-h-screen bg-warm-bg px-4 py-12 text-warm-ink">
+      <div className="mx-auto max-w-3xl rounded-2xl border border-warm-border bg-warm-card p-8 shadow-[0_1px_2px_rgba(31,27,22,0.05)] sm:p-10">
+        <div className="mb-8 flex items-center justify-between gap-4 border-b border-warm-border pb-6">
+          <Link href="/">
+            <AtendikLogo tone="warm" />
+          </Link>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700 hover:underline"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Volver al inicio
+            <ArrowLeft strokeWidth={1.5} className="h-4 w-4" />
+            <span>Volver al inicio</span>
           </Link>
         </div>
 
-        <h1 className="text-3xl font-extrabold text-slate-900">Términos de Servicio</h1>
-        <p className="mt-2 text-xs text-slate-500">Última actualización: Noviembre 2026</p>
+        <h1 className="text-3xl font-medium tracking-[-0.02em] text-warm-ink">
+          Términos de servicio
+        </h1>
+        <p className="mt-2 font-mono text-xs text-warm-muted">
+          Última actualización: Noviembre 2026
+        </p>
 
-        <div className="mt-6 space-y-5 text-sm leading-relaxed text-slate-600">
+        <div className="mt-8 space-y-6 text-sm leading-relaxed text-warm-secondary">
           <section>
-            <h2 className="text-base font-bold text-slate-900">1. Objeto del servicio</h2>
-            <p className="mt-1">
-              Atendik / AgenteIA proporciona una plataforma SaaS multi-tenant para crear y operar
-              agentes de inteligencia artificial orientados a atención al cliente, resolución de
-              preguntas frecuentes (RAG) y agendamiento de citas en canales web y mensajería.
+            <h2 className="text-base font-medium text-warm-ink">1. Objeto del servicio</h2>
+            <p className="mt-2">
+              Atendik proporciona una plataforma SaaS multi-tenant para crear y operar agentes de
+              inteligencia artificial orientados a atención al cliente, resolución de preguntas
+              frecuentes (RAG) y agendamiento de citas en canales web y mensajería.
             </p>
           </section>
 
           <section>
-            <h2 className="text-base font-bold text-slate-900">2. Cuentas y responsabilidades</h2>
-            <p className="mt-1">
+            <h2 className="text-base font-medium text-warm-ink">2. Cuentas y responsabilidades</h2>
+            <p className="mt-2">
               Cada cliente (tenant) es responsable de la veracidad de la información cargada en su
               base de conocimiento, del cumplimiento de las políticas de WhatsApp/Meta y Google
               Calendar cuando conecte cuentas de terceros, y de la confidencialidad de sus
@@ -44,18 +47,20 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-base font-bold text-slate-900">3. Planes, cuotas y facturación</h2>
-            <p className="mt-1">
+            <h2 className="text-base font-medium text-warm-ink">
+              3. Planes, cuotas y facturación
+            </h2>
+            <p className="mt-2">
               El uso de la plataforma está sujeto a los límites mensuales del plan contratado
-              (Starter Free, Pro Omnicanal o Enterprise). Las suscripciones de pago se procesan de
+              (Consultorio, Clínica Pro o Red y Agencias). Las suscripciones de pago se procesan de
               forma recurrente mediante Mercado Pago y pueden cancelarse en cualquier momento desde
               el panel de facturación.
             </p>
           </section>
 
           <section>
-            <h2 className="text-base font-bold text-slate-900">4. Uso aceptable</h2>
-            <p className="mt-1">
+            <h2 className="text-base font-medium text-warm-ink">4. Uso aceptable</h2>
+            <p className="mt-2">
               Queda prohibido utilizar la plataforma para envío de spam, suplantación de identidad,
               actividades ilícitas o intentos de evadir los límites de seguridad y rate limiting.
             </p>

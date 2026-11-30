@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bot, ChevronDown, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, Loader2 } from "lucide-react";
 import { INDUSTRY_OPTIONS } from "@/lib/templates/industries";
+import { AtendikLogo } from "@/components/AtendikLogo";
 
 function toSlug(val: string) {
   return val
@@ -64,27 +65,24 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 flex items-center gap-2.5">
-          <Link
-            href="/"
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white"
-          >
-            <Bot className="h-5 w-5" />
+    <div className="flex min-h-screen items-center justify-center bg-warm-bg px-4 py-10 text-warm-ink">
+      <div className="w-full max-w-lg rounded-2xl border border-warm-border bg-warm-card p-8 shadow-[0_1px_2px_rgba(31,27,22,0.05)]">
+        <div className="mb-6">
+          <Link href="/" className="inline-block">
+            <AtendikLogo tone="warm" />
           </Link>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">Empieza tu prueba gratis en Atendik</h1>
-            <p className="text-xs text-slate-500">
-              14 días con acceso completo en menos de 1 minuto. Sin tarjeta de crédito.
-            </p>
-          </div>
+          <h1 className="mt-5 text-2xl font-medium tracking-[-0.015em] text-warm-ink">
+            Empieza tu prueba gratis
+          </h1>
+          <p className="mt-1 text-sm text-warm-secondary">
+            14 días con acceso completo, sin tarjeta de crédito
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Tu nombre</label>
+              <label className="mb-1.5 block text-sm font-medium text-warm-ink">Tu nombre</label>
               <input
                 type="text"
                 required
@@ -92,11 +90,11 @@ export default function RegisterPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Dra. Ana García"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink transition-colors duration-150 ease-unslop focus:border-brand-600 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Correo</label>
+              <label className="mb-1.5 block text-sm font-medium text-warm-ink">Correo</label>
               <input
                 type="email"
                 required
@@ -104,13 +102,13 @@ export default function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="ana@clinicasonrisa.mx"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink transition-colors duration-150 ease-unslop focus:border-brand-600 focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Contraseña</label>
+            <label className="mb-1.5 block text-sm font-medium text-warm-ink">Contraseña</label>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
@@ -120,21 +118,25 @@ export default function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Mínimo 6 caracteres"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 pr-10 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 pr-10 text-sm text-warm-ink transition-colors duration-150 ease-unslop focus:border-brand-600 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600"
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-warm-muted transition-colors duration-150 ease-unslop hover:text-warm-ink"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? (
+                  <EyeOff strokeWidth={1.5} className="h-4 w-4" />
+                ) : (
+                  <Eye strokeWidth={1.5} className="h-4 w-4" />
+                )}
               </button>
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
+            <label className="mb-1.5 block text-sm font-medium text-warm-ink">
               Nombre de tu clínica o negocio
             </label>
             <input
@@ -147,18 +149,18 @@ export default function RegisterPage() {
                 setSlug(toSlug(e.target.value));
               }}
               placeholder="Clínica Dental Sonrisa"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink transition-colors duration-150 ease-unslop focus:border-brand-600 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
+            <label className="mb-1.5 block text-sm font-medium text-warm-ink">
               Tipo de negocio (plantilla inicial)
             </label>
             <select
               value={industry}
               onChange={(e) => setIndustry(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink transition-colors duration-150 ease-unslop focus:border-brand-600 focus:outline-none"
             >
               {INDUSTRY_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -168,49 +170,52 @@ export default function RegisterPage() {
             </select>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
+          <div className="rounded-xl border border-warm-border bg-warm-bg/70 px-4 py-3">
             <button
               type="button"
               onClick={() => setShowAdvanced((prev) => !prev)}
-              className="flex w-full items-center justify-between text-xs font-medium text-slate-600 hover:text-slate-900"
+              className="flex w-full items-center justify-between gap-2 text-xs font-medium text-warm-secondary transition-colors duration-150 ease-unslop hover:text-warm-ink"
             >
-              <span>
-                Enlace público y zona horaria ({slug || "tu-clinica"}.{rootDomain} · CDMX)
+              <span className="truncate font-mono">
+                {slug || "tu-clinica"}.{rootDomain} · CDMX
               </span>
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${showAdvanced ? "rotate-180" : ""}`}
+                strokeWidth={1.5}
+                className={`h-4 w-4 shrink-0 transition-transform duration-150 ease-unslop ${
+                  showAdvanced ? "rotate-180" : ""
+                }`}
               />
             </button>
 
             {showAdvanced && (
-              <div className="mt-3 space-y-3 border-t border-slate-200 pt-3">
+              <div className="mt-3 space-y-3 border-t border-warm-border pt-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-warm-ink">
                     Enlace de tu chat público
                   </label>
-                  <div className="flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white focus-within:border-indigo-500">
+                  <div className="flex items-center overflow-hidden rounded-lg border border-warm-border bg-white focus-within:border-brand-600">
                     <input
                       type="text"
                       required
                       value={slug}
                       onChange={(e) => setSlug(toSlug(e.target.value))}
                       placeholder="clinica-sonrisa"
-                      className="w-full px-3 py-2 text-sm focus:outline-none"
+                      className="h-9 w-full px-3 text-sm text-warm-ink focus:outline-none"
                     />
-                    <span className="border-l border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                    <span className="border-l border-warm-border bg-warm-bg px-3 py-2 font-mono text-xs text-warm-muted">
                       .{rootDomain}
                     </span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-warm-ink">
                     Zona horaria
                   </label>
                   <select
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink focus:border-brand-600 focus:outline-none"
                   >
                     <option value="America/Mexico_City">México Centro (CDMX)</option>
                     <option value="America/Monterrey">México Noreste (Monterrey)</option>
@@ -229,34 +234,36 @@ export default function RegisterPage() {
           </div>
 
           {error && (
-            <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {error}
+            </div>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700 disabled:opacity-60"
           >
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Empezar prueba de 14 días
+            {loading && <Loader2 strokeWidth={1.5} className="h-4 w-4 animate-spin" />}
+            <span>Empezar prueba de 14 días</span>
           </button>
         </form>
 
-        <p className="mt-4 text-center text-xs text-slate-500">
-          Sin tarjeta de crédito. Al registrarte aceptas los{" "}
-          <Link href="/terms" className="underline hover:text-indigo-600">
-            Términos de Servicio
+        <p className="mt-4 text-center text-xs text-warm-muted">
+          Al registrarte aceptas los{" "}
+          <Link href="/terms" className="underline hover:text-warm-ink">
+            Términos de servicio
           </Link>{" "}
           y la{" "}
-          <Link href="/privacy" className="underline hover:text-indigo-600">
-            Política de Privacidad
+          <Link href="/privacy" className="underline hover:text-warm-ink">
+            Política de privacidad
           </Link>
           .
         </p>
 
-        <p className="mt-4 text-center text-sm text-slate-600">
+        <p className="mt-4 text-center text-sm text-warm-secondary">
           ¿Ya tienes cuenta?{" "}
-          <Link href="/login" className="font-semibold text-indigo-600 hover:underline">
+          <Link href="/login" className="font-medium text-brand-700 hover:underline">
             Inicia sesión
           </Link>
         </p>

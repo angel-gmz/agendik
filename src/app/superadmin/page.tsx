@@ -4,10 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ShieldAlert,
-  Building2,
-  DollarSign,
-  Cpu,
-  MessageSquare,
   Loader2,
   ExternalLink,
   ArrowLeft,
@@ -68,34 +64,34 @@ type FilterStatus = "ALL" | "TRIALING" | "ACTIVE" | "EXPIRED" | "SUSPENDED";
 function renderSubscriptionBadge(t: SuperAdminTenant) {
   if (!t.isActive) {
     return (
-      <span className="inline-flex rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
+      <span className="inline-flex rounded-md border border-red-200 bg-red-50 px-2 py-0.5 font-mono text-[11px] text-red-700">
         Suspendido
       </span>
     );
   }
   if (t.access?.isTrialing && !t.access.isTrialExpired) {
     return (
-      <span className="inline-flex rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+      <span className="inline-flex rounded-md border border-brand-200 bg-brand-50 px-2 py-0.5 font-mono text-[11px] text-brand-800">
         Prueba ({t.access.trialDaysRemaining ?? 0}d)
       </span>
     );
   }
   if (t.access?.isTrialExpired) {
     return (
-      <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+      <span className="inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[11px] text-amber-800">
         Prueba vencida
       </span>
     );
   }
   if (t.subscriptionStatus === "ACTIVE") {
     return (
-      <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+      <span className="inline-flex rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] text-emerald-800">
         Activa
       </span>
     );
   }
   return (
-    <span className="inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+    <span className="inline-flex rounded-md border border-app-border bg-app-raised px-2 py-0.5 font-mono text-[11px] text-app-secondary">
       {t.subscriptionStatus === "CANCELED" ? "Cancelada" : t.subscriptionStatus}
     </span>
   );
@@ -162,21 +158,21 @@ export default function SuperAdminPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-400">
-        <Loader2 className="h-6 w-6 animate-spin" />
+      <div className="flex min-h-screen items-center justify-center bg-app-bg text-app-muted">
+        <Loader2 strokeWidth={1.5} className="h-5 w-5 animate-spin" />
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6 text-center">
-        <ShieldAlert className="h-10 w-10 text-red-500" />
-        <h1 className="mt-3 text-xl font-bold text-slate-900">Acceso restringido</h1>
-        <p className="mt-1 text-sm text-slate-600">{error || "Solo usuarios SuperAdmin."}</p>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-app-bg p-6 text-center">
+        <ShieldAlert strokeWidth={1.5} className="h-8 w-8 text-red-600" />
+        <h1 className="mt-3 text-xl font-medium text-app-ink">Acceso restringido</h1>
+        <p className="mt-1 text-sm text-app-secondary">{error || "Solo usuarios SuperAdmin."}</p>
         <Link
           href="/login"
-          className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white"
+          className="mt-4 inline-flex h-9 items-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700"
         >
           Ir a iniciar sesión
         </Link>
@@ -193,93 +189,88 @@ export default function SuperAdminPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 lg:p-10">
+    <div className="min-h-screen bg-app-bg p-6 text-app-ink lg:p-10">
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-amber-600">
-              <ShieldAlert className="h-5 w-5" />
-              <span className="text-xs font-bold uppercase tracking-wider">Atendik · SuperAdmin</span>
+            <div className="flex items-center gap-2 text-xs text-app-muted">
+              <ShieldAlert strokeWidth={1.5} className="h-4 w-4 text-amber-600" />
+              <span>Atendik · SuperAdmin</span>
             </div>
-            <h1 className="text-2xl font-bold text-slate-900">
-              Control Global de Clientes ({data.month})
+            <h1 className="mt-1 text-2xl font-medium tracking-[-0.015em] text-app-ink">
+              Control global de clientes{" "}
+              <span className="font-mono text-base text-app-muted">({data.month})</span>
             </h1>
           </div>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-app-border bg-app-card px-3.5 text-xs font-medium text-app-secondary transition-colors duration-150 ease-unslop hover:bg-app-raised hover:text-app-ink"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Volver al inicio
+            <ArrowLeft strokeWidth={1.5} className="h-4 w-4" />
+            <span>Volver al inicio</span>
           </Link>
         </div>
 
         {msg && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
             {msg}
           </div>
         )}
 
-        {/* Global KPIs */}
+        {/* Global KPIs — pure numbers, tabular figures */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-              <span>Clínicas / Clientes</span>
-              <Building2 className="h-4 w-4 text-indigo-600" />
-            </div>
-            <div className="mt-2 text-3xl font-bold text-slate-900">
+          <div className="rounded-xl border border-app-border bg-app-card p-5">
+            <div className="text-xs text-app-muted">Clínicas y clientes</div>
+            <div className="mt-3 font-mono text-3xl font-medium leading-none tabular-nums text-app-ink">
               {data.metrics.activeTenants} / {data.metrics.totalTenants}
             </div>
-            <div className="mt-1 text-xs text-slate-500">
+            <div className="mt-2 text-xs text-app-secondary">
               {data.metrics.paidTenants} pagando · {data.metrics.trialingTenants} en prueba
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-              <span>MRR Estimado</span>
-              <DollarSign className="h-4 w-4 text-emerald-600" />
+          <div className="rounded-xl border border-app-border bg-app-card p-5">
+            <div className="text-xs text-app-muted">MRR estimado</div>
+            <div className="mt-3 font-mono text-3xl font-medium leading-none tabular-nums text-brand-700">
+              ${(data.metrics.mrrCents / 100).toLocaleString("es-MX")}
             </div>
-            <div className="mt-2 text-3xl font-bold text-slate-900">
-              ${(data.metrics.mrrCents / 100).toLocaleString("es-MX")} MXN
-            </div>
-            <div className="mt-1 text-xs text-slate-500">Suscripciones activas</div>
+            <div className="mt-2 font-mono text-xs text-app-secondary">MXN · Suscripciones activas</div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-              <span>Mensajes del mes</span>
-              <MessageSquare className="h-4 w-4 text-sky-600" />
+          <div className="rounded-xl border border-app-border bg-app-card p-5">
+            <div className="text-xs text-app-muted">Mensajes del mes</div>
+            <div className="mt-3 font-mono text-3xl font-medium leading-none tabular-nums text-app-ink">
+              {data.metrics.totalMessagesMonth.toLocaleString("es-MX")}
             </div>
-            <div className="mt-2 text-3xl font-bold text-slate-900">
-              {data.metrics.totalMessagesMonth.toLocaleString()}
-            </div>
-            <div className="mt-1 text-xs text-slate-500">
-              {data.metrics.totalTokensMonth.toLocaleString()} tokens
+            <div className="mt-2 font-mono text-xs text-app-secondary">
+              {data.metrics.totalTokensMonth.toLocaleString("es-MX")} tokens
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-              <span>Costo LLM estimado</span>
-              <Cpu className="h-4 w-4 text-violet-600" />
+          <div className="rounded-xl border border-app-border bg-app-card p-5">
+            <div className="text-xs text-app-muted">Costo LLM estimado</div>
+            <div className="mt-3 font-mono text-3xl font-medium leading-none tabular-nums text-app-ink">
+              ${data.metrics.estimatedLlmCostUsd.toFixed(4)}
             </div>
-            <div className="mt-2 text-3xl font-bold text-slate-900">
-              ${data.metrics.estimatedLlmCostUsd.toFixed(4)} USD
+            <div className="mt-2 font-mono text-xs text-app-secondary">
+              USD · Global {data.month}
             </div>
-            <div className="mt-1 text-xs text-slate-500">Consumo global {data.month}</div>
           </div>
         </div>
 
         {/* Search & Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search
+              strokeWidth={1.5}
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-muted"
+            />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar por clínica, slug o correo..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+              placeholder="Buscar"
+              className="h-9 w-full rounded-lg border border-app-border bg-app-card pl-9 pr-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
             />
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -288,10 +279,10 @@ export default function SuperAdminPage() {
                 key={btn.id}
                 type="button"
                 onClick={() => setFilter(btn.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`h-8 rounded-lg px-3 text-xs font-medium transition-colors duration-150 ease-unslop ${
                   filter === btn.id
-                    ? "bg-indigo-600 text-white"
-                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                    ? "bg-brand-600 text-white"
+                    : "border border-app-border bg-app-card text-app-secondary hover:bg-app-raised hover:text-app-ink"
                 }`}
               >
                 {btn.label}
@@ -301,41 +292,44 @@ export default function SuperAdminPage() {
         </div>
 
         {/* Tenants table */}
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-xl border border-app-border bg-app-card">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+            <thead className="border-b border-app-border bg-app-bg text-xs text-app-muted">
               <tr>
-                <th className="px-4 py-3">Cliente / Dueño</th>
-                <th className="px-4 py-3">Plan</th>
-                <th className="px-4 py-3">Suscripción</th>
-                <th className="px-4 py-3">Uso ({data.month})</th>
-                <th className="px-4 py-3">Costo IA</th>
-                <th className="px-4 py-3 text-right">Acciones</th>
+                <th className="px-4 py-3 font-medium">Cliente</th>
+                <th className="px-4 py-3 font-medium">Plan</th>
+                <th className="px-4 py-3 font-medium">Suscripción</th>
+                <th className="px-4 py-3 font-medium">Uso ({data.month})</th>
+                <th className="px-4 py-3 text-right font-medium">Costo IA</th>
+                <th className="px-4 py-3 text-right font-medium">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-app-border">
               {filteredTenants.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-xs text-slate-400">
-                    No se encontraron clientes con ese filtro.
+                  <td colSpan={6} className="px-4 py-10 text-center text-xs text-app-muted">
+                    No se encontraron clientes con ese filtro
                   </td>
                 </tr>
               ) : (
                 filteredTenants.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-50/70">
+                  <tr
+                    key={t.id}
+                    className="transition-colors duration-150 ease-unslop hover:bg-app-bg"
+                  >
                     <td className="px-4 py-3">
-                      <div className="font-semibold text-slate-900">{t.name}</div>
-                      <div className="font-mono text-xs text-slate-500">
+                      <div className="font-medium text-app-ink">{t.name}</div>
+                      <div className="font-mono text-xs text-app-muted">
                         {t.slug}
                         {t.customDomain ? ` · ${t.customDomain}` : ""}
                       </div>
-                      {t.email && <div className="text-[11px] text-slate-500">{t.email}</div>}
+                      {t.email && <div className="text-xs text-app-muted">{t.email}</div>}
                     </td>
                     <td className="px-4 py-3">
                       <select
                         value={t.planCode}
                         onChange={(e) => updateTenant(t.id, { planCode: e.target.value })}
-                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800"
+                        className="h-8 rounded-lg border border-app-border bg-white px-2.5 text-xs font-medium text-app-ink focus:border-brand-600 focus:outline-none"
                       >
                         {data.plans.map((p) => (
                           <option key={p.code} value={p.code}>
@@ -347,7 +341,7 @@ export default function SuperAdminPage() {
                     <td className="px-4 py-3">
                       {renderSubscriptionBadge(t)}
                       {t.trialEndsAt && t.subscriptionStatus === "TRIALING" && (
-                        <div className="mt-1 text-[11px] text-slate-500">
+                        <div className="mt-1 font-mono text-[11px] text-app-muted">
                           Vence:{" "}
                           {new Date(t.trialEndsAt).toLocaleDateString("es-MX", {
                             dateStyle: "short",
@@ -355,17 +349,17 @@ export default function SuperAdminPage() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
+                    <td className="px-4 py-3 font-mono text-xs tabular-nums text-app-secondary">
                       <div>
-                        {t.monthUsage.messagesCount.toLocaleString()} msgs · {t.counts.appointments}{" "}
-                        citas
+                        {t.monthUsage.messagesCount.toLocaleString("es-MX")} msgs ·{" "}
+                        {t.counts.appointments} citas
                       </div>
-                      <div className="text-slate-400">
-                        {t.monthUsage.totalTokens.toLocaleString()} tok · {t.counts.conversations}{" "}
-                        chats
+                      <div className="text-app-muted">
+                        {t.monthUsage.totalTokens.toLocaleString("es-MX")} tok ·{" "}
+                        {t.counts.conversations} chats
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-700">
+                    <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-app-ink">
                       ${t.monthUsage.estimatedCostUsd.toFixed(4)}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -374,16 +368,17 @@ export default function SuperAdminPage() {
                           type="button"
                           onClick={() => updateTenant(t.id, { extendTrialDays: 14 })}
                           title="Agregar 14 días de prueba gratis"
-                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                          className="inline-flex h-7 items-center gap-1 rounded-md border border-brand-200 bg-brand-50 px-2 font-mono text-[11px] font-medium text-brand-800 transition-colors duration-150 ease-unslop hover:bg-brand-100"
                         >
-                          <Clock className="h-3 w-3" /> +14d
+                          <Clock strokeWidth={1.5} className="h-3 w-3" />
+                          <span>+14d</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => updateTenant(t.id, { isActive: !t.isActive })}
-                          className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                          className={`h-7 rounded-md px-2 text-xs font-medium transition-colors duration-150 ease-unslop ${
                             t.isActive
-                              ? "border border-red-200 text-red-600 hover:bg-red-50"
+                              ? "border border-red-200 text-red-700 hover:bg-red-50"
                               : "bg-emerald-600 text-white hover:bg-emerald-700"
                           }`}
                         >
@@ -391,9 +386,10 @@ export default function SuperAdminPage() {
                         </button>
                         <Link
                           href={`/dashboard/${t.slug}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                          className="inline-flex h-7 items-center gap-1 rounded-md border border-app-border bg-app-card px-2 text-xs font-medium text-app-secondary transition-colors duration-150 ease-unslop hover:bg-app-raised hover:text-app-ink"
                         >
-                          Panel <ExternalLink className="h-3 w-3" />
+                          <span>Panel</span>
+                          <ExternalLink strokeWidth={1.5} className="h-3 w-3" />
                         </Link>
                       </div>
                     </td>

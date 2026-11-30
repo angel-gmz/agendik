@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bot, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { AtendikLogo } from "@/components/AtendikLogo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -42,24 +43,23 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 flex items-center gap-2.5">
-          <Link
-            href="/"
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white"
-          >
-            <Bot className="h-5 w-5" />
+    <div className="flex min-h-screen items-center justify-center bg-warm-bg px-4 py-12 text-warm-ink">
+      <div className="w-full max-w-md rounded-2xl border border-warm-border bg-warm-card p-8 shadow-[0_1px_2px_rgba(31,27,22,0.05)]">
+        <div className="mb-6">
+          <Link href="/" className="inline-block">
+            <AtendikLogo tone="warm" />
           </Link>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">Iniciar sesión en Atendik</h1>
-            <p className="text-xs text-slate-500">Accede al panel de tu recepcionista con IA</p>
-          </div>
+          <h1 className="mt-5 text-2xl font-medium tracking-[-0.015em] text-warm-ink">
+            Iniciar sesión
+          </h1>
+          <p className="mt-1 text-sm text-warm-secondary">
+            Accede al panel de tu recepcionista con IA
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Correo</label>
+            <label className="mb-1.5 block text-sm font-medium text-warm-ink">Correo</label>
             <input
               type="email"
               required
@@ -67,15 +67,15 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="tu@clinica.mx"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink transition-colors duration-150 ease-unslop focus:border-brand-600 focus:outline-none"
             />
           </div>
           <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label className="block text-sm font-medium text-slate-700">Contraseña</label>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="block text-sm font-medium text-warm-ink">Contraseña</label>
               <Link
                 href="/forgot-password"
-                className="text-xs font-medium text-indigo-600 hover:underline"
+                className="text-xs font-medium text-brand-700 hover:underline"
               >
                 ¿Olvidaste tu contraseña?
               </Link>
@@ -88,53 +88,59 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 pr-10 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 pr-10 text-sm text-warm-ink transition-colors duration-150 ease-unslop focus:border-brand-600 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600"
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-warm-muted transition-colors duration-150 ease-unslop hover:text-warm-ink"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? (
+                  <EyeOff strokeWidth={1.5} className="h-4 w-4" />
+                ) : (
+                  <Eye strokeWidth={1.5} className="h-4 w-4" />
+                )}
               </button>
             </div>
           </div>
 
           {error && (
-            <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {error}
+            </div>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700 disabled:opacity-60"
           >
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Entrar al panel
+            {loading && <Loader2 strokeWidth={1.5} className="h-4 w-4 animate-spin" />}
+            <span>Entrar al panel</span>
           </button>
         </form>
 
-        <div className="mt-5 rounded-xl border border-indigo-100 bg-indigo-50/70 p-3 text-xs text-indigo-900">
-          <div className="font-semibold">Cuenta demo de clínica:</div>
-          <div className="mt-1 flex items-center justify-between">
-            <span>admin@agenteia.local / admin1234</span>
+        <div className="mt-5 rounded-xl border border-warm-border bg-warm-bg p-3.5 text-xs text-warm-secondary">
+          <div className="font-medium text-warm-ink">Cuenta demo de clínica</div>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <span className="font-mono">admin@agenteia.local / admin1234</span>
             <button
               type="button"
               onClick={() => {
                 setEmail("admin@agenteia.local");
                 setPassword("admin1234");
               }}
-              className="font-semibold text-indigo-700 underline"
+              className="shrink-0 font-medium text-brand-700 underline"
             >
               Autocompletar
             </button>
           </div>
         </div>
 
-        <p className="mt-6 text-center text-sm text-slate-600">
+        <p className="mt-6 text-center text-sm text-warm-secondary">
           ¿Nuevo en Atendik?{" "}
-          <Link href="/register" className="font-semibold text-indigo-600 hover:underline">
+          <Link href="/register" className="font-medium text-brand-700 hover:underline">
             Crea tu cuenta gratis
           </Link>
         </p>

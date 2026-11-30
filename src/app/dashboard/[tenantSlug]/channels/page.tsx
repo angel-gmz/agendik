@@ -12,7 +12,6 @@ import {
   MessageCircle,
   Loader2,
   Globe,
-  Sparkles,
   CheckCircle2,
 } from "lucide-react";
 
@@ -391,8 +390,8 @@ export default function ChannelsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center text-slate-400">
-        <Loader2 className="h-6 w-6 animate-spin" />
+      <div className="flex h-64 items-center justify-center text-app-muted">
+        <Loader2 strokeWidth={1.5} className="h-5 w-5 animate-spin" />
       </div>
     );
   }
@@ -400,21 +399,22 @@ export default function ChannelsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          Canales Omnicanal, Widget Web, Google Calendar y Notificaciones
+        <h1 className="text-2xl font-medium tracking-[-0.015em] text-app-ink">
+          Canales y alertas
         </h1>
-        <p className="text-sm text-slate-500">
-          Personaliza e instala tu widget web, conecta Meta (WhatsApp/IG/Messenger), sincroniza Google Calendar y configura alertas
+        <p className="mt-1 text-sm text-app-secondary">
+          Configura tu widget web, conecta Meta (WhatsApp, Instagram y Messenger), sincroniza Google
+          Calendar y define alertas
         </p>
       </div>
 
       {msg && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm text-indigo-800">
+        <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
           {msg}
         </div>
       )}
       {errMsg && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {errMsg}
         </div>
       )}
@@ -423,15 +423,16 @@ export default function ChannelsPage() {
       <div className="grid gap-6 lg:grid-cols-5">
         <form
           onSubmit={saveWidgetConfig}
-          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-3"
+          className="space-y-4 rounded-xl border border-app-border bg-app-card p-6 lg:col-span-3"
         >
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <Code2 className="h-4 w-4 text-indigo-600" /> Widget Web Embebible y Personalización
+          <h2 className="flex items-center gap-2 text-base font-medium text-app-ink">
+            <Code2 strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+            <span>Widget web embebible</span>
           </h2>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1.5 block text-xs font-medium text-app-secondary">
                 Texto del botón flotante
               </label>
               <input
@@ -439,59 +440,61 @@ export default function ChannelsPage() {
                 value={buttonLabel}
                 onChange={(e) => setButtonLabel(e.target.value)}
                 maxLength={40}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
               />
             </div>
             <div className="flex items-end">
-              <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+              <label className="flex h-9 w-full items-center gap-2 rounded-lg border border-app-border bg-app-bg px-3 text-xs text-app-ink">
                 <input
                   type="checkbox"
                   checked={showServices}
                   onChange={(e) => setShowServices(e.target.checked)}
+                  className="accent-brand-600"
                 />
-                Mostrar tarjetas de servicios al abrir el chat
+                <span>Mostrar tarjetas de servicios al abrir</span>
               </label>
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1.5 block text-xs font-medium text-app-secondary">
                 Preguntas rápidas (una por línea)
               </label>
               <textarea
                 rows={4}
                 value={quickPromptsText}
                 onChange={(e) => setQuickPromptsText(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-app-border bg-white px-3 py-2 text-xs text-app-ink focus:border-brand-600 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1.5 block text-xs font-medium text-app-secondary">
                 Orígenes permitidos (opcional, uno por línea)
               </label>
               <textarea
                 rows={4}
                 value={allowedOriginsText}
                 onChange={(e) => setAllowedOriginsText(e.target.value)}
-                placeholder="https://midominio.com&#10;https://www.midominio.com"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"
+                placeholder="https://tuclinica.mx&#10;https://www.tuclinica.mx"
+                className="w-full rounded-lg border border-app-border bg-white px-3 py-2 font-mono text-xs text-app-ink focus:border-brand-600 focus:outline-none"
               />
             </div>
           </div>
 
           <button
             type="submit"
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+            className="h-9 rounded-lg bg-brand-600 px-4 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700"
           >
             Guardar configuración del widget
           </button>
 
           <div className="pt-2">
-            <p className="text-xs text-slate-500">
-              Pega este código antes de <code>&lt;/body&gt;</code> en tu sitio web:
+            <p className="text-xs text-app-muted">
+              Pega este código antes de <code className="font-mono">&lt;/body&gt;</code> en tu sitio
+              web:
             </p>
-            <div className="mt-2 flex items-center gap-2 rounded-xl bg-slate-900 p-3 font-mono text-xs text-emerald-300">
+            <div className="mt-2 flex items-center gap-2 rounded-lg bg-neutral-900 p-3 font-mono text-xs text-emerald-300">
               <code className="flex-1 overflow-x-auto">{embedSnippet}</code>
               <button
                 type="button"
@@ -500,66 +503,71 @@ export default function ChannelsPage() {
                   setCopied(true);
                   setTimeout(() => setCopied(false), 2000);
                 }}
-                className="shrink-0 rounded-lg bg-white/10 px-2.5 py-1.5 text-white hover:bg-white/20"
+                aria-label="Copiar código"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white/10 text-white transition-colors duration-150 ease-unslop hover:bg-white/20"
               >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copied ? (
+                  <Check strokeWidth={1.5} className="h-4 w-4" />
+                ) : (
+                  <Copy strokeWidth={1.5} className="h-4 w-4" />
+                )}
               </button>
             </div>
-            <div className="mt-2.5 text-xs text-slate-600">
+            <div className="mt-2.5 text-xs text-app-secondary">
               Webhook unificado Meta:{" "}
-              <span className="font-mono font-semibold text-indigo-700">{webhookUrl}</span>
+              <span className="font-mono font-medium text-brand-700">{webhookUrl}</span>
             </div>
           </div>
         </form>
 
         {/* Live Widget Preview + Custom Domain */}
         <div className="space-y-6 lg:col-span-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <Sparkles className="h-4 w-4 text-indigo-600" /> Vista previa del botón
-            </h2>
-            <div className="mt-4 flex h-36 flex-col items-end justify-end rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+          <div className="rounded-xl border border-app-border bg-app-card p-6">
+            <h2 className="text-sm font-medium text-app-ink">Vista previa del botón</h2>
+            <div className="mt-4 flex h-36 flex-col items-end justify-end rounded-lg border border-dashed border-neutral-300 bg-app-bg p-4">
               <div
-                className="inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
+                className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
                 style={{ backgroundColor: primaryColor }}
               >
-                <MessageCircle className="h-4 w-4" />
+                <MessageCircle strokeWidth={1.5} className="h-4 w-4" />
                 <span>{buttonLabel || "¿Dudas o citas?"}</span>
-                <span className="h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-white/40" />
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
               </div>
             </div>
-            <p className="mt-2 text-[11px] text-slate-500">
-              El color se sincroniza automáticamente con el color primario en Configuración del Agente.
+            <p className="mt-2.5 text-xs text-app-muted">
+              El color se sincroniza con el color primario en Agente y negocio
             </p>
           </div>
 
           <form
             onSubmit={saveCustomDomain}
-            className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+            className="space-y-3 rounded-xl border border-app-border bg-app-card p-6"
           >
-            <h2 className="flex items-center justify-between text-sm font-bold text-slate-900">
-              <span className="flex items-center gap-2">
-                <Globe className="h-4 w-4 text-indigo-600" /> Dominio Personalizado
-              </span>
-              <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-medium text-app-ink">
+                <Globe strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+                <span>Dominio personalizado</span>
+              </h2>
+              <span className="rounded-md border border-app-border bg-app-raised px-2 py-0.5 font-mono text-[11px] text-app-secondary">
                 Enterprise
               </span>
-            </h2>
+            </div>
             <input
               type="text"
               value={customDomain}
               onChange={(e) => setCustomDomain(e.target.value)}
               disabled={planCode !== "ENTERPRISE"}
-              placeholder="chat.tunegocio.com"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+              placeholder="chat.tuclinica.mx"
+              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 font-mono text-sm text-app-ink focus:border-brand-600 focus:outline-none disabled:bg-app-raised"
             />
-            <p className="text-[11px] text-slate-500">
-              Crea un registro DNS <code>CNAME</code> apuntando a <code>atendik.com</code>.
+            <p className="text-xs text-app-muted">
+              Crea un registro DNS <code className="font-mono">CNAME</code> apuntando a{" "}
+              <code className="font-mono">atendik.com</code>
             </p>
             <button
               type="submit"
               disabled={planCode !== "ENTERPRISE"}
-              className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+              className="h-9 rounded-lg bg-neutral-900 px-4 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-neutral-800 disabled:opacity-50"
             >
               Guardar dominio
             </button>
@@ -569,9 +577,10 @@ export default function ChannelsPage() {
 
       {/* Meta Channels + Simulator */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <MessageCircle className="h-4 w-4 text-emerald-600" /> Conectores Meta (WhatsApp / IG / Messenger)
+        <div className="space-y-4 rounded-xl border border-app-border bg-app-card p-6">
+          <h2 className="flex items-center gap-2 text-base font-medium text-app-ink">
+            <MessageCircle strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+            <span>Conectores Meta (WhatsApp, IG y Messenger)</span>
           </h2>
 
           {/* 1-Click WhatsApp Embedded Signup Card */}
@@ -581,18 +590,19 @@ export default function ChannelsPage() {
               waChannel?.isActive && waChannel?.phoneNumberId && waChannel?.hasAccessToken
             );
             return (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2 text-sm font-bold text-emerald-950">
+                    <div className="flex items-center gap-2 text-sm font-medium text-emerald-950">
                       <span>WhatsApp Business autoservicio</span>
                       {isWaConnected && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white">
-                          <CheckCircle2 className="h-3 w-3" /> Conectado
+                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2 py-0.5 font-mono text-[11px] text-white">
+                          <CheckCircle2 strokeWidth={1.5} className="h-3 w-3" />
+                          <span>Conectado</span>
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-emerald-900/80">
+                    <p className="mt-1 text-xs text-emerald-900">
                       {isWaConnected
                         ? `Canal activo (${waChannel?.name || "WhatsApp"} · ID ${waChannel?.phoneNumberId}).`
                         : "Vincula tu número de WhatsApp Business en 1 clic sin copiar tokens manualmente."}
@@ -602,11 +612,12 @@ export default function ChannelsPage() {
                     type="button"
                     disabled={!metaEmbedded.configured || connectingWa}
                     onClick={launchWhatsAppEmbeddedSignup}
-                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+                    className="inline-flex h-9 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-neutral-400"
                   >
                     {connectingWa ? (
                       <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Conectando...
+                        <Loader2 strokeWidth={1.5} className="h-3.5 w-3.5 animate-spin" />
+                        <span>Conectando</span>
                       </>
                     ) : isWaConnected ? (
                       "Reconectar WhatsApp"
@@ -616,12 +627,12 @@ export default function ChannelsPage() {
                   </button>
                 </div>
                 {!metaEmbedded.configured && (
-                  <p className="mt-2.5 text-[11px] text-amber-800">
+                  <p className="mt-2.5 text-xs text-amber-800">
                     Para habilitar el botón autoservicio, configura{" "}
-                    <code className="font-mono font-semibold">META_APP_ID</code>,{" "}
-                    <code className="font-mono font-semibold">META_APP_SECRET</code> y{" "}
-                    <code className="font-mono font-semibold">META_EMBEDDED_SIGNUP_CONFIG_ID</code>{" "}
-                    en tu servidor (y apunta el webhook global de Meta a{" "}
+                    <code className="font-mono font-medium">META_APP_ID</code>,{" "}
+                    <code className="font-mono font-medium">META_APP_SECRET</code> y{" "}
+                    <code className="font-mono font-medium">META_EMBEDDED_SIGNUP_CONFIG_ID</code>{" "}
+                    en tu servidor (webhook global:{" "}
                     <code className="font-mono">{appUrl}/api/webhooks/meta</code>).
                   </p>
                 )}
@@ -640,19 +651,20 @@ export default function ChannelsPage() {
           {/* Omnichannel Webhook Simulator */}
           <form
             onSubmit={runSimulator}
-            className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-6 shadow-sm"
+            className="space-y-3 rounded-xl border border-app-border bg-app-card p-6"
           >
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Send className="h-4 w-4 text-indigo-600" /> Simulador de WhatsApp / IG / Messenger
+            <h2 className="flex items-center gap-2 text-base font-medium text-app-ink">
+              <Send strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+              <span>Simulador de WhatsApp, IG y Messenger</span>
             </h2>
-            <p className="text-xs text-slate-600">
-              Prueba el flujo omnicanal e inbox sin necesitar todavía una cuenta verificada de Meta.
+            <p className="text-xs text-app-secondary">
+              Prueba el flujo omnicanal e inbox sin necesitar todavía una cuenta verificada de Meta
             </p>
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={simChannel}
                 onChange={(e) => setSimChannel(e.target.value as typeof simChannel)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="h-9 rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
               >
                 <option value="WHATSAPP">WhatsApp</option>
                 <option value="INSTAGRAM">Instagram DM</option>
@@ -663,42 +675,43 @@ export default function ChannelsPage() {
                 value={simName}
                 onChange={(e) => setSimName(e.target.value)}
                 placeholder="Nombre cliente"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="h-9 rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
               />
             </div>
             <input
               type="text"
               value={simText}
               onChange={(e) => setSimText(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
             />
             <button
               type="submit"
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              className="h-9 rounded-lg bg-brand-600 px-4 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700"
             >
               Simular mensaje entrante
             </button>
             {simReply && (
-              <div className="whitespace-pre-wrap rounded-xl border border-indigo-200 bg-white p-3 text-xs text-slate-700">
-                <strong>Respuesta del agente:</strong>
+              <div className="whitespace-pre-wrap rounded-lg border border-app-border bg-app-bg p-3 text-xs text-app-ink">
+                <div className="font-medium text-app-muted">Respuesta del agente</div>
                 <div className="mt-1">{simReply}</div>
               </div>
             )}
           </form>
 
           {/* Google Calendar */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Calendar className="h-4 w-4 text-blue-600" /> Sincronización Google Calendar
+          <div className="rounded-xl border border-app-border bg-app-card p-6">
+            <h2 className="flex items-center gap-2 text-base font-medium text-app-ink">
+              <Calendar strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+              <span>Sincronización Google Calendar</span>
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Lee eventos ocupados en tiempo real y crea/actualiza/elimina citas automáticamente.
+            <p className="mt-1 text-xs text-app-secondary">
+              Lee eventos ocupados en tiempo real y crea, actualiza o cancela citas automáticamente
             </p>
             <div className="mt-4">
               {googleCal.connected ? (
-                <div className="flex items-center justify-between rounded-xl bg-emerald-50 p-3 text-xs">
-                  <span className="font-semibold text-emerald-800">
-                    Conectado: {googleCal.googleEmail || "Google Calendar"}
+                <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs">
+                  <span className="font-medium text-emerald-900">
+                    Conectado: <span className="font-mono">{googleCal.googleEmail || "Google Calendar"}</span>
                   </span>
                   <button
                     type="button"
@@ -710,7 +723,7 @@ export default function ChannelsPage() {
                       });
                       loadData();
                     }}
-                    className="font-semibold text-red-600 underline"
+                    className="font-medium text-red-700 hover:underline"
                   >
                     Desconectar
                   </button>
@@ -718,16 +731,20 @@ export default function ChannelsPage() {
               ) : (
                 <a
                   href={`/api/integrations/google/authorize?tenantSlug=${tenantSlug}`}
-                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white ${
-                    googleConfigured ? "bg-blue-600 hover:bg-blue-700" : "bg-slate-400"
+                  className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-xs font-medium text-white transition-colors duration-150 ease-unslop ${
+                    googleConfigured
+                      ? "bg-brand-600 hover:bg-brand-700"
+                      : "bg-neutral-400"
                   }`}
                 >
                   Conectar Google Calendar (OAuth2)
                 </a>
               )}
               {!googleConfigured && !googleCal.connected && (
-                <p className="mt-2 text-[11px] text-amber-700">
-                  Configura GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET en .env para activar OAuth.
+                <p className="mt-2 text-xs text-amber-800">
+                  Configura <code className="font-mono">GOOGLE_CLIENT_ID</code> y{" "}
+                  <code className="font-mono">GOOGLE_CLIENT_SECRET</code> en{" "}
+                  <code className="font-mono">.env</code> para activar OAuth.
                 </p>
               )}
             </div>
@@ -739,44 +756,52 @@ export default function ChannelsPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <form
           onSubmit={saveNotifications}
-          className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+          className="space-y-4 rounded-xl border border-app-border bg-app-card p-6"
         >
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <Bell className="h-4 w-4 text-indigo-600" /> Alertas y Recordatorios
+          <h2 className="flex items-center gap-2 text-base font-medium text-app-ink">
+            <Bell strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+            <span>Alertas y recordatorios</span>
           </h2>
-          <div className="space-y-2 text-sm">
+          <div className="space-y-2.5">
             {[
               { key: "notifyOnBooking", label: "Notificar al agendar nueva cita" },
               { key: "notifyOnCancellation", label: "Notificar cancelaciones" },
               { key: "notifyOnHandoff", label: "Notificar cuando la IA solicite ayuda humana" },
-              { key: "sendAppointmentReminders", label: "Enviar recordatorios automáticos de citas" },
+              {
+                key: "sendAppointmentReminders",
+                label: "Enviar recordatorios automáticos de citas",
+              },
             ].map((item) => (
-              <label key={item.key} className="flex items-center gap-2 text-xs text-slate-700">
+              <label
+                key={item.key}
+                className="flex items-center gap-2.5 text-xs text-app-ink"
+              >
                 <input
                   type="checkbox"
                   checked={Boolean(notifRule[item.key as keyof NotifRule])}
                   onChange={(e) =>
                     setNotifRule({ ...notifRule, [item.key]: e.target.checked })
                   }
+                  className="accent-brand-600"
                 />
-                {item.label}
+                <span>{item.label}</span>
               </label>
             ))}
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">
+            <label className="mb-1.5 block text-xs font-medium text-app-secondary">
               Correos destinatarios (separados por coma)
             </label>
             <input
               type="text"
               value={notifRule.emailRecipients}
               onChange={(e) => setNotifRule({ ...notifRule, emailRecipients: e.target.value })}
-              placeholder="recepcion@negocio.com, admin@negocio.com"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              placeholder="recepcion@clinica.mx, admin@clinica.mx"
+              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">
+            <label className="mb-1.5 block text-xs font-medium text-app-secondary">
               WhatsApp destinatarios (separados por coma)
             </label>
             <input
@@ -784,37 +809,34 @@ export default function ChannelsPage() {
               value={notifRule.whatsappRecipients}
               onChange={(e) => setNotifRule({ ...notifRule, whatsappRecipients: e.target.value })}
               placeholder="+525512345678"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 font-mono text-sm text-app-ink focus:border-brand-600 focus:outline-none"
             />
           </div>
           <button
             type="submit"
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+            className="h-9 rounded-lg bg-brand-600 px-4 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700"
           >
             Guardar reglas de notificación
           </button>
         </form>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-3 text-base font-bold text-slate-900">Historial de notificaciones</h2>
+        <div className="rounded-xl border border-app-border bg-app-card p-6">
+          <h2 className="mb-4 text-base font-medium text-app-ink">Historial de notificaciones</h2>
           {notifLogs.length === 0 ? (
-            <p className="text-xs text-slate-400">Aún no se han disparado notificaciones.</p>
+            <p className="text-xs text-app-muted">No se han disparado notificaciones</p>
           ) : (
-            <div className="max-h-72 space-y-2 overflow-y-auto">
+            <div className="max-h-72 divide-y divide-app-border overflow-y-auto">
               {notifLogs.map((l) => (
-                <div
-                  key={l.id}
-                  className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
-                >
-                  <div className="flex items-center justify-between font-semibold text-slate-800">
-                    <span>
+                <div key={l.id} className="py-2.5 text-xs first:pt-0 last:pb-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-app-ink">
                       [{l.channel}] {l.type} → {l.recipient}
                     </span>
-                    <span className="rounded bg-white px-1.5 py-0.5 text-[10px] text-indigo-700">
+                    <span className="rounded-md border border-app-border bg-app-bg px-2 py-0.5 font-mono text-[11px] text-app-secondary">
                       {l.status}
                     </span>
                   </div>
-                  <div className="mt-0.5 truncate text-slate-500">{l.subject}</div>
+                  <div className="mt-0.5 truncate text-app-muted">{l.subject}</div>
                 </div>
               ))}
             </div>
@@ -836,16 +858,17 @@ function ChannelConfigCard({
   const [token, setToken] = useState("");
 
   return (
-    <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+    <div className="space-y-3 rounded-lg border border-app-border bg-app-bg p-4">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-bold text-slate-900">{state.type}</span>
-        <label className="flex items-center gap-1.5 text-xs">
+        <span className="font-mono text-xs font-medium text-app-ink">{state.type}</span>
+        <label className="flex items-center gap-1.5 text-xs text-app-secondary">
           <input
             type="checkbox"
             checked={state.isActive}
             onChange={(e) => setState({ ...state, isActive: e.target.checked })}
+            className="accent-brand-600"
           />
-          Activo
+          <span>Activo</span>
         </label>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -860,14 +883,14 @@ function ChannelConfigCard({
                 : { ...state, pageId: e.target.value }
             )
           }
-          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+          className="h-8 rounded-lg border border-app-border bg-white px-2.5 font-mono text-xs text-app-ink focus:border-brand-600 focus:outline-none"
         />
         <input
           type="text"
           placeholder="Webhook Verify Token"
           value={state.webhookVerifyToken}
           onChange={(e) => setState({ ...state, webhookVerifyToken: e.target.value })}
-          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+          className="h-8 rounded-lg border border-app-border bg-white px-2.5 font-mono text-xs text-app-ink focus:border-brand-600 focus:outline-none"
         />
       </div>
       <input
@@ -879,7 +902,7 @@ function ChannelConfigCard({
         }
         value={token}
         onChange={(e) => setToken(e.target.value)}
-        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+        className="h-8 w-full rounded-lg border border-app-border bg-white px-2.5 font-mono text-xs text-app-ink focus:border-brand-600 focus:outline-none"
       />
       <button
         type="button"
@@ -887,7 +910,7 @@ function ChannelConfigCard({
           onSave(state, token || undefined);
           setToken("");
         }}
-        className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+        className="h-8 rounded-lg bg-neutral-900 px-3 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-neutral-800"
       >
         Guardar {state.type}
       </button>

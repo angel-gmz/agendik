@@ -4,13 +4,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
-  MessageSquare,
-  CalendarCheck,
-  Users,
-  Sparkles,
   AlertTriangle,
   Loader2,
-  Cpu,
   ArrowRight,
   CheckCircle2,
   Circle,
@@ -90,8 +85,8 @@ export default function DashboardOverviewPage() {
 
   if (loading || !data) {
     return (
-      <div className="flex h-64 items-center justify-center text-slate-400">
-        <Loader2 className="h-6 w-6 animate-spin" />
+      <div className="flex h-64 items-center justify-center text-app-muted">
+        <Loader2 strokeWidth={1.5} className="h-5 w-5 animate-spin" />
       </div>
     );
   }
@@ -109,224 +104,235 @@ export default function DashboardOverviewPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{data.tenant.name}</h1>
-          <p className="text-sm text-slate-500">
-            Subdominio: <span className="font-mono text-indigo-600">{data.tenant.slug}.{process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000"}</span> · Zona horaria: {data.tenant.timezone}
+          <h1 className="text-2xl font-medium tracking-[-0.015em] text-app-ink">
+            {data.tenant.name}
+          </h1>
+          <p className="mt-1 text-xs text-app-muted">
+            <span className="font-mono text-app-secondary">
+              {data.tenant.slug}.{process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000"}
+            </span>{" "}
+            · {data.tenant.timezone}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Link
-            href={`/dashboard/${tenantSlug}/inbox`}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            Ir al Inbox
-          </Link>
-        </div>
+        <Link
+          href={`/dashboard/${tenantSlug}/inbox`}
+          className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700"
+        >
+          <span>Ir al inbox</span>
+          <ArrowRight strokeWidth={1.5} className="h-4 w-4" />
+        </Link>
       </div>
 
       {/* Trial / Subscription Banner */}
       {data.subscription?.isTrialing && !data.subscription.isTrialExpired && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-5 py-3.5 text-sm text-indigo-950">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-brand-200 bg-brand-50 px-5 py-3.5 text-sm text-brand-900">
           <div>
-            <span className="font-semibold">
-              Prueba gratis activa: te quedan {data.subscription.trialDaysRemaining ?? 14} días con
-              acceso completo.
+            <span className="font-medium">
+              Prueba gratis activa: te quedan{" "}
+              <span className="font-mono tabular-nums">
+                {data.subscription.trialDaysRemaining ?? 14}
+              </span>{" "}
+              días con acceso completo.
             </span>{" "}
-            <span className="text-indigo-800">
-              Elige un plan antes de que termine para no interrumpir tu recepcionista.
+            <span className="text-brand-800">
+              Elige un plan antes de que termine para mantener tu recepción en línea.
             </span>
           </div>
           <Link
             href={`/dashboard/${tenantSlug}/billing`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-600 px-3 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700"
           >
-            Elegir plan <ArrowRight className="h-3.5 w-3.5" />
+            <span>Elegir plan</span>
+            <ArrowRight strokeWidth={1.5} className="h-3.5 w-3.5" />
           </Link>
         </div>
       )}
 
       {data.subscription && !data.subscription.hasActiveAccess && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-sm text-red-900">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-5 py-3.5 text-sm text-red-900">
           <div>
-            <span className="font-semibold">
+            <span className="font-medium">
               {data.subscription.isTrialExpired
                 ? "Tu prueba gratis de 14 días ha finalizado."
                 : "Tu suscripción no está activa."}
             </span>{" "}
-            Activa un plan para seguir atendiendo pacientes 24/7.
+            Activa un plan para seguir atendiendo pacientes las 24 horas.
           </div>
           <Link
             href={`/dashboard/${tenantSlug}/billing`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-red-600 px-3 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-red-700"
           >
-            Reactivar plan <ArrowRight className="h-3.5 w-3.5" />
+            <span>Reactivar plan</span>
+            <ArrowRight strokeWidth={1.5} className="h-3.5 w-3.5" />
           </Link>
         </div>
       )}
 
       {/* Onboarding Checklist */}
-      {data.onboarding && (() => {
-        const steps = [
-          {
-            done: data.onboarding.hasProfile,
-            label: "Completa el perfil del negocio y color de marca",
-            href: `/dashboard/${tenantSlug}/agent`,
-          },
-          {
-            done: data.onboarding.hasKnowledge,
-            label: "Agrega al menos 1 FAQ o documento en Base de Conocimiento",
-            href: `/dashboard/${tenantSlug}/knowledge`,
-          },
-          {
-            done: data.onboarding.hasService,
-            label: "Configura tus servicios y horarios de agenda",
-            href: `/dashboard/${tenantSlug}/appointments`,
-          },
-          {
-            done: data.onboarding.hasTestedChat,
-            label: "Prueba tu agente en el chat público",
-            href: `/chat/${tenantSlug}`,
-          },
-        ];
-        const doneCount = steps.filter((s) => s.done).length;
-        if (doneCount === steps.length) return null;
-        return (
-          <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5 shadow-sm">
-            <button
-              type="button"
-              onClick={() => setShowOnboarding((v) => !v)}
-              className="flex w-full items-center justify-between text-left"
-            >
-              <div>
-                <h2 className="text-sm font-bold text-slate-900">
-                  Primeros pasos ({doneCount}/{steps.length} completados)
-                </h2>
-                <p className="text-xs text-slate-600">
-                  Deja listo tu agente de IA en menos de 5 minutos.
-                </p>
-              </div>
-              {showOnboarding ? (
-                <ChevronUp className="h-4 w-4 text-slate-500" />
-              ) : (
-                <ChevronDown className="h-4 w-4 text-slate-500" />
+      {data.onboarding &&
+        (() => {
+          const steps = [
+            {
+              done: data.onboarding.hasProfile,
+              label: "Completa el perfil del negocio y color de marca",
+              href: `/dashboard/${tenantSlug}/agent`,
+            },
+            {
+              done: data.onboarding.hasKnowledge,
+              label: "Agrega al menos 1 FAQ o documento en Base de conocimiento",
+              href: `/dashboard/${tenantSlug}/knowledge`,
+            },
+            {
+              done: data.onboarding.hasService,
+              label: "Configura tus servicios y horarios de agenda",
+              href: `/dashboard/${tenantSlug}/appointments`,
+            },
+            {
+              done: data.onboarding.hasTestedChat,
+              label: "Prueba tu agente en el chat público",
+              href: `/chat/${tenantSlug}`,
+            },
+          ];
+          const doneCount = steps.filter((s) => s.done).length;
+          if (doneCount === steps.length) return null;
+          return (
+            <div className="rounded-xl border border-app-border bg-app-card p-5">
+              <button
+                type="button"
+                onClick={() => setShowOnboarding((v) => !v)}
+                className="flex w-full items-center justify-between text-left"
+              >
+                <div>
+                  <h2 className="text-sm font-medium text-app-ink">
+                    Primeros pasos{" "}
+                    <span className="font-mono text-xs text-app-muted">
+                      ({doneCount}/{steps.length})
+                    </span>
+                  </h2>
+                  <p className="mt-0.5 text-xs text-app-muted">
+                    Deja listo tu recepcionista virtual en unos minutos
+                  </p>
+                </div>
+                {showOnboarding ? (
+                  <ChevronUp strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+                ) : (
+                  <ChevronDown strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+                )}
+              </button>
+              {showOnboarding && (
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {steps.map((s) => (
+                    <Link
+                      key={s.label}
+                      href={s.href}
+                      className={`flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-xs transition-colors duration-150 ease-unslop ${
+                        s.done
+                          ? "border-emerald-200 bg-emerald-50/70 text-emerald-900"
+                          : "border-app-border bg-app-bg text-app-ink hover:border-neutral-300 hover:bg-app-raised"
+                      }`}
+                    >
+                      {s.done ? (
+                        <CheckCircle2
+                          strokeWidth={1.5}
+                          className="h-4 w-4 shrink-0 text-emerald-600"
+                        />
+                      ) : (
+                        <Circle strokeWidth={1.5} className="h-4 w-4 shrink-0 text-app-muted" />
+                      )}
+                      <span>{s.label}</span>
+                    </Link>
+                  ))}
+                </div>
               )}
-            </button>
-            {showOnboarding && (
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                {steps.map((s) => (
-                  <Link
-                    key={s.label}
-                    href={s.href}
-                    className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-medium transition ${
-                      s.done
-                        ? "border-emerald-200 bg-emerald-50/70 text-emerald-800"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300"
-                    }`}
-                  >
-                    {s.done ? (
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                    ) : (
-                      <Circle className="h-4 w-4 shrink-0 text-slate-300" />
-                    )}
-                    <span>{s.label}</span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })()}
+            </div>
+          );
+        })()}
 
-      {/* KPI Grid */}
+      {/* KPI Grid — pure numbers, tabular figures, no decorative icon boxes */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {
             label: "Conversaciones totales",
-            value: data.kpis.totalConversations,
-            sub: `${data.kpis.handoffConversations} con asesor humano`,
-            icon: MessageSquare,
-            color: "text-indigo-600 bg-indigo-50",
+            value: data.kpis.totalConversations.toLocaleString("es-MX"),
+            sub: `${data.kpis.handoffConversations.toLocaleString("es-MX")} con asesor humano`,
+            accent: false,
           },
           {
-            label: "Resolución Autónoma IA",
+            label: "Resolución autónoma IA",
             value: `${data.kpis.aiResolutionRate}%`,
             sub: "Sin intervención humana",
-            icon: Sparkles,
-            color: "text-emerald-600 bg-emerald-50",
+            accent: true,
           },
           {
             label: "Citas próximas",
-            value: data.kpis.upcomingAppointments,
-            sub: `${data.usage.appointmentsCreated} creadas este mes`,
-            icon: CalendarCheck,
-            color: "text-sky-600 bg-sky-50",
+            value: data.kpis.upcomingAppointments.toLocaleString("es-MX"),
+            sub: `${data.usage.appointmentsCreated.toLocaleString("es-MX")} creadas este mes`,
+            accent: false,
           },
           {
-            label: "Contactos / Leads",
-            value: data.kpis.totalContacts,
-            sub: "Capturados omnicanal",
-            icon: Users,
-            color: "text-violet-600 bg-violet-50",
+            label: "Contactos",
+            value: data.kpis.totalContacts.toLocaleString("es-MX"),
+            sub: "Capturados en todos los canales",
+            accent: false,
           },
         ].map((card) => (
           <div
             key={card.label}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="rounded-xl border border-app-border bg-app-card p-5"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                {card.label}
-              </span>
-              <div className={`rounded-xl p-2 ${card.color}`}>
-                <card.icon className="h-4 w-4" />
-              </div>
+            <div className="text-xs font-normal text-app-muted">{card.label}</div>
+            <div
+              className={`mt-3 font-mono text-3xl font-medium leading-none tabular-nums ${
+                card.accent ? "text-brand-700" : "text-app-ink"
+              }`}
+            >
+              {card.value}
             </div>
-            <div className="mt-3 text-3xl font-bold text-slate-900">{card.value}</div>
-            <div className="mt-1 text-xs text-slate-500">{card.sub}</div>
+            <div className="mt-2 text-xs text-app-secondary">{card.sub}</div>
           </div>
         ))}
       </div>
 
       {/* Plan Usage Meter */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Cpu className="h-5 w-5 text-indigo-600" />
-            <h2 className="text-base font-bold text-slate-900">
-              Consumo del Plan ({data.tenant.plan.name}) — {data.usage.month}
+      <div className="rounded-xl border border-app-border bg-app-card p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-medium text-app-ink">
+              Consumo del plan {data.tenant.plan.name}
             </h2>
+            <p className="mt-0.5 font-mono text-xs text-app-muted">{data.usage.month}</p>
           </div>
-          <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+          <span className="rounded-md border border-app-border bg-app-raised px-2.5 py-1 font-mono text-xs text-app-secondary">
             {data.tenant.plan.code}
           </span>
         </div>
         <div className="grid gap-6 md:grid-cols-2">
           <div>
-            <div className="mb-1.5 flex justify-between text-xs font-medium text-slate-600">
+            <div className="mb-2 flex justify-between text-xs text-app-secondary">
               <span>Mensajes procesados</span>
-              <span>
-                {data.usage.messagesCount.toLocaleString()} /{" "}
-                {data.tenant.plan.monthlyMessageLimit.toLocaleString()} ({msgPct}%)
+              <span className="font-mono tabular-nums text-app-ink">
+                {data.usage.messagesCount.toLocaleString("es-MX")} /{" "}
+                {data.tenant.plan.monthlyMessageLimit.toLocaleString("es-MX")} ({msgPct}%)
               </span>
             </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-2 overflow-hidden rounded-full bg-app-raised">
               <div
-                className="h-full rounded-full bg-indigo-600 transition-all"
+                className="h-full rounded-full bg-brand-600 transition-[width] duration-300 ease-unslop"
                 style={{ width: `${msgPct}%` }}
               />
             </div>
           </div>
           <div>
-            <div className="mb-1.5 flex justify-between text-xs font-medium text-slate-600">
+            <div className="mb-2 flex justify-between text-xs text-app-secondary">
               <span>Tokens IA consumidos</span>
-              <span>
-                {data.usage.totalTokens.toLocaleString()} /{" "}
-                {data.tenant.plan.monthlyTokenLimit.toLocaleString()} ({tokPct}%)
+              <span className="font-mono tabular-nums text-app-ink">
+                {data.usage.totalTokens.toLocaleString("es-MX")} /{" "}
+                {data.tenant.plan.monthlyTokenLimit.toLocaleString("es-MX")} ({tokPct}%)
               </span>
             </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-2 overflow-hidden rounded-full bg-app-raised">
               <div
-                className="h-full rounded-full bg-emerald-500 transition-all"
+                className="h-full rounded-full bg-neutral-700 transition-[width] duration-300 ease-unslop"
                 style={{ width: `${tokPct}%` }}
               />
             </div>
@@ -334,42 +340,43 @@ export default function DashboardOverviewPage() {
         </div>
       </div>
 
-      {/* Bottom 2 columns: Attention needed + Upcoming Appointments */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      {/* Bottom 2 columns: asymmetric 7/5 rhythm */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="rounded-xl border border-app-border bg-app-card p-6 lg:col-span-7">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <AlertTriangle className="h-4 w-4 text-amber-500" />
-              Requieren atención humana
+            <h2 className="flex items-center gap-2 text-base font-medium text-app-ink">
+              <AlertTriangle strokeWidth={1.5} className="h-4 w-4 text-amber-600" />
+              <span>Requieren atención humana</span>
             </h2>
             <Link
               href={`/dashboard/${tenantSlug}/inbox`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline"
             >
-              Ver inbox <ArrowRight className="h-3 w-3" />
+              <span>Ver inbox</span>
+              <ArrowRight strokeWidth={1.5} className="h-3.5 w-3.5" />
             </Link>
           </div>
           {data.recentNeedsAttention.length === 0 ? (
-            <p className="text-sm text-slate-500">
-              Todo tranquilo. La IA está atendiendo todas las conversaciones activas.
+            <p className="text-sm text-app-muted">
+              Todo tranquilo. La IA está atendiendo las conversaciones activas.
             </p>
           ) : (
-            <div className="space-y-3">
+            <div className="divide-y divide-app-border">
               {data.recentNeedsAttention.map((c) => (
                 <Link
                   key={c.id}
                   href={`/dashboard/${tenantSlug}/inbox?id=${c.id}`}
-                  className="block rounded-xl border border-amber-200 bg-amber-50/50 p-3 transition hover:bg-amber-50"
+                  className="block py-3 transition-colors duration-150 ease-unslop first:pt-0 last:pb-0 hover:bg-app-bg"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-slate-900">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-app-ink">
                       {c.contact.name || "Visitante"}
                     </span>
-                    <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                    <span className="rounded-md bg-amber-50 px-2 py-0.5 font-mono text-[11px] text-amber-800">
                       {c.channel}
                     </span>
                   </div>
-                  <p className="mt-1 truncate text-xs text-slate-600">
+                  <p className="mt-1 truncate text-xs text-app-secondary">
                     {c.handoffReason || c.messages[0]?.content}
                   </p>
                 </Link>
@@ -378,38 +385,41 @@ export default function DashboardOverviewPage() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-app-border bg-app-card p-6 lg:col-span-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">Próximas citas</h2>
+            <h2 className="text-base font-medium text-app-ink">Próximas citas</h2>
             <Link
               href={`/dashboard/${tenantSlug}/appointments`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline"
             >
-              Ver agenda <ArrowRight className="h-3 w-3" />
+              <span>Ver agenda</span>
+              <ArrowRight strokeWidth={1.5} className="h-3.5 w-3.5" />
             </Link>
           </div>
           {data.recentAppointments.length === 0 ? (
-            <p className="text-sm text-slate-500">No hay citas próximas programadas.</p>
+            <p className="text-sm text-app-muted">No hay citas próximas programadas.</p>
           ) : (
-            <div className="space-y-2.5">
+            <div className="divide-y divide-app-border">
               {data.recentAppointments.map((a) => (
                 <div
                   key={a.id}
-                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                 >
-                  <div>
-                    <div className="text-sm font-semibold text-slate-900">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium text-app-ink">
                       {a.service.name}
                     </div>
-                    <div className="text-xs text-slate-500">
+                    <div className="mt-0.5 text-xs text-app-muted">
                       {a.contact.name || "Cliente"} ·{" "}
-                      {new Date(a.startsAt).toLocaleString("es-MX", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
+                      <span className="font-mono tabular-nums">
+                        {new Date(a.startsAt).toLocaleString("es-MX", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </span>
                     </div>
                   </div>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                  <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-[11px] text-emerald-800">
                     {a.status}
                   </span>
                 </div>

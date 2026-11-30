@@ -3,7 +3,8 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bot, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { AtendikLogo } from "@/components/AtendikLogo";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -19,7 +20,7 @@ function ResetPasswordForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (password !== confirm) {
-      setError("Las contraseñas no coinciden.");
+      setError("Las contraseñas no coinciden");
       return;
     }
     setLoading(true);
@@ -43,25 +44,25 @@ function ResetPasswordForm() {
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-      <div className="mb-6 flex items-center gap-2.5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
-          <Bot className="h-5 w-5" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Nueva contraseña</h1>
-          <p className="text-xs text-slate-500">Define tu nueva contraseña de acceso</p>
-        </div>
+    <div className="w-full max-w-md rounded-2xl border border-warm-border bg-warm-card p-8 shadow-[0_1px_2px_rgba(31,27,22,0.05)]">
+      <div className="mb-6">
+        <Link href="/" className="inline-block">
+          <AtendikLogo tone="warm" />
+        </Link>
+        <h1 className="mt-5 text-2xl font-medium tracking-[-0.015em] text-warm-ink">
+          Nueva contraseña
+        </h1>
+        <p className="mt-1 text-sm text-warm-secondary">Define tu nueva contraseña de acceso</p>
       </div>
 
       {done ? (
         <div className="space-y-4">
-          <div className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">
-            Contraseña actualizada correctamente. Redirigiendo a iniciar sesión...
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+            Contraseña actualizada correctamente. Redirigiendo a iniciar sesión.
           </div>
           <Link
             href="/login"
-            className="inline-flex w-full items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white"
+            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700"
           >
             Iniciar sesión
           </Link>
@@ -69,7 +70,9 @@ function ResetPasswordForm() {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Nueva contraseña</label>
+            <label className="mb-1.5 block text-sm font-medium text-warm-ink">
+              Nueva contraseña
+            </label>
             <input
               type="password"
               required
@@ -77,11 +80,13 @@ function ResetPasswordForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Mínimo 6 caracteres"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink focus:border-brand-600 focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Confirmar contraseña</label>
+            <label className="mb-1.5 block text-sm font-medium text-warm-ink">
+              Confirmar contraseña
+            </label>
             <input
               type="password"
               required
@@ -89,17 +94,21 @@ function ResetPasswordForm() {
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               placeholder="Repite tu contraseña"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink focus:border-brand-600 focus:outline-none"
             />
           </div>
-          {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+          {error && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {error}
+            </div>
+          )}
           <button
             type="submit"
             disabled={loading || !token}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700 disabled:opacity-60"
           >
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Guardar nueva contraseña
+            {loading && <Loader2 strokeWidth={1.5} className="h-4 w-4 animate-spin" />}
+            <span>Guardar nueva contraseña</span>
           </button>
         </form>
       )}
@@ -109,8 +118,8 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <Suspense fallback={<Loader2 className="h-6 w-6 animate-spin text-slate-400" />}>
+    <div className="flex min-h-screen items-center justify-center bg-warm-bg px-4 py-12 text-warm-ink">
+      <Suspense fallback={<Loader2 strokeWidth={1.5} className="h-5 w-5 animate-spin text-warm-muted" />}>
         <ResetPasswordForm />
       </Suspense>
     </div>

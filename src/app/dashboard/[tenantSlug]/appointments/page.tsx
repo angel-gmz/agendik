@@ -169,27 +169,29 @@ export default function AppointmentsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Agenda, Servicios y Horarios</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-medium tracking-[-0.015em] text-app-ink">
+            Citas y horarios
+          </h1>
+          <p className="mt-1 text-sm text-app-secondary">
             Administra citas agendadas por la IA o manualmente, servicios y disponibilidad
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-1.5">
           {[
             { id: "appointments", label: "Citas" },
             { id: "services", label: "Servicios" },
-            { id: "availability", label: "Horarios y Bloqueos" },
+            { id: "availability", label: "Horarios y bloqueos" },
           ].map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id as typeof tab)}
-              className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+              className={`h-8 rounded-lg px-3 text-xs font-medium transition-colors duration-150 ease-unslop ${
                 tab === t.id
-                  ? "bg-indigo-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  ? "bg-brand-600 text-white"
+                  : "border border-app-border bg-app-card text-app-secondary hover:bg-app-raised hover:text-app-ink"
               }`}
             >
               {t.label}
@@ -199,7 +201,7 @@ export default function AppointmentsPage() {
       </div>
 
       {msg && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm text-indigo-800">
+        <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
           {msg}
         </div>
       )}
@@ -208,46 +210,46 @@ export default function AppointmentsPage() {
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-3 lg:col-span-2">
             {appointments.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-400">
-                Aún no hay citas registradas.
+              <div className="rounded-xl border border-app-border bg-app-card p-8 text-center text-sm text-app-muted">
+                No hay citas registradas
               </div>
             ) : (
               appointments.map((a) => (
                 <div
                   key={a.id}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-app-border bg-app-card p-4"
                 >
                   <div>
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-indigo-600" />
-                      <span className="font-bold text-slate-900">{a.service.name}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Calendar strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+                      <span className="text-sm font-medium text-app-ink">{a.service.name}</span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        className={`rounded-md px-2 py-0.5 font-mono text-[11px] ${
                           a.status === "CONFIRMED"
-                            ? "bg-emerald-100 text-emerald-700"
+                            ? "bg-emerald-50 text-emerald-800"
                             : a.status === "CANCELLED"
-                            ? "bg-red-100 text-red-700"
-                            : "bg-slate-100 text-slate-700"
+                            ? "bg-red-50 text-red-700"
+                            : "bg-app-raised text-app-secondary"
                         }`}
                       >
                         {a.status}
                       </span>
                       {a.googleEventId && (
-                        <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                        <span className="rounded-md border border-app-border bg-app-bg px-2 py-0.5 font-mono text-[11px] text-app-secondary">
                           Google Sync
                         </span>
                       )}
                     </div>
-                    <div className="mt-1 text-xs text-slate-600">
+                    <div className="mt-1 font-mono text-xs tabular-nums text-app-secondary">
                       {new Date(a.startsAt).toLocaleString("es-MX", {
                         dateStyle: "full",
                         timeStyle: "short",
                       })}{" "}
-                      ({a.service.durationMinutes} min)
+                      · {a.service.durationMinutes} min
                     </div>
-                    <div className="mt-0.5 text-xs text-slate-500">
-                      {a.contact.name || "Cliente"} · {a.contact.email || "Sin email"} ·{" "}
-                      {a.contact.phone || "Sin tel"}
+                    <div className="mt-0.5 text-xs text-app-muted">
+                      {a.contact.name || "Cliente"} · {a.contact.email || "Sin correo"} ·{" "}
+                      <span className="font-mono">{a.contact.phone || "Sin teléfono"}</span>
                     </div>
                   </div>
                   {a.status !== "CANCELLED" && (
@@ -256,17 +258,19 @@ export default function AppointmentsPage() {
                         type="button"
                         onClick={() => updateApptStatus(a.id, "COMPLETED")}
                         title="Marcar completada"
-                        className="rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-emerald-700 hover:bg-emerald-100"
+                        aria-label="Marcar completada"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition-colors duration-150 ease-unslop hover:bg-emerald-100"
                       >
-                        <Check className="h-4 w-4" />
+                        <Check strokeWidth={1.5} className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => updateApptStatus(a.id, "CANCELLED")}
                         title="Cancelar cita"
-                        className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-700 hover:bg-red-100"
+                        aria-label="Cancelar cita"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 transition-colors duration-150 ease-unslop hover:bg-red-100"
                       >
-                        <X className="h-4 w-4" />
+                        <X strokeWidth={1.5} className="h-4 w-4" />
                       </button>
                     </div>
                   )}
@@ -278,15 +282,15 @@ export default function AppointmentsPage() {
           {/* Manual booking form */}
           <form
             onSubmit={createManualAppt}
-            className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="h-fit space-y-3 rounded-xl border border-app-border bg-app-card p-5"
           >
-            <h2 className="text-base font-bold text-slate-900">Agendar cita manual</h2>
+            <h2 className="text-base font-medium text-app-ink">Agendar cita manual</h2>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">Servicio</label>
+              <label className="mb-1 block text-xs font-medium text-app-secondary">Servicio</label>
               <select
                 value={apptServiceId}
                 onChange={(e) => setApptServiceId(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
               >
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -296,13 +300,15 @@ export default function AppointmentsPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">Fecha y hora</label>
+              <label className="mb-1 block text-xs font-medium text-app-secondary">
+                Fecha y hora
+              </label>
               <input
                 type="datetime-local"
                 required
                 value={apptDate}
                 onChange={(e) => setApptDate(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="h-9 w-full rounded-lg border border-app-border bg-white px-3 font-mono text-sm text-app-ink focus:border-brand-600 focus:outline-none"
               />
             </div>
             <input
@@ -311,27 +317,28 @@ export default function AppointmentsPage() {
               placeholder="Nombre del cliente"
               value={apptName}
               onChange={(e) => setApptName(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
             />
             <input
               type="email"
               placeholder="Correo electrónico"
               value={apptEmail}
               onChange={(e) => setApptEmail(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
             />
             <input
               type="text"
               placeholder="Teléfono"
               value={apptPhone}
               onChange={(e) => setApptPhone(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
             />
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-brand-600 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700"
             >
-              <Plus className="h-4 w-4" /> Guardar cita
+              <Plus strokeWidth={1.5} className="h-4 w-4" />
+              <span>Guardar cita</span>
             </button>
           </form>
         </div>
@@ -343,14 +350,14 @@ export default function AppointmentsPage() {
             {services.map((s) => (
               <div
                 key={s.id}
-                className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+                className="flex items-center justify-between rounded-xl border border-app-border bg-app-card p-4"
               >
                 <div>
-                  <div className="font-bold text-slate-900">{s.name}</div>
-                  <div className="text-xs text-slate-500">
+                  <div className="text-sm font-medium text-app-ink">{s.name}</div>
+                  <div className="mt-0.5 font-mono text-xs tabular-nums text-app-muted">
                     {s.durationMinutes} min ·{" "}
                     {s.priceCents > 0
-                      ? `$${(s.priceCents / 100).toFixed(2)} ${s.currency}`
+                      ? `$${(s.priceCents / 100).toLocaleString("es-MX")} ${s.currency}`
                       : "Gratis / A cotizar"}
                   </div>
                 </div>
@@ -363,9 +370,10 @@ export default function AppointmentsPage() {
                     );
                     loadData();
                   }}
-                  className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                  aria-label="Eliminar servicio"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-app-muted transition-colors duration-150 ease-unslop hover:bg-red-50 hover:text-red-600"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 strokeWidth={1.5} className="h-4 w-4" />
                 </button>
               </div>
             ))}
@@ -373,43 +381,43 @@ export default function AppointmentsPage() {
 
           <form
             onSubmit={createService}
-            className="h-fit space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="h-fit space-y-3 rounded-xl border border-app-border bg-app-card p-5"
           >
-            <h2 className="text-base font-bold text-slate-900">Nuevo servicio</h2>
+            <h2 className="text-base font-medium text-app-ink">Nuevo servicio</h2>
             <input
               type="text"
               required
-              placeholder="Ej. Limpieza Dental"
+              placeholder="Ej. Limpieza dental"
               value={svcName}
               onChange={(e) => setSvcName(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
             />
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-xs text-slate-500">Duración (min)</label>
+                <label className="mb-1 block text-xs text-app-secondary">Duración (min)</label>
                 <input
                   type="number"
                   min={10}
                   step={5}
                   value={svcDuration}
                   onChange={(e) => setSvcDuration(Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="h-9 w-full rounded-lg border border-app-border bg-white px-3 font-mono text-sm text-app-ink focus:border-brand-600 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-500">Precio (MXN)</label>
+                <label className="mb-1 block text-xs text-app-secondary">Precio (MXN)</label>
                 <input
                   type="number"
                   min={0}
                   value={svcPrice}
                   onChange={(e) => setSvcPrice(Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="h-9 w-full rounded-lg border border-app-border bg-white px-3 font-mono text-sm text-app-ink focus:border-brand-600 focus:outline-none"
                 />
               </div>
             </div>
             <button
               type="submit"
-              className="w-full rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="h-9 w-full rounded-lg bg-brand-600 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700"
             >
               Agregar servicio
             </button>
@@ -419,9 +427,10 @@ export default function AppointmentsPage() {
 
       {tab === "availability" && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
-              <Clock className="h-4 w-4 text-indigo-600" /> Horario semanal
+          <div className="rounded-xl border border-app-border bg-app-card p-5">
+            <h2 className="mb-4 flex items-center gap-2 text-base font-medium text-app-ink">
+              <Clock strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+              <span>Horario semanal</span>
             </h2>
             <div className="space-y-2.5">
               {rules.map((r, idx) => (
@@ -434,9 +443,9 @@ export default function AppointmentsPage() {
                       next[idx] = { ...r, isActive: e.target.checked };
                       setRules(next);
                     }}
-                    className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                    className="h-4 w-4 rounded border-app-border accent-brand-600"
                   />
-                  <span className="w-24 font-medium text-slate-700">{DAYS[r.dayOfWeek]}</span>
+                  <span className="w-24 font-medium text-app-ink">{DAYS[r.dayOfWeek]}</span>
                   <input
                     type="time"
                     value={r.startTime}
@@ -446,9 +455,9 @@ export default function AppointmentsPage() {
                       next[idx] = { ...r, startTime: e.target.value };
                       setRules(next);
                     }}
-                    className="rounded-lg border border-slate-200 px-2 py-1 text-xs disabled:opacity-40"
+                    className="h-8 rounded-lg border border-app-border bg-white px-2 font-mono text-xs text-app-ink disabled:opacity-40"
                   />
-                  <span className="text-slate-400">a</span>
+                  <span className="text-xs text-app-muted">a</span>
                   <input
                     type="time"
                     value={r.endTime}
@@ -458,7 +467,7 @@ export default function AppointmentsPage() {
                       next[idx] = { ...r, endTime: e.target.value };
                       setRules(next);
                     }}
-                    className="rounded-lg border border-slate-200 px-2 py-1 text-xs disabled:opacity-40"
+                    className="h-8 rounded-lg border border-app-border bg-white px-2 font-mono text-xs text-app-ink disabled:opacity-40"
                   />
                 </div>
               ))}
@@ -466,15 +475,16 @@ export default function AppointmentsPage() {
             <button
               type="button"
               onClick={saveRules}
-              className="mt-5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="mt-5 h-9 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700"
             >
               Guardar horarios
             </button>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
-              <Ban className="h-4 w-4 text-red-500" /> Días bloqueados / festivos
+          <div className="rounded-xl border border-app-border bg-app-card p-5">
+            <h2 className="mb-4 flex items-center gap-2 text-base font-medium text-app-ink">
+              <Ban strokeWidth={1.5} className="h-4 w-4 text-red-600" />
+              <span>Días bloqueados y festivos</span>
             </h2>
             <form onSubmit={addBlockedDate} className="mb-4 flex flex-wrap gap-2">
               <input
@@ -482,18 +492,18 @@ export default function AppointmentsPage() {
                 required
                 value={blockDate}
                 onChange={(e) => setBlockDate(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                className="h-9 rounded-lg border border-app-border bg-white px-3 font-mono text-sm text-app-ink"
               />
               <input
                 type="text"
                 placeholder="Motivo (ej. Festivo)"
                 value={blockReason}
                 onChange={(e) => setBlockReason(e.target.value)}
-                className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                className="h-9 flex-1 rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink"
               />
               <button
                 type="submit"
-                className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+                className="h-9 rounded-lg bg-neutral-900 px-3 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-neutral-800"
               >
                 Bloquear
               </button>
@@ -502,10 +512,11 @@ export default function AppointmentsPage() {
               {exceptions.map((ex) => (
                 <div
                   key={ex.id}
-                  className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"
+                  className="flex items-center justify-between rounded-lg border border-app-border bg-app-bg px-3 py-2 text-sm"
                 >
                   <span>
-                    <strong>{ex.date}</strong> — {ex.reason || "Bloqueado"}
+                    <span className="font-mono font-medium text-app-ink">{ex.date}</span> —{" "}
+                    <span className="text-app-secondary">{ex.reason || "Bloqueado"}</span>
                   </span>
                   <button
                     type="button"
@@ -516,9 +527,10 @@ export default function AppointmentsPage() {
                       );
                       loadData();
                     }}
-                    className="text-slate-400 hover:text-red-600"
+                    aria-label="Eliminar bloqueo"
+                    className="text-app-muted transition-colors duration-150 ease-unslop hover:text-red-600"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 strokeWidth={1.5} className="h-4 w-4" />
                   </button>
                 </div>
               ))}

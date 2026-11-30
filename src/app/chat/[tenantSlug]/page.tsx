@@ -7,7 +7,7 @@ export default async function PublicTenantChatPage({
 }) {
   const { tenantSlug } = await params;
   return (
-    <div className="min-h-[100dvh] bg-slate-100 sm:px-4 sm:py-6">
+    <div className="min-h-[100dvh] bg-warm-bg sm:px-4 sm:py-6">
       <ChatWidgetClient tenantSlug={tenantSlug} embedded={false} />
     </div>
   );

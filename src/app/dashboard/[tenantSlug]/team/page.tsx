@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Users, UserPlus, Trash2, Copy, Check, Loader2, Shield } from "lucide-react";
+import { Trash2, Copy, Check, Loader2 } from "lucide-react";
 
 interface MemberRow {
   id: string;
@@ -73,7 +73,7 @@ export default function TeamPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErr(data.error || "No se pudo invitar al miembro.");
+        setErr(data.error || "No se pudo invitar al miembro");
       } else {
         setEmail("");
         setInviteUrl(data.inviteUrl || "");
@@ -95,7 +95,7 @@ export default function TeamPage() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setErr(data.error || "No se pudo cambiar el rol.");
+      setErr(data.error || "No se pudo cambiar el rol");
     } else {
       setMsg("Rol actualizado.");
       loadTeam();
@@ -111,7 +111,7 @@ export default function TeamPage() {
     const res = await fetch(`/api/tenants/${tenantSlug}/team?${qs}`, { method: "DELETE" });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setErr(data.error || "No se pudo eliminar.");
+      setErr(data.error || "No se pudo eliminar");
     } else {
       setMsg("Registro eliminado.");
       loadTeam();
@@ -120,8 +120,8 @@ export default function TeamPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center text-slate-400">
-        <Loader2 className="h-6 w-6 animate-spin" />
+      <div className="flex h-64 items-center justify-center text-app-muted">
+        <Loader2 strokeWidth={1.5} className="h-5 w-5 animate-spin" />
       </div>
     );
   }
@@ -130,26 +130,27 @@ export default function TeamPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
-            <Users className="h-6 w-6 text-indigo-600" /> Equipo y Roles (RBAC)
-          </h1>
-          <p className="text-sm text-slate-500">
-            Invita asesores para atender el Inbox y controla permisos ({members.length} /{" "}
-            {maxTeamMembers} miembros en plan {planName})
+          <h1 className="text-2xl font-medium tracking-[-0.015em] text-app-ink">Equipo y roles</h1>
+          <p className="mt-1 text-sm text-app-secondary">
+            Invita asesores para atender el inbox y controla permisos (
+            <span className="font-mono tabular-nums">
+              {members.length}/{maxTeamMembers}
+            </span>{" "}
+            en plan {planName})
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-          <Shield className="h-3.5 w-3.5" /> Tu rol: {currentRole}
+        <span className="rounded-md border border-app-border bg-app-card px-2.5 py-1 font-mono text-xs text-app-secondary">
+          Tu rol: {currentRole}
         </span>
       </div>
 
       {msg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           {msg}
         </div>
       )}
       {err && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {err}
         </div>
       )}
@@ -157,41 +158,39 @@ export default function TeamPage() {
       {canManage && (
         <form
           onSubmit={handleInvite}
-          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+          className="space-y-4 rounded-xl border border-app-border bg-app-card p-6"
         >
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <UserPlus className="h-4 w-4 text-indigo-600" /> Invitar nuevo miembro
-          </h2>
+          <h2 className="text-base font-medium text-app-ink">Invitar nuevo miembro</h2>
           <div className="grid gap-3 sm:grid-cols-3">
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="asesor@tunegocio.com"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
+              placeholder="asesor@clinica.mx"
+              className="h-9 rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none sm:col-span-2"
             />
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as "ADMIN" | "AGENT")}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="h-9 rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
             >
-              <option value="AGENT">AGENT (Solo Inbox, Citas y Contactos)</option>
-              <option value="ADMIN">ADMIN (Configuración, Canales y Billing)</option>
+              <option value="AGENT">AGENT (Inbox, citas y contactos)</option>
+              <option value="ADMIN">ADMIN (Configuración, canales y plan)</option>
             </select>
           </div>
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand-600 px-4 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700 disabled:opacity-50"
           >
-            {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            Generar enlace de invitación
+            {submitting && <Loader2 strokeWidth={1.5} className="h-4 w-4 animate-spin" />}
+            <span>Generar enlace de invitación</span>
           </button>
 
           {inviteUrl && (
-            <div className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs">
-              <code className="flex-1 truncate font-mono text-indigo-900">{inviteUrl}</code>
+            <div className="flex items-center gap-2 rounded-lg border border-app-border bg-app-bg p-3 text-xs">
+              <code className="flex-1 truncate font-mono text-app-ink">{inviteUrl}</code>
               <button
                 type="button"
                 onClick={() => {
@@ -199,10 +198,14 @@ export default function TeamPage() {
                   setCopied(true);
                   setTimeout(() => setCopied(false), 2000);
                 }}
-                className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 font-semibold text-white hover:bg-indigo-700"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-600 px-3 font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700"
               >
-                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copied ? "Copiado" : "Copiar"}
+                {copied ? (
+                  <Check strokeWidth={1.5} className="h-3.5 w-3.5" />
+                ) : (
+                  <Copy strokeWidth={1.5} className="h-3.5 w-3.5" />
+                )}
+                <span>{copied ? "Copiado" : "Copiar"}</span>
               </button>
             </div>
           )}
@@ -210,28 +213,28 @@ export default function TeamPage() {
       )}
 
       {/* Active members */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-base font-bold text-slate-900">Miembros activos</h2>
-        <div className="divide-y divide-slate-100">
+      <div className="rounded-xl border border-app-border bg-app-card p-6">
+        <h2 className="mb-4 text-base font-medium text-app-ink">Miembros activos</h2>
+        <div className="divide-y divide-app-border">
           {members.map((m) => (
             <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div>
-                <div className="text-sm font-semibold text-slate-900">{m.user.name}</div>
-                <div className="text-xs text-slate-500">{m.user.email}</div>
+                <div className="text-sm font-medium text-app-ink">{m.user.name}</div>
+                <div className="font-mono text-xs text-app-muted">{m.user.email}</div>
               </div>
               <div className="flex items-center gap-2">
                 {canManage ? (
                   <select
                     value={m.role}
                     onChange={(e) => handleRoleChange(m.id, e.target.value)}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium"
+                    className="h-8 rounded-lg border border-app-border bg-white px-2.5 font-mono text-xs text-app-ink focus:border-brand-600 focus:outline-none"
                   >
                     <option value="OWNER">OWNER</option>
                     <option value="ADMIN">ADMIN</option>
                     <option value="AGENT">AGENT</option>
                   </select>
                 ) : (
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                  <span className="rounded-md bg-app-raised px-2 py-1 font-mono text-xs text-app-secondary">
                     {m.role}
                   </span>
                 )}
@@ -239,10 +242,11 @@ export default function TeamPage() {
                   <button
                     type="button"
                     onClick={() => handleDelete({ membershipId: m.id })}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-app-muted transition-colors duration-150 ease-unslop hover:bg-red-50 hover:text-red-600"
                     title="Remover miembro"
+                    aria-label="Remover miembro"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 strokeWidth={1.5} className="h-4 w-4" />
                   </button>
                 )}
               </div>
@@ -253,17 +257,17 @@ export default function TeamPage() {
 
       {/* Pending invitations */}
       {invitations.length > 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-base font-bold text-slate-900">Invitaciones pendientes</h2>
-          <div className="space-y-2">
+        <div className="rounded-xl border border-app-border bg-app-card p-6">
+          <h2 className="mb-4 text-base font-medium text-app-ink">Invitaciones pendientes</h2>
+          <div className="divide-y divide-app-border">
             {invitations.map((inv) => (
               <div
                 key={inv.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs first:pt-0 last:pb-0"
               >
-                <div>
-                  <span className="font-semibold text-slate-900">{inv.email}</span>{" "}
-                  <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-app-ink">{inv.email}</span>
+                  <span className="rounded-md bg-app-raised px-2 py-0.5 font-mono text-[11px] text-app-secondary">
                     {inv.role}
                   </span>
                 </div>
@@ -271,7 +275,7 @@ export default function TeamPage() {
                   <button
                     type="button"
                     onClick={() => handleDelete({ invitationId: inv.id })}
-                    className="font-semibold text-red-600 hover:underline"
+                    className="font-medium text-red-600 hover:underline"
                   >
                     Revocar
                   </button>

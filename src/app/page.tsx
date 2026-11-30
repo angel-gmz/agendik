@@ -1,51 +1,29 @@
 import Link from "next/link";
+import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
 import {
-  Bot,
-  CalendarCheck,
-  MessageSquare,
-  Users,
-  ShieldCheck,
-  ArrowRight,
-  Clock,
-  Check,
-  X,
-  FileText,
-  ChevronDown,
-  Sparkles,
-  CheckCircle2,
-  UserCheck,
-} from "lucide-react";
+  HeroCollageVisual,
+  AppFrameShowcase,
+  PinnedChaptersSection,
+  OmnichannelDiagram,
+  CounterRollStrip,
+} from "@/components/LandingInteractive";
 
-const BENEFITS = [
+const CAPABILITIES = [
   {
-    icon: MessageSquare,
-    title: "WhatsApp, Instagram y tu sitio web",
-    desc: "Atiende mensajes en WhatsApp Business, Instagram DM, Messenger y el chat de tu página las 24 horas, incluso de noche y en fines de semana.",
+    title: "Agenda real sin empalmes",
+    desc: "Lee disponibilidad en Google Calendar y confirma, reprograma o cancela validando al titular de la cita.",
   },
   {
-    icon: CalendarCheck,
-    title: "Agenda real en Google Calendar",
-    desc: "Consulta tus horarios libres, agenda, reprograma y cancela citas validando al titular para evitar empalmes en tu calendario.",
+    title: "Reglas claras para salud",
+    desc: "Abstención de diagnósticos y recetas. Ante síntomas urgentes indica acudir a urgencias y alerta a tu recepción.",
   },
   {
-    icon: FileText,
-    title: "Entrenado con tus precios y PDFs",
-    desc: "Carga tus servicios, políticas, preguntas frecuentes o tu sitio web. En salud sigue reglas estrictas para escalar urgencias y abstenerse de dar diagnósticos médicos.",
+    title: "Relevo humano en un clic",
+    desc: "Pausa la IA en cualquier conversación y responde tú mismo desde el inbox compartido sin cambiar de canal.",
   },
   {
-    icon: Users,
-    title: "Tu recepción entra con un clic",
-    desc: "Supervisa las conversaciones en vivo desde un inbox compartido, recibe alertas cuando un paciente pide atención personal y responde en el mismo chat.",
-  },
-  {
-    icon: Clock,
-    title: "Pruébalo antes de conectarlo",
-    desc: "Elige una plantilla lista para clínica o spa, sube tus servicios y conversa con tu recepcionista en el simulador integrado antes de abrirlo al público.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Cobro transparente en MXN",
-    desc: "Suscripciones en pesos mexicanos con Mercado Pago. Incluye acceso para tu equipo de recepción y opción de conectar tu propia API Key de OpenAI o Gemini.",
+    title: "Cobro en MXN y llave propia",
+    desc: "Suscripciones transparentes con Mercado Pago en pesos mexicanos y opción de conectar tu API Key de OpenAI o Gemini.",
   },
 ];
 
@@ -55,40 +33,38 @@ const PLANS = [
     price: "$499",
     period: "MXN / mes",
     badge: null,
-    desc: "Para consultorios independientes o especialistas que quieren automatizar su agenda.",
+    desc: "Para consultorios independientes o especialistas que quieren automatizar su agenda",
     highlight: false,
     features: [
       "1,500 mensajes de IA al mes",
-      "Hasta 2 canales activos (Web + WhatsApp)",
-      "15 documentos + preguntas frecuentes",
+      "Hasta 2 canales activos (Web y WhatsApp)",
+      "15 documentos y preguntas frecuentes",
       "Sincronización real con Google Calendar",
       "Hasta 2 personas en tu equipo",
     ],
-    cta: "Empezar prueba de 14 días",
   },
   {
     name: "Clínica Pro",
     price: "$799",
     period: "MXN / mes",
-    badge: "Más popular",
-    desc: "Para clínicas y spas en crecimiento que atienden por WhatsApp, Instagram y Messenger.",
+    badge: "Más elegido",
+    desc: "Para clínicas y spas en crecimiento que atienden por WhatsApp, Instagram y Messenger",
     highlight: true,
     features: [
       "5,000 mensajes de IA al mes",
-      "Hasta 4 canales (Web + WhatsApp, IG y Messenger)",
-      "50 documentos + preguntas frecuentes",
+      "Hasta 4 canales (Web, WhatsApp, IG y Messenger)",
+      "50 documentos y preguntas frecuentes",
       "Hasta 5 recepcionistas o asesores incluidos",
       "Sincronización con Google Calendar y recordatorios",
       "Opción de usar tu propia API Key (OpenAI o Gemini)",
     ],
-    cta: "Empezar prueba de 14 días",
   },
   {
     name: "Red y Agencias",
     price: "$2,999",
     period: "MXN / mes",
     badge: null,
-    desc: "Para grupos médicos, cadenas de spas o agencias con alto volumen y marca propia.",
+    desc: "Para grupos médicos, cadenas de spas o agencias con alto volumen y marca propia",
     highlight: false,
     features: [
       "50,000 mensajes de IA al mes",
@@ -97,14 +73,13 @@ const PLANS = [
       "Dominio personalizado y API Key propia",
       "Soporte prioritario de implementación",
     ],
-    cta: "Empezar prueba de 14 días",
   },
 ];
 
 const FAQS = [
   {
     q: "¿Qué pasa si un paciente pregunta algo médico o una urgencia?",
-    a: "La plantilla de salud incluye reglas claras para abstenerse de dar diagnósticos o recetar tratamientos. Ante síntomas urgentes o dudas clínicas específicas, Atendik indica acudir a urgencias o escala la conversación de inmediato a tu equipo en el inbox.",
+    a: "La plantilla de salud incluye reglas estrictas para abstenerse de dar diagnósticos o recetar tratamientos. Ante síntomas urgentes o dudas clínicas específicas, Atendik indica acudir a urgencias o escala la conversación de inmediato a tu equipo en el inbox.",
   },
   {
     q: "¿Mis pacientes van a sentir que hablan con un bot rígido de menús?",
@@ -120,44 +95,80 @@ const FAQS = [
   },
 ];
 
+function ArcMark() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-6 w-6 shrink-0">
+      <rect width="24" height="24" rx="6" fill="#1a4be0" />
+      <path
+        d="M6.5 16.5C6.5 11.8 9.2 8 12 8C14.8 8 17.5 11.8 17.5 16.5"
+        stroke="#ffffff"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <circle cx="12" cy="14.5" r="1.75" fill="#93c5fd" />
+    </svg>
+  );
+}
+
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-white text-slate-900">
-      {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 shadow-sm shadow-indigo-600/20">
-              <Bot className="h-5 w-5 text-white" />
-            </div>
-            <span className="text-lg font-bold tracking-tight text-slate-900">Atendik</span>
+    /*
+      tasteskill 2.5 deal:
+      kind: software · palette: white-link-blue (Sheet and biro — white examination sheet + blue pen ink for clinics)
+      type: funnel (Funnel Display / Funnel Sans + DM Mono)
+      hero: collage (lit sky ground) · nav: nav-centre (fallback from nav-cards, no nav photos)
+      rhythm: dark-band · close: close-type · footer: footer-columns · buttons: tonal/solid · mark: arc
+      moments: pinned-chapters, counter-rolls
+    */
+    <div id="top" className="font-body-ts min-h-screen bg-white text-[#111111]">
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#1a4be0] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+      >
+        Saltar al contenido
+      </a>
+
+      {/* Nav: nav-centre — fixed opaque bar, equal wrap edges */}
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-black/[0.08] bg-white">
+        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-6 lg:px-10">
+          <Link href="#top" className="inline-flex items-center gap-2.5">
+            <ArcMark />
+            <span className="font-display-ts text-[18px] font-medium tracking-[-0.02em] text-[#111111]">
+              Atendik
+            </span>
           </Link>
 
-          <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
-            <a href="#como-funciona" className="transition hover:text-slate-900">
+          <nav
+            aria-label="Navegación principal"
+            className="hidden items-center gap-8 text-sm text-[#555555] md:flex"
+          >
+            <a href="#producto" className="ts-link-draw hover:text-[#111111]">
+              Producto
+            </a>
+            <a href="#como-funciona" className="ts-link-draw hover:text-[#111111]">
               Cómo funciona
             </a>
-            <a href="#comparativa" className="transition hover:text-slate-900">
-              Por qué Atendik
+            <a href="#comparativa" className="ts-link-draw hover:text-[#111111]">
+              Comparativa
             </a>
-            <a href="#precios" className="transition hover:text-slate-900">
+            <a href="#precios" className="ts-link-draw hover:text-[#111111]">
               Precios
             </a>
-            <a href="#faq" className="transition hover:text-slate-900">
-              Preguntas frecuentes
+            <a href="#faq" className="ts-link-draw hover:text-[#111111]">
+              Preguntas
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-4">
             <Link
               href="/login"
-              className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+              className="ts-link-draw text-sm font-medium text-[#555555] hover:text-[#111111]"
             >
               Iniciar sesión
             </Link>
             <Link
               href="/register"
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              className="inline-flex h-9 items-center rounded-lg bg-[#1a4be0] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#143bb5] active:scale-[0.98]"
             >
               Probar 14 días gratis
             </Link>
@@ -165,206 +176,159 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main>
-        {/* Hero */}
-        <section className="relative overflow-hidden border-b border-slate-100 bg-gradient-to-b from-slate-50/80 via-white to-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 lg:grid-cols-12 lg:py-24">
-            {/* Left copy */}
-            <div className="lg:col-span-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1 text-xs font-semibold text-indigo-700">
-                <Sparkles className="h-3.5 w-3.5" />
-                Para clínicas, consultorios y spas en México
-              </div>
-
-              <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:leading-[1.1]">
-                Deja de perder citas por{" "}
-                <span className="text-indigo-600">contestar tarde en WhatsApp</span>
-              </h1>
-
-              <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
-                Atendik responde precios, horarios y dudas con la información real de tu clínica y
-                agenda directo en Google Calendar las 24 horas. Cuando un paciente necesita trato
-                personal, tu recepción toma el chat con un clic.
+      <main id="contenido">
+        {/* SCREEN 1: HERO (collage — 100svh, text left span-5, lit sky UI collage right span-6) */}
+        <section className="flex min-h-[100svh] items-start bg-white pb-12 pt-24 lg:items-center lg:pb-16 lg:pt-28">
+          <div className="mx-auto grid w-full max-w-[1280px] items-start gap-10 px-6 lg:grid-cols-12 lg:items-center lg:gap-12 lg:px-10">
+            {/* Left text column */}
+            <div className="lg:col-span-5">
+              <p data-enter className="font-mono-ts text-xs text-[#555555]">
+                Clínicas, consultorios y spas en México · 14 días sin tarjeta
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <h1
+                data-enter
+                data-enter-delay="1"
+                className="font-display-ts mt-4 text-[40px] font-medium leading-[1.02] tracking-[-0.04em] text-[#111111] sm:text-[52px] lg:text-[62px]"
+              >
+                Recepcionista con IA que agenda en Google Calendar
+              </h1>
+
+              <p
+                data-enter
+                data-enter-delay="2"
+                className="mt-5 max-w-[34rem] text-base leading-[1.55] text-[#555555] sm:text-[19px] sm:leading-[1.5]"
+              >
+                Responde precios, horarios y dudas en WhatsApp, Instagram, Messenger y tu sitio web
+                las 24 horas. Cuando hace falta trato personal, tu recepción toma el chat en un clic.
+              </p>
+
+              <div
+                data-enter
+                data-enter-delay="3"
+                className="mt-8 flex flex-wrap items-center gap-3"
+              >
                 <Link
                   href="/register"
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700"
+                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#1a4be0] px-5 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#143bb5] active:scale-[0.98]"
                 >
-                  Probar 14 días gratis
-                  <ArrowRight className="h-4 w-4" />
+                  <span>Probar 14 días gratis</span>
+                  <ArrowRight strokeWidth={1.5} className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/chat/clinica-demo"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3.5 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
+                  className="inline-flex h-11 items-center rounded-lg bg-[#f4f4f4] px-5 text-sm font-medium text-[#111111] transition-[background-color,transform] duration-150 hover:bg-[#e8e8e8] active:scale-[0.98]"
                 >
-                  Probar chat demo de clínica
+                  Ver chat demo de clínica
                 </Link>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  14 días con acceso completo
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  Sin tarjeta de crédito
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  Precios en MXN
-                </span>
-              </div>
-            </div>
-
-            {/* Right visual mockup: WhatsApp chat -> Google Calendar booking */}
-            <div className="lg:col-span-6">
-              <div className="relative mx-auto max-w-md lg:max-w-none">
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/70">
-                  {/* Mockup header */}
-                  <div className="flex items-center justify-between border-b border-slate-100 bg-slate-900 px-5 py-3.5 text-white">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300">
-                        <Bot className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <div className="text-sm font-semibold">Clínica Dental Sonrisa</div>
-                        <div className="flex items-center gap-1.5 text-[11px] text-emerald-300">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                          Atendiendo por WhatsApp · 10:34 p. m.
-                        </div>
-                      </div>
-                    </div>
-                    <span className="rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-200">
-                      IA activa
-                    </span>
-                  </div>
-
-                  {/* Chat messages */}
-                  <div className="space-y-3.5 bg-slate-50/70 p-5 text-sm">
-                    <div className="flex justify-end">
-                      <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-indigo-600 px-4 py-2.5 text-white shadow-sm">
-                        Hola, ¿cuánto cuesta una consulta de valoración y tienen espacio mañana en
-                        la mañana?
-                        <div className="mt-1 text-right text-[10px] text-indigo-200">10:34 p. m.</div>
-                      </div>
-                    </div>
-
-                    <div className="flex justify-start">
-                      <div className="max-w-[86%] rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-4 py-2.5 text-slate-700 shadow-sm">
-                        Hola. La consulta de valoración cuesta <strong>$600 MXN</strong> (dura 30
-                        min) e incluye plan de tratamiento. Mañana tenemos espacio a las{" "}
-                        <strong>10:00 a. m.</strong> y <strong>11:30 a. m.</strong> ¿Cuál horario te
-                        acomoda mejor?
-                        <div className="mt-1 text-[10px] text-slate-400">10:34 p. m. · Atendik</div>
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end">
-                      <div className="max-w-[75%] rounded-2xl rounded-tr-sm bg-indigo-600 px-4 py-2.5 text-white shadow-sm">
-                        A las 10:00 a. m. por favor, a nombre de Laura Méndez.
-                        <div className="mt-1 text-right text-[10px] text-indigo-200">10:35 p. m.</div>
-                      </div>
-                    </div>
-
-                    {/* Confirmed calendar card */}
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/90 p-3.5">
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                          <CalendarCheck className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-bold text-emerald-900">
-                            Cita confirmada en Google Calendar
-                          </div>
-                          <div className="mt-0.5 text-xs text-emerald-800">
-                            Consulta de Valoración · Laura Méndez · Mañana 10:00 a. m.
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Inbox handoff bar */}
-                  <div className="flex items-center justify-between border-t border-slate-200 bg-white px-5 py-3 text-xs">
-                    <span className="inline-flex items-center gap-1.5 text-slate-500">
-                      <UserCheck className="h-4 w-4 text-indigo-600" />
-                      Supervisión en vivo desde tu inbox
-                    </span>
-                    <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700">
-                      Tomar control humano
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Verticals bar */}
-          <div className="border-t border-slate-100 bg-slate-50/60">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-6 py-4 text-xs font-medium text-slate-500">
-              <span className="font-semibold text-slate-700">Plantillas listas para:</span>
-              <span>Clínicas dentales</span>
-              <span>Consultorios médicos</span>
-              <span>Spas y estéticas</span>
-              <span>Psicología y fisioterapia</span>
-              <span>Inmobiliarias y consultorías</span>
-            </div>
-          </div>
-        </section>
-
-        {/* Benefits Grid */}
-        <section className="mx-auto max-w-6xl px-6 py-20">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-              Todo lo que recepción necesita en un solo lugar
-            </h2>
-            <p className="mt-3 text-base text-slate-600">
-              Atiende dudas frecuentes, llena tu agenda y mantén el control humano sin pegar cuatro
-              herramientas distintas.
-            </p>
-          </div>
-
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {BENEFITS.map((f) => (
-              <div
-                key={f.title}
-                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-indigo-200 hover:shadow-md"
-              >
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                  <f.icon className="h-5 w-5" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900">{f.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Comparison: Today vs Atendik */}
-        <section id="comparativa" className="border-y border-slate-200/80 bg-slate-50 py-20">
-          <div className="mx-auto max-w-5xl px-6">
-            <div className="mx-auto max-w-2xl text-center">
-              <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-                Por qué las clínicas cambian a Atendik
-              </h2>
-              <p className="mt-3 text-base text-slate-600">
-                Compara cómo se manejan hoy los mensajes y citas frente a tener tu recepcionista
-                virtual conectado a Google Calendar.
+              <p className="mt-6 text-xs text-[#555555]">
+                Desde <span className="font-mono-ts font-medium text-[#111111]">$499 MXN/mes</span>{" "}
+                con Mercado Pago · Plantillas listas para dental, médico y spa
               </p>
             </div>
 
-            <div className="mt-12 grid gap-6 md:grid-cols-2">
-              <div className="rounded-2xl border border-slate-200 bg-white p-7">
-                <h3 className="text-base font-bold text-slate-900">
+            {/* Right visual collage */}
+            <div data-enter data-enter-delay="2" className="lg:col-span-7">
+              <HeroCollageVisual />
+            </div>
+          </div>
+        </section>
+
+        {/* SCREEN 2: APP-FRAME (Full-width live product UI on #f4f4f4 surface) */}
+        <section id="producto" className="bg-[#f4f4f4] py-24 lg:py-28">
+          <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
+            <div className="max-w-2xl">
+              <h2 className="font-display-ts text-3xl font-medium tracking-[-0.03em] text-[#111111] sm:text-4xl">
+                Un inbox compartido para tu IA y tu recepción
+              </h2>
+              <p className="mt-3 text-base leading-relaxed text-[#555555]">
+                Explora cómo Atendik atiende consultas de precio, escala urgencias médicas y
+                confirma citas directo en tu calendario. Haz clic en cada paciente para ver el flujo.
+              </p>
+            </div>
+
+            <div className="mt-10">
+              <AppFrameShowcase />
+            </div>
+          </div>
+        </section>
+
+        {/* SCREEN 3: MOMENT 1 — PINNED-CHAPTERS (3 steps + live visual crossfade) */}
+        <section id="como-funciona" className="bg-white py-24 lg:py-28">
+          <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
+            <div className="max-w-2xl">
+              <h2 className="font-display-ts text-3xl font-medium tracking-[-0.03em] text-[#111111] sm:text-4xl">
+                Configúralo tú mismo en tres pasos
+              </h2>
+              <p className="mt-3 text-base leading-relaxed text-[#555555]">
+                Sin agencias ni desarrolladores. Sube tus servicios, prueba el simulador y abre tus
+                canales cuando estés listo.
+              </p>
+            </div>
+
+            <div className="mt-12">
+              <PinnedChaptersSection />
+            </div>
+          </div>
+        </section>
+
+        {/* SCREEN 4: DARK-BAND (Dealt rhythm — #111111 inverse section with hub diagram + 2x2) */}
+        <section className="bg-[#111111] py-24 text-white lg:py-28">
+          <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
+            <div className="max-w-2xl">
+              <h2 className="font-display-ts text-3xl font-medium tracking-[-0.03em] text-white sm:text-4xl">
+                Cuatro canales conectados a tu calendario real
+              </h2>
+              <p className="mt-3 text-base leading-relaxed text-neutral-400">
+                Cada mensaje entra al mismo motor entrenado con tus precios y políticas, y sale como
+                cita confirmada o alerta para tu equipo.
+              </p>
+            </div>
+
+            <div className="mt-10">
+              <OmnichannelDiagram />
+            </div>
+
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {CAPABILITIES.map((cap) => (
+                <div
+                  key={cap.title}
+                  className="rounded-xl border border-white/[0.1] bg-white/[0.03] p-5 transition-transform duration-150 hover:-translate-y-0.5"
+                >
+                  <h3 className="font-display-ts text-base font-medium text-white">{cap.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-400">{cap.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* SCREEN 5: MOMENT 2 — COUNTER-ROLLS + COMPARISON on #f4f4f4 */}
+        <section id="comparativa" className="bg-[#f4f4f4] py-24 lg:py-28">
+          <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
+            <CounterRollStrip />
+
+            <div className="mt-14 max-w-2xl">
+              <h2 className="font-display-ts text-3xl font-medium tracking-[-0.03em] text-[#111111] sm:text-4xl">
+                Por qué las clínicas cambian a Atendik
+              </h2>
+              <p className="mt-3 text-base leading-relaxed text-[#555555]">
+                Compara atender mensajes a mano o con bots rígidos frente a un recepcionista
+                conectado a tu agenda real.
+              </p>
+            </div>
+
+            <div className="mt-10 grid gap-6 md:grid-cols-2">
+              <div className="rounded-2xl border border-black/[0.08] bg-white p-7">
+                <h3 className="font-display-ts text-lg font-medium text-[#111111]">
                   WhatsApp manual o bots de menú
                 </h3>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-[#555555]">
                   Lo que hoy hace perder citas fuera de horario
                 </p>
-                <ul className="mt-6 space-y-3.5 text-sm text-slate-600">
+                <ul className="mt-6 space-y-3 text-sm text-[#555555]">
                   {[
                     "Pacientes que escriben de noche esperan hasta el día siguiente",
                     "Recepción contesta las mismas preguntas 50 veces al día",
@@ -373,24 +337,26 @@ export default function HomePage() {
                     "Herramientas en dólares donde hay que conectar Calendly aparte",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <X className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+                      <X strokeWidth={1.5} className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="rounded-2xl border-2 border-indigo-600 bg-white p-7 shadow-lg shadow-indigo-600/5">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold text-slate-900">Con Atendik</h3>
-                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+              <div className="rounded-2xl border border-[#1a4be0]/40 bg-white p-7">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display-ts text-lg font-medium text-[#111111]">
+                    Con Atendik
+                  </h3>
+                  <span className="rounded-md bg-[#1a4be0]/10 px-2.5 py-0.5 font-mono-ts text-xs font-medium text-[#1a4be0]">
                     Listo en minutos
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
-                  Recepcionista con IA + tu equipo en el mismo inbox
+                <p className="mt-1 text-xs text-[#555555]">
+                  Recepcionista con IA y tu equipo en el mismo inbox
                 </p>
-                <ul className="mt-6 space-y-3.5 text-sm text-slate-700">
+                <ul className="mt-6 space-y-3 text-sm text-[#111111]">
                   {[
                     "Responde en segundos las 24 horas en WhatsApp, Instagram y web",
                     "Agenda, reprograma y cancela directo en tu Google Calendar real",
@@ -399,7 +365,7 @@ export default function HomePage() {
                     "Prueba gratis 14 días y planes claros en MXN con Mercado Pago",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <Check strokeWidth={1.5} className="mt-0.5 h-4 w-4 shrink-0 text-[#1a4be0]" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -409,63 +375,19 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* How It Works */}
-        <section id="como-funciona" className="mx-auto max-w-6xl px-6 py-20">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-              Enciende tu recepcionista virtual hoy mismo
-            </h2>
-            <p className="mt-3 text-base text-slate-600">
-              Configúralo tú mismo en tres pasos y comprueba cómo atiende antes de abrirlo a tus
-              pacientes.
-            </p>
-          </div>
-
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {[
-              {
-                step: "1",
-                title: "Carga tus servicios y horarios",
-                desc: "Elige la plantilla de clínica o spa, sube tu lista de precios o PDFs y vincula tu Google Calendar.",
-              },
-              {
-                step: "2",
-                title: "Pruébalo en el simulador",
-                desc: "Hazle preguntas reales como paciente y verifica cómo agenda, reprograma o escala una conversación.",
-              },
-              {
-                step: "3",
-                title: "Conecta WhatsApp y tu página",
-                desc: "Agrega el widget a tu sitio web o vincula tus canales de Meta para atender 24/7 desde un solo inbox.",
-              },
-            ].map((item) => (
-              <div
-                key={item.step}
-                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-              >
-                <div className="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white">
-                  {item.step}
-                </div>
-                <h3 className="text-base font-bold text-slate-900">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Pricing Section */}
-        <section id="precios" className="border-t border-slate-200/80 bg-slate-50 py-20">
-          <div className="mx-auto max-w-6xl px-6">
-            <div className="mx-auto max-w-2xl text-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-800">
-                14 días de prueba gratis en todos los planes · Pagos con Mercado Pago
-              </span>
-              <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-                Una sola cita recuperada paga el mes
+        {/* SCREEN 6: PRICING (pricing-three) */}
+        <section id="precios" className="bg-white py-24 lg:py-28">
+          <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
+            <div className="max-w-2xl">
+              <p className="font-mono-ts text-xs text-[#555555]">
+                14 días de prueba gratis · Pagos en pesos mexicanos con Mercado Pago
+              </p>
+              <h2 className="font-display-ts mt-2 text-3xl font-medium tracking-[-0.03em] text-[#111111] sm:text-4xl">
+                Planes claros en MXN para cada etapa
               </h2>
-              <p className="mt-3 text-base text-slate-600">
-                Prueba Atendik con tus propios horarios sin ingresar tarjeta. Cambia de plan o
-                cancela cuando quieras.
+              <p className="mt-3 text-base leading-relaxed text-[#555555]">
+                Empieza con tus propios horarios sin ingresar tarjeta. Cambia de plan o cancela
+                cuando quieras.
               </p>
             </div>
 
@@ -473,42 +395,49 @@ export default function HomePage() {
               {PLANS.map((plan) => (
                 <div
                   key={plan.name}
-                  className={`relative flex flex-col rounded-2xl p-7 ${
+                  className={`flex flex-col rounded-2xl p-7 transition-transform duration-150 hover:-translate-y-0.5 ${
                     plan.highlight
-                      ? "border-2 border-indigo-600 bg-white shadow-xl shadow-indigo-600/10"
-                      : "border border-slate-200 bg-white shadow-sm"
+                      ? "border border-[#1a4be0] bg-white"
+                      : "border border-black/[0.08] bg-[#fafafa]"
                   }`}
                 >
-                  {plan.badge && (
-                    <span className="absolute -top-3 right-6 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-semibold text-white">
-                      {plan.badge}
-                    </span>
-                  )}
-                  <h3 className="text-lg font-bold text-slate-900">{plan.name}</h3>
-                  <p className="mt-1.5 text-sm text-slate-600">{plan.desc}</p>
-                  <div className="mt-6 flex items-baseline gap-1.5">
-                    <span className="text-4xl font-extrabold tracking-tight text-slate-900">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display-ts text-lg font-medium text-[#111111]">
+                      {plan.name}
+                    </h3>
+                    {plan.badge && (
+                      <span className="rounded-md bg-[#1a4be0] px-2.5 py-0.5 text-xs font-medium text-white">
+                        {plan.badge}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-2 text-sm text-[#555555]">{plan.desc}</p>
+                  <div className="mt-6 flex items-baseline gap-2">
+                    <span className="font-mono-ts text-4xl font-medium tabular-nums tracking-[-0.03em] text-[#111111]">
                       {plan.price}
                     </span>
-                    <span className="text-xs font-medium text-slate-500">{plan.period}</span>
+                    <span className="font-mono-ts text-xs text-[#555555]">{plan.period}</span>
                   </div>
-                  <ul className="mt-6 flex-1 space-y-3 text-sm text-slate-700">
+                  <ul className="mt-6 flex-1 space-y-3 text-sm text-[#111111]">
                     {plan.features.map((feat) => (
                       <li key={feat} className="flex items-start gap-2.5">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                        <Check
+                          strokeWidth={1.5}
+                          className="mt-0.5 h-4 w-4 shrink-0 text-[#1a4be0]"
+                        />
                         <span>{feat}</span>
                       </li>
                     ))}
                   </ul>
                   <Link
                     href="/register"
-                    className={`mt-8 inline-flex items-center justify-center rounded-xl px-4 py-3 text-sm font-semibold transition ${
+                    className={`mt-8 inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] ${
                       plan.highlight
-                        ? "bg-indigo-600 text-white shadow-sm hover:bg-indigo-700"
-                        : "border border-slate-300 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50"
+                        ? "bg-[#1a4be0] text-white hover:bg-[#143bb5]"
+                        : "bg-[#f4f4f4] text-[#111111] hover:bg-[#e8e8e8]"
                     }`}
                   >
-                    {plan.cta}
+                    Probar 14 días gratis
                   </Link>
                 </div>
               ))}
@@ -516,72 +445,148 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* FAQ */}
-        <section id="faq" className="mx-auto max-w-3xl px-6 py-20">
-          <div className="text-center">
-            <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">
-              Preguntas frecuentes
-            </h2>
-            <p className="mt-3 text-base text-slate-600">
-              Lo que suelen preguntar directores de clínicas y spas antes de empezar su prueba.
-            </p>
-          </div>
+        {/* SCREEN 7: CALM FAQ on #f4f4f4 */}
+        <section id="faq" className="bg-[#f4f4f4] py-24 lg:py-28">
+          <div className="mx-auto grid max-w-[1280px] gap-12 px-6 lg:grid-cols-12 lg:px-10">
+            <div className="lg:col-span-4">
+              <h2 className="font-display-ts text-3xl font-medium tracking-[-0.03em] text-[#111111]">
+                Preguntas frecuentes
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#555555]">
+                Lo que suelen preguntar directores de clínicas, consultorios y spas antes de activar
+                su prueba.
+              </p>
+            </div>
 
-          <div className="mt-10 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
-            {FAQS.map((item) => (
-              <details key={item.q} className="group p-6">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-slate-900 sm:text-base">
-                  <span>{item.q}</span>
-                  <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" />
-                </summary>
-                <p className="mt-3 text-sm leading-relaxed text-slate-600">{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        {/* Final CTA Banner */}
-        <section className="mx-auto max-w-6xl px-6 pb-20">
-          <div className="rounded-3xl bg-slate-900 px-8 py-14 text-center text-white shadow-xl sm:px-14">
-            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Prueba Atendik hoy con los horarios de tu clínica
-            </h2>
-            <p className="mx-auto mt-4 max-w-xl text-sm text-slate-300 sm:text-base">
-              Activa tu prueba gratis de 14 días sin tarjeta de crédito o entra primero al chat demo
-              para ver cómo agenda una cita en vivo.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              <Link
-                href="/register"
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-indigo-400"
-              >
-                Empezar prueba de 14 días
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/chat/clinica-demo"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-white/15"
-              >
-                Probar chat demo de clínica
-              </Link>
+            <div className="divide-y divide-black/[0.08] rounded-2xl border border-black/[0.08] bg-white lg:col-span-8">
+              {FAQS.map((item) => (
+                <details key={item.q} className="group p-6">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-[#111111] sm:text-base">
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      strokeWidth={1.5}
+                      className="h-4 w-4 shrink-0 text-[#555555] transition-transform duration-150 group-open:rotate-180"
+                    />
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-[#555555]">{item.a}</p>
+                </details>
+              ))}
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-8 text-xs text-slate-500">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6">
-          <span>© {new Date().getFullYear()} Atendik. Todos los derechos reservados.</span>
-          <div className="flex items-center gap-5">
-            <Link href="/terms" className="hover:text-slate-900">
-              Términos de Servicio
-            </Link>
-            <Link href="/privacy" className="hover:text-slate-900">
-              Política de Privacidad
-            </Link>
-            <Link href="/login" className="hover:text-slate-900">
-              Iniciar sesión
-            </Link>
+      {/* SCREEN 8: FOOTER.CLOSING (close-type + footer-columns in one unified section) */}
+      <footer className="bg-[#111111] py-24 text-white">
+        <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
+          {/* Row 1: close-type */}
+          <div className="flex flex-col justify-between gap-8 border-b border-white/[0.12] pb-16 lg:flex-row lg:items-end">
+            <div className="max-w-2xl">
+              <h2 className="font-display-ts text-3xl font-medium tracking-[-0.03em] text-white sm:text-5xl">
+                Activa tu recepcionista virtual hoy mismo
+              </h2>
+              <p className="mt-4 text-base text-neutral-400">
+                14 días gratis con tus propios horarios y servicios. Sin tarjeta de crédito.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/register"
+                className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#1a4be0] px-6 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#143bb5] active:scale-[0.98]"
+              >
+                <span>Probar 14 días gratis</span>
+                <ArrowRight strokeWidth={1.5} className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/chat/clinica-demo"
+                className="inline-flex h-12 items-center rounded-lg border border-white/20 px-6 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-white/10 active:scale-[0.98]"
+              >
+                Ver chat demo de clínica
+              </Link>
+            </div>
+          </div>
+
+          {/* Row 2: footer-columns */}
+          <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <Link href="#top" className="inline-flex items-center gap-2.5">
+                <ArcMark />
+                <span className="font-display-ts text-lg font-medium tracking-[-0.02em] text-white">
+                  Atendik
+                </span>
+              </Link>
+              <p className="mt-3 text-xs leading-relaxed text-neutral-400">
+                Recepcionista con IA y agenda en Google Calendar para clínicas, consultorios y spas
+                en México.
+              </p>
+            </div>
+
+            <div>
+              <div className="text-xs font-medium text-white">Producto</div>
+              <ul className="mt-3 space-y-2 text-xs text-neutral-400">
+                <li>
+                  <a href="#producto" className="ts-link-draw hover:text-white">
+                    Inbox compartido
+                  </a>
+                </li>
+                <li>
+                  <a href="#como-funciona" className="ts-link-draw hover:text-white">
+                    Cómo funciona
+                  </a>
+                </li>
+                <li>
+                  <a href="#precios" className="ts-link-draw hover:text-white">
+                    Precios en MXN
+                  </a>
+                </li>
+                <li>
+                  <Link href="/chat/clinica-demo" className="ts-link-draw hover:text-white">
+                    Chat demo en vivo
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <div className="text-xs font-medium text-white">Especialidades</div>
+              <ul className="mt-3 space-y-2 text-xs text-neutral-400">
+                <li>Clínicas dentales</li>
+                <li>Consultorios médicos</li>
+                <li>Spas y estéticas</li>
+                <li>Psicología y fisioterapia</li>
+              </ul>
+            </div>
+
+            <div>
+              <div className="text-xs font-medium text-white">Acceso y legal</div>
+              <ul className="mt-3 space-y-2 text-xs text-neutral-400">
+                <li>
+                  <Link href="/login" className="ts-link-draw hover:text-white">
+                    Iniciar sesión
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/register" className="ts-link-draw hover:text-white">
+                    Crear cuenta gratis
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/terms" className="ts-link-draw hover:text-white">
+                    Términos de servicio
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/privacy" className="ts-link-draw hover:text-white">
+                    Política de privacidad
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.1] pt-6 text-xs text-neutral-500">
+            <span>© {new Date().getFullYear()} Atendik</span>
+            <span className="font-mono-ts">soporte@atendik.com</span>
           </div>
         </div>
       </footer>

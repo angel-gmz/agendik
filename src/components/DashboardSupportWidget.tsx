@@ -45,16 +45,16 @@ export default function DashboardSupportWidget({
           type="button"
           onClick={onOpen}
           aria-label="Abrir chat de soporte"
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-700 hover:shadow-xl active:scale-95"
+          className="fixed bottom-5 right-5 z-40 inline-flex h-10 items-center gap-2 rounded-full bg-brand-600 px-4 text-sm font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.14)] transition-[background-color,transform] duration-150 ease-unslop hover:bg-brand-700 active:scale-[0.98]"
         >
-          <LifeBuoy className="h-4 w-4" />
+          <LifeBuoy strokeWidth={1.5} className="h-4 w-4" />
           <span>Soporte</span>
         </button>
       )}
 
       {hasOpened && (
         <div
-          className={`fixed bottom-5 right-5 z-50 h-[560px] max-h-[calc(100dvh-2.5rem)] w-[390px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl transition ${
+          className={`fixed bottom-5 right-5 z-50 h-[560px] max-h-[calc(100dvh-2.5rem)] w-[390px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-app-border bg-app-card shadow-[0_12px_32px_rgba(0,0,0,0.12)] ${
             isOpen ? "block" : "hidden"
           }`}
         >
