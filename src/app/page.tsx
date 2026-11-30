@@ -109,7 +109,7 @@ export default function HomePage() {
     <div id="top" className="font-body-ts min-h-screen bg-white text-[#111111]">
       <a
         href="#contenido"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#1a4be0] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#0f766e] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
       >
         Saltar al contenido
       </a>
@@ -154,7 +154,7 @@ export default function HomePage() {
             </Link>
             <Link
               href="/register"
-              className="inline-flex h-9 items-center rounded-lg bg-[#1a4be0] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#143bb5] active:scale-[0.98]"
+              className="inline-flex h-9 items-center rounded-lg bg-[#0f766e] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#115e59] active:scale-[0.98]"
             >
               Probar 14 días gratis
             </Link>
@@ -196,7 +196,7 @@ export default function HomePage() {
               >
                 <Link
                   href="/register"
-                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#1a4be0] px-5 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#143bb5] active:scale-[0.98]"
+                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#0f766e] px-5 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#115e59] active:scale-[0.98]"
                 >
                   <span>Probar 14 días gratis</span>
                   <ArrowRight strokeWidth={1.5} className="h-4 w-4" />
@@ -330,12 +330,12 @@ export default function HomePage() {
                 </ul>
               </div>
 
-              <div className="rounded-2xl border border-[#1a4be0]/40 bg-white p-7">
+              <div className="rounded-2xl border border-[#0f766e]/40 bg-white p-7">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-display-ts text-lg font-medium text-[#111111]">
                     Con Atendik
                   </h3>
-                  <span className="rounded-md bg-[#1a4be0]/10 px-2.5 py-0.5 font-mono-ts text-xs font-medium text-[#1a4be0]">
+                  <span className="rounded-md bg-[#0f766e]/10 px-2.5 py-0.5 font-mono-ts text-xs font-medium text-[#0f766e]">
                     Listo en minutos
                   </span>
                 </div>
@@ -351,7 +351,7 @@ export default function HomePage() {
                     "Prueba gratis 14 días y planes claros en MXN con Mercado Pago",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <Check strokeWidth={1.5} className="mt-0.5 h-4 w-4 shrink-0 text-[#1a4be0]" />
+                      <Check strokeWidth={1.5} className="mt-0.5 h-4 w-4 shrink-0 text-[#0f766e]" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -383,7 +383,7 @@ export default function HomePage() {
                   key={plan.name}
                   className={`flex flex-col rounded-2xl p-7 transition-transform duration-150 hover:-translate-y-0.5 ${
                     plan.highlight
-                      ? "border border-[#1a4be0] bg-white"
+                      ? "border border-[#0f766e] bg-white"
                       : "border border-black/[0.08] bg-[#fafafa]"
                   }`}
                 >
@@ -392,7 +392,7 @@ export default function HomePage() {
                       {plan.name}
                     </h3>
                     {plan.badge && (
-                      <span className="rounded-md bg-[#1a4be0] px-2.5 py-0.5 text-xs font-medium text-white">
+                      <span className="rounded-md bg-[#0f766e] px-2.5 py-0.5 text-xs font-medium text-white">
                         {plan.badge}
                       </span>
                     )}
@@ -409,7 +409,7 @@ export default function HomePage() {
                       <li key={feat} className="flex items-start gap-2.5">
                         <Check
                           strokeWidth={1.5}
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[#1a4be0]"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-[#0f766e]"
                         />
                         <span>{feat}</span>
                       </li>
@@ -419,7 +419,7 @@ export default function HomePage() {
                     href="/register"
                     className={`mt-8 inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] ${
                       plan.highlight
-                        ? "bg-[#1a4be0] text-white hover:bg-[#143bb5]"
+                        ? "bg-[#0f766e] text-white hover:bg-[#115e59]"
                         : "bg-[#f4f4f4] text-[#111111] hover:bg-[#e8e8e8]"
                     }`}
                   >
@@ -478,7 +478,7 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/register"
-                className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#1a4be0] px-6 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#143bb5] active:scale-[0.98]"
+                className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#0f766e] px-6 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#115e59] active:scale-[0.98]"
               >
                 <span>Probar 14 días gratis</span>
                 <ArrowRight strokeWidth={1.5} className="h-4 w-4" />

@@ -8,14 +8,14 @@ export function AtendikMark({ className = "h-6 w-6" }: { className?: string }) {
       aria-hidden="true"
       className={className}
     >
-      <rect width="24" height="24" rx="6" fill="#1a4be0" />
+      <rect width="24" height="24" rx="6" fill="#0f766e" />
       <path
         d="M6.5 16.5C6.5 11.8 9.2 8 12 8C14.8 8 17.5 11.8 17.5 16.5"
         stroke="#ffffff"
         strokeWidth="2"
         strokeLinecap="round"
       />
-      <circle cx="12" cy="14.5" r="1.85" fill="#93c5fd" />
+      <circle cx="12" cy="14.5" r="1.85" fill="#99f6e4" />
     </svg>
   );
 }

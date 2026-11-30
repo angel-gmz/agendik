@@ -6,13 +6,13 @@
   --bg: #fafafa;
   --fg: #171717;
   --ease-unslop: cubic-bezier(0.22, 1, 0.36, 1);
-  /* tasteskill 2.5 dealt palette: white-link-blue (Sheet and biro) */
+  /* Unified clinical pine brand accent */
   --ts-bg: #ffffff;
   --ts-surface: #f4f4f4;
   --ts-ink: #111111;
   --ts-muted: #555555;
-  --ts-accent: #1a4be0;
-  --ts-accent-hover: #143bb5;
+  --ts-accent: #0f766e;
+  --ts-accent-hover: #115e59;
   --ts-border: rgba(17, 17, 17, 0.09);
 }
 
@@ -28,7 +28,7 @@ body {
 
 /* Focus ring */
 :focus-visible {
-  outline: 2px solid #1a4be0;
+  outline: 2px solid #0f766e;
   outline-offset: 2px;
 }
 

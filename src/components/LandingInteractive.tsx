@@ -44,7 +44,7 @@ export function HeroCollageVisual() {
       className="relative h-[300px] w-full overflow-hidden rounded-2xl border border-black/[0.08] sm:h-[420px] lg:h-[600px]"
       style={{
         background:
-          "radial-gradient(120% 90% at 80% 10%, #d8e8fb 0%, #eaf2fc 48%, #f3f7fc 100%)",
+          "radial-gradient(120% 90% at 80% 10%, #d4ece7 0%, #eaf6f3 48%, #f5faf9 100%)",
       }}
       onMouseEnter={() => {
         if (!paused) setStep(1);
@@ -55,7 +55,7 @@ export function HeroCollageVisual() {
         {/* Window Top Chrome */}
         <div className="flex items-center justify-between border-b border-black/[0.08] bg-[#fafafa] px-4 py-3 pr-12">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#1a4be0] font-mono-ts text-[11px] font-medium text-white">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0f766e] font-mono-ts text-[11px] font-medium text-white">
               CS
             </span>
             <span className="text-xs font-medium text-[#111111]">
@@ -95,7 +95,7 @@ export function HeroCollageVisual() {
 
           <div className="space-y-3 p-4 pr-12 sm:col-span-8">
             <div className="flex justify-end">
-              <div className="max-w-[88%] rounded-xl rounded-tr-sm bg-[#1a4be0] px-3.5 py-2.5 text-xs leading-relaxed text-white">
+              <div className="max-w-[88%] rounded-xl rounded-tr-sm bg-[#0f766e] px-3.5 py-2.5 text-xs leading-relaxed text-white">
                 Hola, ¿cuánto cuesta la consulta de valoración y tienen espacio mañana en la mañana?
               </div>
             </div>
@@ -108,7 +108,7 @@ export function HeroCollageVisual() {
               </div>
             </div>
             <div className="flex justify-end">
-              <div className="max-w-[80%] rounded-xl rounded-tr-sm bg-[#1a4be0] px-3.5 py-2.5 text-xs leading-relaxed text-white">
+              <div className="max-w-[80%] rounded-xl rounded-tr-sm bg-[#0f766e] px-3.5 py-2.5 text-xs leading-relaxed text-white">
                 A las 10:00 por favor, a nombre de Laura Méndez.
               </div>
             </div>
@@ -124,7 +124,7 @@ export function HeroCollageVisual() {
       <div className="absolute bottom-7 left-7 hidden w-[300px] rounded-xl border border-black/[0.1] bg-white p-4 shadow-[0_14px_34px_rgba(17,17,17,0.12)] sm:block">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-medium text-[#111111]">
-            <CalendarCheck strokeWidth={1.5} className="h-4 w-4 text-[#1a4be0]" />
+            <CalendarCheck strokeWidth={1.5} className="h-4 w-4 text-[#0f766e]" />
             <span>Agenda automática</span>
           </div>
           <button
@@ -153,7 +153,7 @@ export function HeroCollageVisual() {
               >
                 <span
                   className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
-                    visible ? "bg-[#1a4be0] text-white" : "bg-black/10 text-transparent"
+                    visible ? "bg-[#0f766e] text-white" : "bg-black/10 text-transparent"
                   }`}
                 >
                   <Check strokeWidth={2} className="h-2.5 w-2.5" />
@@ -284,7 +284,7 @@ export function AppFrameShowcase() {
               </>
             ) : (
               <>
-                <UserCheck strokeWidth={1.5} className="h-3.5 w-3.5 text-[#1a4be0]" />
+                <UserCheck strokeWidth={1.5} className="h-3.5 w-3.5 text-[#0f766e]" />
                 <span>Tomar control humano</span>
               </>
             )}
@@ -322,7 +322,7 @@ export function AppFrameShowcase() {
                         ? "bg-amber-100 text-amber-900"
                         : t.status === "Cita confirmada"
                         ? "bg-emerald-50 text-emerald-800"
-                        : "bg-[#f4f4f4] text-[#1a4be0]"
+                        : "bg-[#f4f4f4] text-[#0f766e]"
                     }`}
                   >
                     {t.status}
@@ -355,13 +355,13 @@ export function AppFrameShowcase() {
                   className={`max-w-[82%] rounded-xl px-4 py-2.5 text-sm leading-relaxed ${
                     m.from === "patient"
                       ? "border border-black/[0.08] bg-[#f4f4f4] text-[#111111]"
-                      : "bg-[#1a4be0] text-white"
+                      : "bg-[#0f766e] text-white"
                   }`}
                 >
                   <p>{m.text}</p>
                   <div
                     className={`mt-1 text-right font-mono-ts text-[11px] ${
-                      m.from === "patient" ? "text-[#555555]" : "text-blue-100"
+                      m.from === "patient" ? "text-[#555555]" : "text-teal-100"
                     }`}
                   >
                     {m.time} · {m.from === "patient" ? active.channel : "Atendik IA"}
@@ -430,14 +430,14 @@ export function PinnedChaptersSection() {
               <div className="flex items-center justify-between gap-3">
                 <span
                   className={`font-mono-ts text-xs font-medium ${
-                    isOpen ? "text-[#1a4be0]" : "text-[#555555]"
+                    isOpen ? "text-[#0f766e]" : "text-[#555555]"
                   }`}
                 >
                   {ch.num} · {ch.tag}
                 </span>
                 <span
                   className={`h-2 w-2 rounded-full transition-colors ${
-                    isOpen ? "bg-[#1a4be0]" : "bg-black/15"
+                    isOpen ? "bg-[#0f766e]" : "bg-black/15"
                   }`}
                 />
               </div>
@@ -462,7 +462,7 @@ export function PinnedChaptersSection() {
           <div className="space-y-3 rounded-xl border border-black/[0.08] bg-white p-5">
             <div className="flex items-center justify-between border-b border-black/[0.07] pb-3">
               <div className="flex items-center gap-2 text-sm font-medium text-[#111111]">
-                <FileText strokeWidth={1.5} className="h-4 w-4 text-[#1a4be0]" />
+                <FileText strokeWidth={1.5} className="h-4 w-4 text-[#0f766e]" />
                 <span>Documentos indexados</span>
               </div>
               <span className="font-mono-ts text-xs text-[#555555]">3 / 50</span>
@@ -487,18 +487,18 @@ export function PinnedChaptersSection() {
           <div className="space-y-3 rounded-xl border border-black/[0.08] bg-white p-5">
             <div className="flex items-center justify-between border-b border-black/[0.07] pb-3">
               <div className="flex items-center gap-2 text-sm font-medium text-[#111111]">
-                <Send strokeWidth={1.5} className="h-4 w-4 text-[#1a4be0]" />
+                <Send strokeWidth={1.5} className="h-4 w-4 text-[#0f766e]" />
                 <span>Simulador de recepción</span>
               </div>
-              <span className="font-mono-ts text-xs text-[#1a4be0]">Prueba interna</span>
+              <span className="font-mono-ts text-xs text-[#0f766e]">Prueba interna</span>
             </div>
             <div className="space-y-2.5 text-sm">
               <div className="rounded-lg bg-[#f4f4f4] px-4 py-2.5 text-[#111111]">
                 <span className="block font-mono-ts text-[11px] text-[#555555]">Paciente prueba</span>
                 ¿Hacen factura fiscal y tienen espacio el sábado?
               </div>
-              <div className="rounded-lg bg-[#1a4be0] px-4 py-2.5 text-white">
-                <span className="block font-mono-ts text-[11px] text-blue-100">Atendik IA</span>
+              <div className="rounded-lg bg-[#0f766e] px-4 py-2.5 text-white">
+                <span className="block font-mono-ts text-[11px] text-teal-100">Atendik IA</span>
                 Sí emitimos factura CFDI al momento del pago. Este sábado tenemos espacio a las
                 09:30 y 12:00. ¿Te aparto alguno?
               </div>
@@ -510,7 +510,7 @@ export function PinnedChaptersSection() {
           <div className="space-y-3 rounded-xl border border-black/[0.08] bg-white p-5">
             <div className="flex items-center justify-between border-b border-black/[0.07] pb-3">
               <div className="flex items-center gap-2 text-sm font-medium text-[#111111]">
-                <CalendarCheck strokeWidth={1.5} className="h-4 w-4 text-[#1a4be0]" />
+                <CalendarCheck strokeWidth={1.5} className="h-4 w-4 text-[#0f766e]" />
                 <span>Canales y calendario conectados</span>
               </div>
               <span className="font-mono-ts text-xs text-emerald-700">En línea</span>
@@ -557,7 +557,7 @@ export function OmnichannelDiagram() {
               key={item.name}
               className="flex items-center gap-2.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3.5 py-2.5 text-xs font-medium text-white"
             >
-              <item.icon strokeWidth={1.5} className="h-4 w-4 shrink-0 text-blue-400" />
+              <item.icon strokeWidth={1.5} className="h-4 w-4 shrink-0 text-teal-400" />
               <span>{item.name}</span>
             </div>
           ))}
@@ -569,28 +569,28 @@ export function OmnichannelDiagram() {
             <path
               d="M0 15 C30 15, 30 60, 60 60"
               fill="none"
-              stroke="#60a5fa"
+              stroke="#2dd4bf"
               strokeWidth="1.5"
               className="ts-pulse-line"
             />
             <path
               d="M0 45 C30 45, 30 60, 60 60"
               fill="none"
-              stroke="#60a5fa"
+              stroke="#2dd4bf"
               strokeWidth="1.5"
               className="ts-pulse-line"
             />
             <path
               d="M0 75 C30 75, 30 60, 60 60"
               fill="none"
-              stroke="#60a5fa"
+              stroke="#2dd4bf"
               strokeWidth="1.5"
               className="ts-pulse-line"
             />
             <path
               d="M0 105 C30 105, 30 60, 60 60"
               fill="none"
-              stroke="#60a5fa"
+              stroke="#2dd4bf"
               strokeWidth="1.5"
               className="ts-pulse-line"
             />
@@ -598,8 +598,8 @@ export function OmnichannelDiagram() {
         </div>
 
         {/* Center: Main Processor */}
-        <div className="rounded-xl border border-blue-400/40 bg-[#1a4be0]/20 p-5 text-center lg:col-span-3">
-          <div className="font-mono-ts text-[11px] text-blue-300">Motor Atendik</div>
+        <div className="rounded-xl border border-teal-400/40 bg-[#0f766e]/20 p-5 text-center lg:col-span-3">
+          <div className="font-mono-ts text-[11px] text-teal-300">Motor Atendik</div>
           <div className="mt-1 font-display-ts text-lg font-medium text-white">
             Recepcionista IA
           </div>
@@ -621,7 +621,7 @@ export function OmnichannelDiagram() {
             <path
               d="M0 60 L60 60"
               fill="none"
-              stroke="#60a5fa"
+              stroke="#2dd4bf"
               strokeWidth="1.5"
               className="ts-pulse-line"
             />
