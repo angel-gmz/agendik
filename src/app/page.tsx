@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
+import { AtendikMark } from "@/components/AtendikLogo";
 import {
   HeroCollageVisual,
   AppFrameShowcase,
@@ -95,21 +96,6 @@ const FAQS = [
   },
 ];
 
-function ArcMark() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-6 w-6 shrink-0">
-      <rect width="24" height="24" rx="6" fill="#1a4be0" />
-      <path
-        d="M6.5 16.5C6.5 11.8 9.2 8 12 8C14.8 8 17.5 11.8 17.5 16.5"
-        stroke="#ffffff"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-      />
-      <circle cx="12" cy="14.5" r="1.75" fill="#93c5fd" />
-    </svg>
-  );
-}
-
 export default function HomePage() {
   return (
     /*
@@ -132,7 +118,7 @@ export default function HomePage() {
       <header className="fixed inset-x-0 top-0 z-40 border-b border-black/[0.08] bg-white">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-6 lg:px-10">
           <Link href="#top" className="inline-flex items-center gap-2.5">
-            <ArcMark />
+            <AtendikMark className="h-6 w-6 shrink-0" />
             <span className="font-display-ts text-[18px] font-medium tracking-[-0.02em] text-[#111111]">
               Atendik
             </span>
@@ -510,7 +496,7 @@ export default function HomePage() {
           <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <Link href="#top" className="inline-flex items-center gap-2.5">
-                <ArcMark />
+                <AtendikMark className="h-6 w-6 shrink-0" />
                 <span className="font-display-ts text-lg font-medium tracking-[-0.02em] text-white">
                   Atendik
                 </span>
