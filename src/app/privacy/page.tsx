@@ -1,6 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { AtendikLogo } from "@/components/AtendikLogo";
+
+export const metadata: Metadata = {
+  title: "Política de privacidad",
+  description:
+    "Conoce cómo Atendik protege los datos de tu clínica o spa, cifra integraciones con AES-256-GCM y utiliza Google Calendar y Mercado Pago.",
+  alternates: {
+    canonical: "/privacy",
+  },
+};
 
 export default function PrivacyPage() {
   return (

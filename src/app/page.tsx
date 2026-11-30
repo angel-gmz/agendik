@@ -8,6 +8,7 @@ import {
   OmnichannelDiagram,
   CounterRollStrip,
 } from "@/components/LandingInteractive";
+import { getSiteUrl, SITE_EMAIL, SITE_NAME } from "@/lib/site-url";
 
 const CAPABILITIES = [
   {
@@ -80,23 +81,167 @@ const PLANS = [
 const FAQS = [
   {
     q: "¿Qué pasa si un paciente pregunta algo médico o una urgencia?",
-    a: "La plantilla de salud incluye reglas estrictas para abstenerse de dar diagnósticos o recetar tratamientos. Ante síntomas urgentes o dudas clínicas específicas, Atendik indica acudir a urgencias o escala la conversación de inmediato a tu equipo en el inbox.",
+    a: "La plantilla de salud de Atendik incluye reglas estrictas para abstenerse de dar diagnósticos médicos o recetar tratamientos. Ante síntomas urgentes o dudas clínicas específicas, Atendik indica acudir a urgencias y escala la conversación de inmediato a tu equipo de recepción en el inbox compartido.",
+  },
+  {
+    q: "¿Con qué canales y calendarios se integra Atendik?",
+    a: "Atendik se integra de forma nativa con WhatsApp Business (Meta Cloud API), Instagram DM, Facebook Messenger, widget web embebible y Google Calendar en tiempo real para consultar disponibilidad, agendar, reprogramar y cancelar citas sin dobles reservas.",
+  },
+  {
+    q: "¿Cuánto cuesta Atendik y qué incluye cada plan?",
+    a: "Atendik ofrece 14 días de prueba gratis sin tarjeta de crédito y tres planes mensuales en pesos mexicanos con Mercado Pago: Consultorio ($499 MXN/mes, 1,500 mensajes y 2 canales), Clínica Pro ($799 MXN/mes, 5,000 mensajes, 4 canales y hasta 5 recepcionistas) y Red y Agencias ($2,999 MXN/mes, 50,000 mensajes, 10 canales y dominio personalizado).",
   },
   {
     q: "¿Mis pacientes van a sentir que hablan con un bot rígido de menús?",
-    a: "Atendik conversa en español natural usando la información exacta de tu clínica, sin menús de 'presiona 1 para precios'. Además, tu recepción puede pausar la IA y responder como humano en el mismo chat con un solo clic.",
+    a: "No. Atendik conversa en español natural usando únicamente los precios, horarios, FAQs y PDFs cargados por tu clínica, sin menús rígidos de 'presiona 1 para precios'. Además, tu recepción puede pausar la IA y responder como humano en el mismo chat con un clic.",
   },
   {
     q: "¿Necesito saber programar o contratar una agencia para configurarlo?",
-    a: "Eliges la plantilla de tu giro, subes tus servicios o PDFs y conectas tu Google Calendar en minutos. Antes de vincular WhatsApp puedes probar todo en el simulador incluido.",
+    a: "No se requiere programación ni agencias externas. En Atendik eliges la plantilla de clínica dental, consultorio médico o spa, subes tus servicios o PDFs, conectas Google Calendar y pruebas el agente en el simulador integrado antes de publicar WhatsApp.",
   },
   {
     q: "¿Qué pasa al terminar los 14 días de prueba gratis?",
-    a: "No pedimos tarjeta al registrarte. Si decides continuar, eliges el plan que mejor se ajuste a tu clínica y pagas en pesos mexicanos con Mercado Pago. Puedes cancelar o cambiar de plan cuando quieras.",
+    a: "Atendik no solicita tarjeta de crédito al registrarte. Al terminar los 14 días de prueba puedes elegir el plan que mejor se ajuste a tu clínica y pagar mensualmente en MXN mediante Mercado Pago, o cambiar de plan y cancelar cuando quieras.",
   },
 ];
 
+function buildStructuredData() {
+  const baseUrl = getSiteUrl();
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${baseUrl}/#organization`,
+        name: SITE_NAME,
+        url: baseUrl,
+        logo: {
+          "@type": "ImageObject",
+          url: `${baseUrl}/icon.svg`,
+        },
+        description:
+          "Atendik es una plataforma SaaS de recepcionista con IA para clínicas, consultorios y spas en México que responde dudas 24/7 y agenda citas reales en Google Calendar por WhatsApp, Instagram, Messenger y sitio web.",
+        email: SITE_EMAIL,
+        areaServed: {
+          "@type": "Country",
+          name: "Mexico",
+        },
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "customer support",
+          email: SITE_EMAIL,
+          availableLanguage: ["es-MX", "es"],
+        },
+        knowsAbout: [
+          "Recepcionista con IA para clínicas",
+          "Agendamiento de citas en Google Calendar por WhatsApp",
+          "Atención omnicanal en WhatsApp, Instagram y Messenger",
+          "Automatización para consultorios médicos, dentales y spas en México",
+          "Inbox compartido con relevo humano en 1 clic",
+        ],
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${baseUrl}/#website`,
+        url: baseUrl,
+        name: SITE_NAME,
+        inLanguage: "es-MX",
+        publisher: {
+          "@id": `${baseUrl}/#organization`,
+        },
+      },
+      {
+        "@type": "WebPage",
+        "@id": `${baseUrl}/#webpage`,
+        url: baseUrl,
+        name: "Atendik | Recepcionista con IA para clínicas, consultorios y spas en México",
+        isPartOf: {
+          "@id": `${baseUrl}/#website`,
+        },
+        about: {
+          "@id": `${baseUrl}/#software`,
+        },
+        inLanguage: "es-MX",
+        speakable: {
+          "@type": "SpeakableSpecification",
+          cssSelector: [".geo-speakable"],
+        },
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": `${baseUrl}/#software`,
+        name: SITE_NAME,
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web",
+        inLanguage: "es-MX",
+        url: baseUrl,
+        description:
+          "Recepcionista virtual con IA para clínicas, consultorios y spas en México. Responde precios, horarios y dudas 24/7 por WhatsApp, Instagram, Messenger y web, sincroniza disponibilidad real con Google Calendar y permite relevo humano en 1 clic.",
+        publisher: {
+          "@id": `${baseUrl}/#organization`,
+        },
+        featureList: [
+          "Agendamiento, reprogramación y cancelación en tiempo real en Google Calendar",
+          "Atención omnicanal 24/7 en WhatsApp Business, Instagram DM, Messenger y widget web",
+          "Inbox compartido con relevo humano en 1 clic",
+          "Reglas estrictas para salud sin diagnósticos ni recetas médicas",
+          "Entrenamiento con precios, FAQs y documentos PDF propios",
+          "Opción BYOK para conectar API Key propia de OpenAI o Google Gemini",
+          "Prueba gratis de 14 días sin tarjeta y cobro en MXN con Mercado Pago",
+        ],
+        offers: [
+          {
+            "@type": "Offer",
+            name: "Consultorio",
+            price: "499",
+            priceCurrency: "MXN",
+            availability: "https://schema.org/InStock",
+            url: `${baseUrl}/#precios`,
+            description:
+              "1,500 mensajes IA/mes, hasta 2 canales (Web y WhatsApp), 15 documentos y Google Calendar.",
+          },
+          {
+            "@type": "Offer",
+            name: "Clínica Pro",
+            price: "799",
+            priceCurrency: "MXN",
+            availability: "https://schema.org/InStock",
+            url: `${baseUrl}/#precios`,
+            description:
+              "5,000 mensajes IA/mes, hasta 4 canales (Web, WhatsApp, Instagram y Messenger), 50 documentos, hasta 5 recepcionistas y opción BYOK.",
+          },
+          {
+            "@type": "Offer",
+            name: "Red y Agencias",
+            price: "2999",
+            priceCurrency: "MXN",
+            availability: "https://schema.org/InStock",
+            url: `${baseUrl}/#precios`,
+            description:
+              "50,000 mensajes IA/mes, hasta 10 canales, 500 documentos, hasta 25 miembros, dominio personalizado y soporte prioritario.",
+          },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${baseUrl}/#faq`,
+        mainEntity: FAQS.map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.a,
+          },
+        })),
+      },
+    ],
+  };
+}
+
 export default function HomePage() {
+  const structuredData = buildStructuredData();
+
   return (
     /*
       tasteskill 2.5 deal:
@@ -107,6 +252,10 @@ export default function HomePage() {
       moments: pinned-chapters, counter-rolls
     */
     <div id="top" className="font-body-ts min-h-screen bg-white text-[#111111]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#0f766e] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
@@ -175,7 +324,7 @@ export default function HomePage() {
               <h1
                 data-enter
                 data-enter-delay="1"
-                className="font-display-ts mt-4 text-[40px] font-medium leading-[1.02] tracking-[-0.04em] text-[#111111] sm:text-[52px] lg:text-[62px]"
+                className="geo-speakable font-display-ts mt-4 text-[40px] font-medium leading-[1.02] tracking-[-0.04em] text-[#111111] sm:text-[52px] lg:text-[62px]"
               >
                 Recepcionista con IA que agenda en Google Calendar
               </h1>
@@ -183,7 +332,7 @@ export default function HomePage() {
               <p
                 data-enter
                 data-enter-delay="2"
-                className="mt-5 max-w-[34rem] text-base leading-[1.55] text-[#555555] sm:text-[19px] sm:leading-[1.5]"
+                className="geo-speakable mt-5 max-w-[34rem] text-base leading-[1.55] text-[#555555] sm:text-[19px] sm:leading-[1.5]"
               >
                 Responde precios, horarios y dudas en WhatsApp, Instagram, Messenger y tu sitio web
                 las 24 horas. Cuando hace falta trato personal, tu recepción toma el chat en un clic.
@@ -454,7 +603,9 @@ export default function HomePage() {
                       className="h-4 w-4 shrink-0 text-[#555555] transition-transform duration-150 group-open:rotate-180"
                     />
                   </summary>
-                  <p className="mt-3 text-sm leading-relaxed text-[#555555]">{item.a}</p>
+                  <p className="geo-speakable mt-3 text-sm leading-relaxed text-[#555555]">
+                    {item.a}
+                  </p>
                 </details>
               ))}
             </div>

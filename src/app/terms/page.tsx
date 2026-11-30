@@ -1,6 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { AtendikLogo } from "@/components/AtendikLogo";
+
+export const metadata: Metadata = {
+  title: "Términos de servicio",
+  description:
+    "Términos y condiciones de uso de Atendik: planes en MXN (Consultorio, Clínica Pro y Red y Agencias), facturación con Mercado Pago y uso aceptable.",
+  alternates: {
+    canonical: "/terms",
+  },
+};
 
 export default function TermsPage() {
   return (
