@@ -121,7 +121,7 @@ export async function extractTextFromUrl(url: string): Promise<string> {
 
   for (let redirects = 0; redirects < 4; redirects++) {
     res = await fetch(currentUrl.toString(), {
-      headers: { "User-Agent": "AgenteIA-KnowledgeBot/1.0" },
+      headers: { "User-Agent": "Atendik-KnowledgeBot/1.0" },
       redirect: "manual",
       signal: AbortSignal.timeout(12000),
     });

@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
 
       await sendTransactionalEmail(
         user.email,
-        "Restablece tu contraseña en AgenteIA",
+        "Restablece tu contraseña en Atendik",
         `Hola ${user.name},\n\nRecibimos una solicitud para restablecer tu contraseña. Usa este enlace (válido por 1 hora):\n${resetUrl}\n\nSi no solicitaste este cambio, ignora este mensaje.`
       );
 

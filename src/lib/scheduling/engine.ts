@@ -197,7 +197,7 @@ export async function bookAppointment(params: {
   const googleEventId = await createGoogleCalendarEvent({
     tenantId: params.tenantId,
     summary: `${service.name} — ${contact.name || "Cliente"}`,
-    description: `Cita agendada vía Agente IA.\nContacto: ${contact.name || "N/A"}\nEmail: ${contact.email || "N/A"}\nTeléfono: ${contact.phone || "N/A"}\nNotas: ${params.notes || ""}`,
+    description: `Cita agendada vía Atendik.\nContacto: ${contact.name || "N/A"}\nEmail: ${contact.email || "N/A"}\nTeléfono: ${contact.phone || "N/A"}\nNotas: ${params.notes || ""}`,
     startsAt,
     endsAt,
     attendeeEmail: contact.email,

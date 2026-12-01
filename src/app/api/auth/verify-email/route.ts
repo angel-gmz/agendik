@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
 
     await sendTransactionalEmail(
       session.email,
-      "Verifica tu correo en AgenteIA",
+      "Verifica tu correo en Atendik",
       `Hola ${session.name || ""},\n\nPor favor confirma tu correo electrónico haciendo clic en el siguiente enlace (válido por 24 horas):\n${verifyUrl}\n\nSi no solicitaste esto, puedes ignorar este correo.`
     );
 
