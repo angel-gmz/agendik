@@ -145,10 +145,15 @@ export async function extractTextFromUrl(url: string): Promise<string> {
 }
 
 /**
- * Extracts text from PDF buffers using unpdf (handles FlateDecode & modern PDFs),
- * with a lightweight printable-string fallback for malformed files.
+ * Extracts text from PDF buffers using unpdf (handles FlateDecode & modern PDFs).
+ * Rejects files without a valid %PDF- header or unreadable binary payloads.
  */
 export async function extractTextFromPdfBuffer(buffer: Buffer): Promise<string> {
+  const header = buffer.subarray(0, 1024).toString("latin1");
+  if (!header.includes("%PDF-")) {
+    return "";
+  }
+
   try {
     const { text } = await extractText(new Uint8Array(buffer), { mergePages: true });
     const cleaned = String(text || "").replace(/\s+/g, " ").trim();
@@ -156,7 +161,7 @@ export async function extractTextFromPdfBuffer(buffer: Buffer): Promise<string> 
       return cleaned.slice(0, 50_000);
     }
   } catch {
-    // Fallback below if PDF is malformed
+    // Fallback below only for simple/legacy PDFs with readable parenthesized text literals
   }
 
   const latin = buffer.toString("latin1");
@@ -168,14 +173,13 @@ export async function extractTextFromPdfBuffer(buffer: Buffer): Promise<string> 
     .trim();
 
   if (extracted.length > 30) {
-    return extracted.slice(0, 50_000);
+    const readableChars = (extracted.match(/[\p{L}\p{N}\s.,;:!?()\-/$%@#]/gu) || []).length;
+    if (readableChars / extracted.length >= 0.7) {
+      return extracted.slice(0, 50_000);
+    }
   }
-  return buffer
-    .toString("utf8")
-    .replace(/[^\x20-\x7E\xA0-\xFF\n]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 50_000);
+
+  return "";
 }
 
 export async function ingestKnowledgeDocument(params: {

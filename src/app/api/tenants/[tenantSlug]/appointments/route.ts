@@ -150,6 +150,23 @@ export async function PUT(
 
     if (Array.isArray(body.availabilityRules)) {
       for (const r of body.availabilityRules) {
+        const startStr = String(r.startTime || "09:00");
+        const endStr = String(r.endTime || "18:00");
+        if (Boolean(r.isActive)) {
+          const [sh, sm] = startStr.split(":").map(Number);
+          const [eh, em] = endStr.split(":").map(Number);
+          const startMin = (sh || 0) * 60 + (sm || 0);
+          const endMin = (eh || 0) * 60 + (em || 0);
+          if (startMin >= endMin) {
+            return NextResponse.json(
+              { error: "La hora de inicio debe ser anterior a la hora de fin en los días activos." },
+              { status: 400 }
+            );
+          }
+        }
+      }
+
+      for (const r of body.availabilityRules) {
         await prisma.availabilityRule.upsert({
           where: {
             tenantId_dayOfWeek: { tenantId: tenant.id, dayOfWeek: Number(r.dayOfWeek) },
@@ -199,10 +216,17 @@ export async function PATCH(
     }
 
     if (body.action === "reschedule") {
+      const newStartsAt = body.newStartsAt || body.startsAt;
+      if (!body.appointmentId || !newStartsAt) {
+        return NextResponse.json(
+          { error: "appointmentId y newStartsAt son requeridos" },
+          { status: 400 }
+        );
+      }
       const updated = await rescheduleAppointment({
         tenantId: tenant.id,
         appointmentId: body.appointmentId,
-        newStartsAtIso: body.newStartsAt,
+        newStartsAtIso: newStartsAt,
       });
       return NextResponse.json({ appointment: updated });
     }

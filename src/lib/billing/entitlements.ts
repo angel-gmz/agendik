@@ -115,11 +115,35 @@ export async function canInviteMember(
   tenantId: string,
   plan: Plan
 ): Promise<EntitlementCheck> {
+  const [membersCount, pendingInvitationsCount] = await Promise.all([
+    prisma.tenantMembership.count({ where: { tenantId } }),
+    prisma.tenantInvitation.count({
+      where: {
+        tenantId,
+        acceptedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+    }),
+  ]);
+
+  if (membersCount + pendingInvitationsCount >= plan.maxTeamMembers) {
+    return {
+      allowed: false,
+      reason: `Tu plan ${plan.name} permite hasta ${plan.maxTeamMembers} miembros de equipo (${membersCount} activos y ${pendingInvitationsCount} invitaciones pendientes). Actualiza tu plan o revoca una invitación para agregar más asesores.`,
+    };
+  }
+  return { allowed: true };
+}
+
+export async function canAddMemberOnAccept(
+  tenantId: string,
+  plan: Plan
+): Promise<EntitlementCheck> {
   const membersCount = await prisma.tenantMembership.count({ where: { tenantId } });
   if (membersCount >= plan.maxTeamMembers) {
     return {
       allowed: false,
-      reason: `Tu plan ${plan.name} permite hasta ${plan.maxTeamMembers} miembros de equipo. Actualiza tu plan para invitar más asesores.`,
+      reason: `Este equipo alcanzó el límite de ${plan.maxTeamMembers} miembros del plan ${plan.name}.`,
     };
   }
   return { allowed: true };

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession, hashPassword, setSessionCookie, verifyPassword } from "@/lib/auth";
+import { canAddMemberOnAccept } from "@/lib/billing/entitlements";
 
 export async function GET(
   _request: NextRequest,
@@ -16,6 +17,19 @@ export async function GET(
     return NextResponse.json({ error: "Invitación no encontrada" }, { status: 404 });
   }
 
+  const expired = inv.expiresAt < new Date();
+  const accepted = Boolean(inv.acceptedAt);
+  if (accepted || expired) {
+    return NextResponse.json(
+      {
+        error: accepted ? "Esta invitación ya fue utilizada." : "Esta invitación ha expirado.",
+        expired,
+        accepted,
+      },
+      { status: 410 }
+    );
+  }
+
   const existingUser = await prisma.user.findUnique({
     where: { email: inv.email },
     select: { id: true },
@@ -26,8 +40,8 @@ export async function GET(
     role: inv.role,
     tenantName: inv.tenant.name,
     tenantSlug: inv.tenant.slug,
-    expired: inv.expiresAt < new Date(),
-    accepted: Boolean(inv.acceptedAt),
+    expired: false,
+    accepted: false,
     userExists: Boolean(existingUser),
   });
 }
@@ -42,7 +56,7 @@ export async function POST(
 
     const inv = await prisma.tenantInvitation.findUnique({
       where: { token },
-      include: { tenant: true },
+      include: { tenant: { include: { plan: true } } },
     });
 
     if (!inv || inv.acceptedAt || inv.expiresAt < new Date()) {
@@ -54,6 +68,19 @@ export async function POST(
 
     let user = await prisma.user.findUnique({ where: { email: inv.email } });
     const session = await getSession();
+
+    const existingMembership = user
+      ? await prisma.tenantMembership.findUnique({
+          where: { tenantId_userId: { tenantId: inv.tenantId, userId: user.id } },
+        })
+      : null;
+
+    if (!existingMembership) {
+      const limitCheck = await canAddMemberOnAccept(inv.tenantId, inv.tenant.plan);
+      if (!limitCheck.allowed) {
+        return NextResponse.json({ error: limitCheck.reason }, { status: 403 });
+      }
+    }
 
     if (!user) {
       const name = String(body.name || "").trim();

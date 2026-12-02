@@ -1,14 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Users } from "lucide-react";
+import { Pencil, Users, X } from "lucide-react";
 import {
+  CalloutBanner,
   PageHeader,
   SearchPillInput,
   StatusBadge,
   TablePagination,
   TableShell,
+  btnPrimary,
+  btnSecondary,
+  inputClass,
+  labelClass,
+  textareaClass,
 } from "@/components/ui/brevo";
 
 interface ContactRow {
@@ -29,12 +35,68 @@ export default function ContactsPage() {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [feedback, setFeedback] = useState<{ tone: "success" | "danger"; text: string } | null>(
+    null
+  );
+
+  // Edit contact modal state
+  const [editing, setEditing] = useState<ContactRow | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editNotes, setEditNotes] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const loadContacts = useCallback(async () => {
+    const res = await fetch(`/api/tenants/${tenantSlug}/contacts`);
+    if (res.ok) {
+      const d = await res.json();
+      setContacts(d.contacts || []);
+    }
+  }, [tenantSlug]);
 
   useEffect(() => {
-    fetch(`/api/tenants/${tenantSlug}/contacts`)
-      .then((r) => r.json())
-      .then((d) => setContacts(d.contacts || []));
-  }, [tenantSlug]);
+    loadContacts();
+  }, [loadContacts]);
+
+  function openEdit(c: ContactRow) {
+    setEditing(c);
+    setEditName(c.name || "");
+    setEditEmail(c.email || "");
+    setEditPhone(c.phone || "");
+    setEditNotes(c.notes || "");
+    setFeedback(null);
+  }
+
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/tenants/${tenantSlug}/contacts`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editing.id,
+          name: editName.trim() || null,
+          email: editEmail.trim() || null,
+          phone: editPhone.trim() || null,
+          notes: editNotes.trim() || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback({ tone: "danger", text: data.error || "No se pudo actualizar el contacto" });
+      } else {
+        setEditing(null);
+        setFeedback({ tone: "success", text: "Contacto actualizado correctamente." });
+        loadContacts();
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const filtered = contacts.filter((c) => {
     if (!q.trim()) return true;
@@ -52,6 +114,8 @@ export default function ContactsPage() {
         title="Contactos"
         subtitle="Clientes capturados desde Web, WhatsApp, Instagram y Messenger"
       />
+
+      {feedback && <CalloutBanner tone={feedback.tone}>{feedback.text}</CalloutBanner>}
 
       <div>
         <SearchPillInput
@@ -87,12 +151,13 @@ export default function ContactsPage() {
               <th className="px-5 py-3.5 font-semibold">Canales</th>
               <th className="px-5 py-3.5 text-right font-semibold">Chats</th>
               <th className="px-5 py-3.5 text-right font-semibold">Citas</th>
+              <th className="px-5 py-3.5 text-right font-semibold">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-app-divider">
             {paginated.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-5 py-12 text-center text-[14px] text-app-muted">
+                <td colSpan={6} className="px-5 py-12 text-center text-[14px] text-app-muted">
                   <Users strokeWidth={1.6} className="mx-auto mb-2.5 h-5 w-5" />
                   No se encontraron contactos
                 </td>
@@ -103,8 +168,13 @@ export default function ContactsPage() {
                   key={c.id}
                   className="transition-colors duration-150 hover:bg-app-raised/50"
                 >
-                  <td className="px-5 py-4 font-medium text-app-ink">
-                    {c.name || "Visitante"}
+                  <td className="px-5 py-4">
+                    <div className="font-medium text-app-ink">{c.name || "Visitante"}</div>
+                    {c.notes && (
+                      <div className="mt-0.5 max-w-[260px] truncate text-[12px] text-app-muted">
+                        {c.notes}
+                      </div>
+                    )}
                   </td>
                   <td className="px-5 py-4 text-[13px] text-app-secondary">
                     <div>{c.email || "—"}</div>
@@ -126,12 +196,92 @@ export default function ContactsPage() {
                   <td className="px-5 py-4 text-right font-semibold tabular-nums text-brand-700">
                     {c._count.appointments}
                   </td>
+                  <td className="px-5 py-4 text-right">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(c)}
+                      aria-label={`Editar contacto ${c.name || ""}`}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-app-muted transition-colors hover:bg-app-raised hover:text-app-ink"
+                    >
+                      <Pencil strokeWidth={1.6} className="h-4 w-4" />
+                    </button>
+                  </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </TableShell>
+
+      {/* Edit Contact Modal */}
+      {editing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[1px]">
+          <form
+            onSubmit={saveEdit}
+            className="w-full max-w-md space-y-4 rounded-2xl border border-app-border bg-white p-6 shadow-xl"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-app-divider pb-3">
+              <h2 className="text-[17px] font-semibold text-app-ink">Editar contacto</h2>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                aria-label="Cerrar"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-app-muted hover:bg-app-raised hover:text-app-ink"
+              >
+                <X strokeWidth={1.75} className="h-4 w-4" />
+              </button>
+            </div>
+            <div>
+              <label className={labelClass}>Nombre</label>
+              <input
+                type="text"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Correo</label>
+              <input
+                type="email"
+                value={editEmail}
+                onChange={(e) => setEditEmail(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Teléfono</label>
+              <input
+                type="text"
+                value={editPhone}
+                onChange={(e) => setEditPhone(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Notas</label>
+              <textarea
+                rows={3}
+                value={editNotes}
+                onChange={(e) => setEditNotes(e.target.value)}
+                className={textareaClass}
+              />
+            </div>
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className={btnSecondary}
+              >
+                Cancelar
+              </button>
+              <button type="submit" disabled={saving} className={btnPrimary}>
+                {saving ? "Guardando..." : "Guardar cambios"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

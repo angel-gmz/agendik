@@ -28,21 +28,23 @@ export async function runGeminiToolLoop(params: {
   executeTool: (name: string, args: Record<string, unknown>) => Promise<unknown>;
   maxSteps?: number;
 }): Promise<GeminiToolLoopResult> {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    params.model
-  )}:generateContent?key=${encodeURIComponent(params.apiKey)}`;
-
   const contents: Array<{ role: string; parts: Array<Record<string, unknown>> }> =
     params.history.map((m) => ({
       role: m.role === "assistant" ? "model" : "user",
       parts: [{ text: m.content }],
     }));
 
+  let activeModel = params.model;
+  let usedFallback = false;
   let tokensInput = 0;
   let tokensOutput = 0;
   const maxSteps = params.maxSteps ?? 5;
 
   for (let step = 0; step < maxSteps; step++) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      activeModel
+    )}:generateContent?key=${encodeURIComponent(params.apiKey)}`;
+
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -63,6 +65,14 @@ export async function runGeminiToolLoop(params: {
     });
 
     if (!res.ok) {
+      // Automatic 1-time fallback if a model ID returns 404 (retired/not found)
+      if (res.status === 404 && !usedFallback && activeModel !== "gemini-flash-latest") {
+        usedFallback = true;
+        activeModel = "gemini-flash-latest";
+        step--;
+        continue;
+      }
+
       const errText = await res.text();
       let errMsg = `Gemini API error (${res.status})`;
       try {

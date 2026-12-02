@@ -168,6 +168,53 @@ export async function POST(
   }
 }
 
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ tenantSlug: string }> }
+) {
+  try {
+    const { tenantSlug } = await context.params;
+    const { tenant } = await requireTenantAccess(tenantSlug, ["OWNER", "ADMIN"]);
+    const body = await request.json();
+
+    if (body.kind !== "faq") {
+      return NextResponse.json({ error: "Tipo de recurso inválido" }, { status: 400 });
+    }
+
+    const id = typeof body.id === "string" ? body.id.trim() : "";
+    const question = typeof body.question === "string" ? body.question.trim() : "";
+    const answer = typeof body.answer === "string" ? body.answer.trim() : "";
+    const category = typeof body.category === "string" ? body.category.trim() : "";
+
+    if (!id || !question || !answer) {
+      return NextResponse.json(
+        { error: "ID, pregunta y respuesta son requeridos" },
+        { status: 400 }
+      );
+    }
+
+    const updated = await prisma.faqItem.updateMany({
+      where: { id, tenantId: tenant.id },
+      data: {
+        question,
+        answer,
+        category: category || "General",
+      },
+    });
+
+    if (updated.count === 0) {
+      return NextResponse.json({ error: "FAQ no encontrada" }, { status: 404 });
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Error actualizando FAQ" }, { status: 500 });
+  }
+}
+
 export async function DELETE(
   request: NextRequest,
   context: { params: Promise<{ tenantSlug: string }> }

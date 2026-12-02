@@ -3,6 +3,11 @@ import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret, encryptSecret, maskSecret } from "@/lib/crypto";
 import { canUseByok } from "@/lib/billing/entitlements";
+import {
+  getPlatformDefaultModel,
+  getPlatformDefaultProvider,
+  normalizeAiModel,
+} from "@/lib/ai/provider";
 import { AiProvider } from "@prisma/client";
 
 export async function GET(
@@ -19,6 +24,17 @@ export async function GET(
     const hasPlatformOpenAi = Boolean(process.env.OPENAI_API_KEY);
     const hasPlatformGoogle = Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY);
     const byokRaw = decryptSecret(config?.byokApiKeyEncrypted);
+    const hasByokKey = Boolean(byokRaw);
+    const canSelectModel = Boolean(tenant.plan.allowByok && hasByokKey);
+
+    const managedProvider = getPlatformDefaultProvider();
+    const managedModel = getPlatformDefaultModel(managedProvider);
+
+    const effectiveProvider = canSelectModel && config ? config.provider : managedProvider;
+    const effectiveModel =
+      canSelectModel && config
+        ? normalizeAiModel(config.provider, config.model)
+        : managedModel;
 
     return NextResponse.json({
       tenant: {
@@ -40,18 +56,21 @@ export async function GET(
             tone: config.tone,
             greetingMessage: config.greetingMessage,
             handoffMessage: config.handoffMessage,
-            provider: config.provider,
-            model: config.model,
+            provider: effectiveProvider,
+            model: effectiveModel,
             temperature: config.temperature,
             isActive: config.isActive,
             autoEscalateOnUnknown: config.autoEscalateOnUnknown,
-            hasByokKey: Boolean(byokRaw),
+            hasByokKey,
             byokKeyMasked: maskSecret(byokRaw),
           }
         : null,
       runtimeStatus: {
         hasPlatformOpenAi,
         hasPlatformGoogle,
+        managedProvider,
+        managedModel,
+        canSelectModel,
       },
     });
   } catch (err) {
@@ -89,18 +108,43 @@ export async function PUT(
 
     if (body.agentConfig) {
       const ac = body.agentConfig;
+      const existing = await prisma.agentConfig.findUnique({
+        where: { tenantId: tenant.id },
+        select: { byokApiKeyEncrypted: true },
+      });
+
       let byokUpdate: string | null | undefined = undefined;
-      if (typeof ac.byokApiKey === "string") {
+      let willHaveByok = Boolean(decryptSecret(existing?.byokApiKeyEncrypted));
+
+      if (ac.clearByokKey === true) {
+        byokUpdate = null;
+        willHaveByok = false;
+      } else if (typeof ac.byokApiKey === "string") {
         if (ac.byokApiKey.trim() === "") {
           byokUpdate = null;
+          willHaveByok = false;
         } else {
           const byokCheck = canUseByok(tenant.plan);
           if (!byokCheck.allowed) {
             return NextResponse.json({ error: byokCheck.reason }, { status: 403 });
           }
           byokUpdate = encryptSecret(ac.byokApiKey.trim());
+          willHaveByok = true;
         }
       }
+
+      const managedProvider = getPlatformDefaultProvider();
+      const managedModel = getPlatformDefaultModel(managedProvider);
+      const canCustomizeModel = Boolean(tenant.plan.allowByok && willHaveByok);
+
+      const nextProvider = canCustomizeModel
+        ? ac.provider === "GOOGLE"
+          ? AiProvider.GOOGLE
+          : AiProvider.OPENAI
+        : managedProvider;
+      const nextModel = canCustomizeModel
+        ? normalizeAiModel(nextProvider, ac.model)
+        : managedModel;
 
       await prisma.agentConfig.upsert({
         where: { tenantId: tenant.id },
@@ -111,8 +155,8 @@ export async function PUT(
           tone: ac.tone || "profesional",
           greetingMessage: ac.greetingMessage || "¡Hola!",
           handoffMessage: ac.handoffMessage || "Te transfiero con un asesor.",
-          provider: ac.provider === "GOOGLE" ? AiProvider.GOOGLE : AiProvider.OPENAI,
-          model: ac.model || "gpt-4o-mini",
+          provider: nextProvider,
+          model: nextModel,
           temperature: Number(ac.temperature ?? 0.3),
           isActive: Boolean(ac.isActive ?? true),
           autoEscalateOnUnknown: Boolean(ac.autoEscalateOnUnknown ?? true),
@@ -124,8 +168,8 @@ export async function PUT(
           tone: ac.tone,
           greetingMessage: ac.greetingMessage,
           handoffMessage: ac.handoffMessage,
-          provider: ac.provider === "GOOGLE" ? AiProvider.GOOGLE : AiProvider.OPENAI,
-          model: ac.model,
+          provider: nextProvider,
+          model: nextModel,
           temperature: Number(ac.temperature ?? 0.3),
           isActive: Boolean(ac.isActive ?? true),
           autoEscalateOnUnknown: Boolean(ac.autoEscalateOnUnknown ?? true),

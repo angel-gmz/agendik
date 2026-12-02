@@ -44,8 +44,13 @@ export async function PATCH(
     const { tenant } = await requireTenantAccess(tenantSlug);
     const body = await request.json();
 
-    await prisma.contact.updateMany({
-      where: { id: body.id, tenantId: tenant.id },
+    const contactId = typeof body.id === "string" ? body.id.trim() : "";
+    if (!contactId) {
+      return NextResponse.json({ error: "ID de contacto requerido" }, { status: 400 });
+    }
+
+    const updated = await prisma.contact.updateMany({
+      where: { id: contactId, tenantId: tenant.id },
       data: {
         name: body.name ?? undefined,
         email: body.email ?? undefined,
@@ -53,6 +58,10 @@ export async function PATCH(
         notes: body.notes ?? undefined,
       },
     });
+
+    if (updated.count === 0) {
+      return NextResponse.json({ error: "Contacto no encontrado" }, { status: 404 });
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err) {

@@ -18,6 +18,7 @@ import {
   MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   Settings,
   Share2,
   ShieldAlert,
@@ -28,6 +29,17 @@ import {
 } from "lucide-react";
 import DashboardSupportWidget from "./DashboardSupportWidget";
 import { AtendikMark } from "./AtendikLogo";
+import { CalloutBanner, btnPrimary, btnSecondary, inputClass, labelClass } from "./ui/brevo";
+
+function toWorkspaceSlug(val: string) {
+  return val
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 35);
+}
 
 interface TenantSummary {
   id: string;
@@ -72,6 +84,11 @@ export default function DashboardShell({
   const [subSidebarOpen, setSubSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [createWsOpen, setCreateWsOpen] = useState(false);
+  const [newWsName, setNewWsName] = useState("");
+  const [newWsSlug, setNewWsSlug] = useState("");
+  const [newWsError, setNewWsError] = useState("");
+  const [creatingWs, setCreatingWs] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
 
   const base = `/dashboard/${currentTenant.slug}`;
@@ -169,6 +186,34 @@ export default function DashboardShell({
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
+  }
+
+  async function handleCreateWorkspace(e: React.FormEvent) {
+    e.preventDefault();
+    setNewWsError("");
+    setCreatingWs(true);
+    try {
+      const res = await fetch("/api/tenants", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newWsName.trim(),
+          slug: newWsSlug.trim() || toWorkspaceSlug(newWsName),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNewWsError(data.error || "No se pudo crear el consultorio.");
+        return;
+      }
+      setCreateWsOpen(false);
+      setNewWsName("");
+      setNewWsSlug("");
+      router.push(`/dashboard/${data.tenant.slug}`);
+      router.refresh();
+    } finally {
+      setCreatingWs(false);
+    }
   }
 
   return (
@@ -296,6 +341,18 @@ export default function DashboardShell({
                     <ExternalLink strokeWidth={1.6} className="h-4 w-4 text-app-secondary" />
                     <span>Abrir chat público</span>
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      setNewWsError("");
+                      setCreateWsOpen(true);
+                    }}
+                    className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-brand-700 transition-colors hover:bg-brand-50"
+                  >
+                    <Plus strokeWidth={1.7} className="h-4 w-4" />
+                    <span>Nuevo consultorio</span>
+                  </button>
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -454,6 +511,18 @@ export default function DashboardShell({
             </nav>
 
             <div className="space-y-1.5 border-t border-app-divider p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setNewWsError("");
+                  setCreateWsOpen(true);
+                }}
+                className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-[13px] font-medium text-brand-700 hover:bg-brand-50"
+              >
+                <Plus strokeWidth={1.7} className="h-4 w-4" />
+                <span>Nuevo consultorio</span>
+              </button>
               {isSuperAdmin && (
                 <Link
                   href="/superadmin"
@@ -566,6 +635,67 @@ export default function DashboardShell({
           {children}
         </main>
       </div>
+
+      {createWsOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[1px]">
+          <form
+            onSubmit={handleCreateWorkspace}
+            className="w-full max-w-md space-y-4 rounded-2xl border border-app-border bg-white p-6 shadow-xl"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-app-divider pb-3">
+              <h2 className="text-[17px] font-semibold text-app-ink">Nuevo consultorio</h2>
+              <button
+                type="button"
+                onClick={() => setCreateWsOpen(false)}
+                aria-label="Cerrar"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-app-muted hover:bg-app-raised hover:text-app-ink"
+              >
+                <X strokeWidth={1.75} className="h-4 w-4" />
+              </button>
+            </div>
+            <div>
+              <label className={labelClass}>Nombre del consultorio o negocio</label>
+              <input
+                type="text"
+                required
+                minLength={2}
+                value={newWsName}
+                onChange={(e) => {
+                  setNewWsName(e.target.value);
+                  setNewWsSlug(toWorkspaceSlug(e.target.value));
+                }}
+                placeholder="Ej. Sucursal Polanco"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Subdominio</label>
+              <input
+                type="text"
+                required
+                minLength={2}
+                value={newWsSlug}
+                onChange={(e) => setNewWsSlug(toWorkspaceSlug(e.target.value))}
+                placeholder="sucursal-polanco"
+                className={`${inputClass} font-mono text-[13px]`}
+              />
+            </div>
+            {newWsError && <CalloutBanner tone="danger">{newWsError}</CalloutBanner>}
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setCreateWsOpen(false)}
+                className={btnSecondary}
+              >
+                Cancelar
+              </button>
+              <button type="submit" disabled={creatingWs} className={btnPrimary}>
+                {creatingWs ? "Creando..." : "Crear consultorio"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {showSupportWidget && supportTenantSlug && (
         <DashboardSupportWidget

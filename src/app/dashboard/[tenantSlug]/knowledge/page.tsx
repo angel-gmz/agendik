@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { BookOpen, FileText, Globe, Loader2, Plus, Trash2, Upload } from "lucide-react";
+import { BookOpen, FileText, Globe, Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import {
   CalloutBanner,
   PageHeader,
@@ -10,6 +10,7 @@ import {
   TableShell,
   UnderlineTabs,
   btnPrimary,
+  btnSecondary,
   inputClass,
   labelClass,
   textareaClass,
@@ -45,6 +46,12 @@ export default function KnowledgePage() {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [category, setCategory] = useState("General");
+
+  // Inline FAQ edit state
+  const [editingFaqId, setEditingFaqId] = useState<string | null>(null);
+  const [editCategory, setEditCategory] = useState("");
+  const [editQuestion, setEditQuestion] = useState("");
+  const [editAnswer, setEditAnswer] = useState("");
 
   // Text / URL doc form
   const [docMode, setDocMode] = useState<"text" | "url" | "file">("text");
@@ -136,6 +143,43 @@ export default function KnowledgePage() {
     loadData();
   }
 
+  function startEditFaq(f: Faq) {
+    setEditingFaqId(f.id);
+    setEditCategory(f.category);
+    setEditQuestion(f.question);
+    setEditAnswer(f.answer);
+  }
+
+  async function saveEditFaq(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingFaqId) return;
+    setBusy(true);
+    setMsg("");
+    try {
+      const res = await fetch(`/api/tenants/${tenantSlug}/knowledge`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "faq",
+          id: editingFaqId,
+          category: editCategory,
+          question: editQuestion,
+          answer: editAnswer,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMsg(data.error || "Error actualizando FAQ");
+      } else {
+        setEditingFaqId(null);
+        setMsg("FAQ actualizada.");
+        loadData();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -213,25 +257,81 @@ export default function KnowledgePage() {
                   key={f.id}
                   className="rounded-2xl border border-app-border bg-white p-5"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <StatusBadge tone="neutral">{f.category}</StatusBadge>
-                      <h3 className="mt-2.5 text-[15px] font-semibold text-app-ink">
-                        {f.question}
-                      </h3>
-                      <p className="mt-1.5 text-[14px] leading-relaxed text-app-secondary">
-                        {f.answer}
-                      </p>
+                  {editingFaqId === f.id ? (
+                    <form onSubmit={saveEditFaq} className="space-y-3">
+                      <div>
+                        <label className={labelClass}>Categoría</label>
+                        <input
+                          type="text"
+                          value={editCategory}
+                          onChange={(e) => setEditCategory(e.target.value)}
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>Pregunta</label>
+                        <input
+                          type="text"
+                          required
+                          value={editQuestion}
+                          onChange={(e) => setEditQuestion(e.target.value)}
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>Respuesta</label>
+                        <textarea
+                          required
+                          rows={3}
+                          value={editAnswer}
+                          onChange={(e) => setEditAnswer(e.target.value)}
+                          className={textareaClass}
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button type="submit" disabled={busy} className={btnPrimary}>
+                          Guardar cambios
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingFaqId(null)}
+                          className={btnSecondary}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <StatusBadge tone="neutral">{f.category}</StatusBadge>
+                        <h3 className="mt-2.5 text-[15px] font-semibold text-app-ink">
+                          {f.question}
+                        </h3>
+                        <p className="mt-1.5 text-[14px] leading-relaxed text-app-secondary">
+                          {f.answer}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEditFaq(f)}
+                          aria-label="Editar FAQ"
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-app-muted transition-colors hover:bg-app-raised hover:text-app-ink"
+                        >
+                          <Pencil strokeWidth={1.6} className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeItem("faq", f.id)}
+                          aria-label="Eliminar FAQ"
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-app-muted transition-colors hover:bg-red-50 hover:text-red-700"
+                        >
+                          <Trash2 strokeWidth={1.6} className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => removeItem("faq", f.id)}
-                      aria-label="Eliminar FAQ"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-app-muted transition-colors hover:bg-red-50 hover:text-red-700"
-                    >
-                      <Trash2 strokeWidth={1.6} className="h-4 w-4" />
-                    </button>
-                  </div>
+                  )}
                 </div>
               ))
             )}

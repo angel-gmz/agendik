@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Ban, Calendar, Check, Clock, Plus, Trash2, X } from "lucide-react";
+import { Ban, Calendar, CalendarClock, Check, Clock, Plus, Trash2, X } from "lucide-react";
 import {
   CalloutBanner,
   PageHeader,
   StatusBadge,
   UnderlineTabs,
   btnPrimary,
+  btnSecondary,
   inputClass,
   labelClass,
 } from "@/components/ui/brevo";
@@ -74,6 +75,10 @@ export default function AppointmentsPage() {
   // New blocked date
   const [blockDate, setBlockDate] = useState("");
   const [blockReason, setBlockReason] = useState("");
+
+  // Reschedule appointment inline state
+  const [rescheduleId, setRescheduleId] = useState<string | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState("");
 
   const loadData = useCallback(async () => {
     const res = await fetch(`/api/tenants/${tenantSlug}/appointments`);
@@ -151,12 +156,42 @@ export default function AppointmentsPage() {
   }
 
   async function saveRules() {
-    await fetch(`/api/tenants/${tenantSlug}/appointments`, {
+    setMsg("");
+    const res = await fetch(`/api/tenants/${tenantSlug}/appointments`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ availabilityRules: rules }),
     });
-    setMsg("Horarios semanales guardados.");
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setMsg(data.error || "No se pudieron guardar los horarios.");
+    } else {
+      setMsg("Horarios semanales guardados.");
+    }
+  }
+
+  async function submitReschedule(e: React.FormEvent) {
+    e.preventDefault();
+    if (!rescheduleId || !rescheduleDate) return;
+    setMsg("");
+    const res = await fetch(`/api/tenants/${tenantSlug}/appointments`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        appointmentId: rescheduleId,
+        action: "reschedule",
+        newStartsAt: new Date(rescheduleDate).toISOString(),
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setMsg(data.error || "No se pudo reprogramar la cita.");
+    } else {
+      setRescheduleId(null);
+      setRescheduleDate("");
+      setMsg("Cita reprogramada correctamente.");
+      loadData();
+    }
   }
 
   async function addBlockedDate(e: React.FormEvent) {
@@ -240,25 +275,64 @@ export default function AppointmentsPage() {
                     </div>
                   </div>
                   {a.status !== "CANCELLED" && (
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => updateApptStatus(a.id, "COMPLETED")}
-                        title="Marcar completada"
-                        aria-label="Marcar completada"
-                        className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-brand-700 transition-colors hover:bg-brand-100"
-                      >
-                        <Check strokeWidth={1.75} className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateApptStatus(a.id, "CANCELLED")}
-                        title="Cancelar cita"
-                        aria-label="Cancelar cita"
-                        className="flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-700 transition-colors hover:bg-red-100"
-                      >
-                        <X strokeWidth={1.75} className="h-4 w-4" />
-                      </button>
+                    <div className="flex flex-col items-end gap-2">
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (rescheduleId === a.id) {
+                              setRescheduleId(null);
+                            } else {
+                              setRescheduleId(a.id);
+                              setRescheduleDate("");
+                            }
+                          }}
+                          title="Reprogramar cita"
+                          aria-label="Reprogramar cita"
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-app-raised text-app-ink transition-colors hover:bg-neutral-200"
+                        >
+                          <CalendarClock strokeWidth={1.75} className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateApptStatus(a.id, "COMPLETED")}
+                          title="Marcar completada"
+                          aria-label="Marcar completada"
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-brand-700 transition-colors hover:bg-brand-100"
+                        >
+                          <Check strokeWidth={1.75} className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateApptStatus(a.id, "CANCELLED")}
+                          title="Cancelar cita"
+                          aria-label="Cancelar cita"
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-700 transition-colors hover:bg-red-100"
+                        >
+                          <X strokeWidth={1.75} className="h-4 w-4" />
+                        </button>
+                      </div>
+                      {rescheduleId === a.id && (
+                        <form onSubmit={submitReschedule} className="flex flex-wrap items-center gap-2 pt-1">
+                          <input
+                            type="datetime-local"
+                            required
+                            value={rescheduleDate}
+                            onChange={(e) => setRescheduleDate(e.target.value)}
+                            className="h-9 rounded-xl border border-app-input bg-white px-3 text-[13px] text-app-ink focus:border-brand-600 focus:outline-none"
+                          />
+                          <button type="submit" className={`${btnPrimary} !h-9 !px-3.5 !text-[13px]`}>
+                            Confirmar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRescheduleId(null)}
+                            className={`${btnSecondary} !h-9 !px-3 !text-[13px]`}
+                          >
+                            Cerrar
+                          </button>
+                        </form>
+                      )}
                     </div>
                   )}
                 </div>

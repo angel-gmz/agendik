@@ -27,6 +27,33 @@ function formatDateYMD(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+function formatDateYMDInTimezone(date: Date, timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(date);
+  } catch {
+    return formatDateYMD(date);
+  }
+}
+
+async function assertDateNotBlocked(tenantId: string, startsAt: Date, timeZone: string) {
+  const dateYmd = formatDateYMDInTimezone(startsAt, timeZone);
+  const exception = await prisma.availabilityException.findUnique({
+    where: { tenantId_date: { tenantId, date: dateYmd } },
+  });
+  if (exception?.isBlocked) {
+    throw new Error(
+      exception.reason
+        ? `La fecha está bloqueada (${exception.reason}). Por favor elige otro día.`
+        : "Esta fecha está bloqueada y no admite citas."
+    );
+  }
+}
+
 export async function getAvailableSlots(params: {
   tenantId: string;
   dateStr: string; // "YYYY-MM-DD"
@@ -167,6 +194,7 @@ export async function bookAppointment(params: {
 
   const startsAt = new Date(params.startsAtIso);
   if (isNaN(startsAt.getTime())) throw new Error("Fecha/hora inválida");
+  await assertDateNotBlocked(params.tenantId, startsAt, tenant.timezone);
   const endsAt = new Date(startsAt.getTime() + service.durationMinutes * 60 * 1000);
 
   // Check overlap
@@ -305,6 +333,7 @@ export async function rescheduleAppointment(params: {
 
   const newStartsAt = new Date(params.newStartsAtIso);
   if (isNaN(newStartsAt.getTime())) throw new Error("Nueva fecha/hora inválida.");
+  await assertDateNotBlocked(params.tenantId, newStartsAt, appt.tenant.timezone);
   const newEndsAt = new Date(newStartsAt.getTime() + appt.service.durationMinutes * 60 * 1000);
 
   const conflict = await prisma.appointment.findFirst({

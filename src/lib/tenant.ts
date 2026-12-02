@@ -2,6 +2,7 @@ import { prisma } from "./prisma";
 import { ChannelType, PlanCode, SubscriptionStatus, TenantRole } from "@prisma/client";
 import crypto from "crypto";
 import { INDUSTRY_TEMPLATES } from "./templates/industries";
+import { normalizeAiModel } from "./ai/provider";
 
 export const TRIAL_DURATION_DAYS = 14;
 
@@ -118,10 +119,10 @@ export async function createTenantWithDefaults(params: {
             ? template.greetingMessage(cleanName)
             : `¡Hola! Soy el asistente virtual de ${cleanName}. ¿En qué te puedo ayudar hoy? Puedo resolver tus dudas o ayudarte a agendar una cita.`,
           provider: process.env.DEFAULT_AI_PROVIDER === "GOOGLE" ? "GOOGLE" : "OPENAI",
-          model:
-            process.env.DEFAULT_AI_PROVIDER === "GOOGLE"
-              ? process.env.DEFAULT_GOOGLE_MODEL || "gemini-3.1-flash-lite"
-              : process.env.DEFAULT_OPENAI_MODEL || "gpt-4o-mini",
+          model: normalizeAiModel(
+            process.env.DEFAULT_AI_PROVIDER === "GOOGLE" ? "GOOGLE" : "OPENAI",
+            null
+          ),
         },
       },
       channels: {

@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { KeyRound, Loader2, Save } from "lucide-react";
 import {
   CalloutBanner,
   PageHeader,
   UnderlineTabs,
+  btnDangerGhost,
   btnPrimary,
   inputClass,
   labelClass,
@@ -49,18 +51,55 @@ export default function AgentConfigPage() {
   });
 
   const [newByokKey, setNewByokKey] = useState("");
-  const [runtime, setRuntime] = useState({ hasPlatformOpenAi: false, hasPlatformGoogle: false });
+  const [runtime, setRuntime] = useState({
+    hasPlatformOpenAi: false,
+    hasPlatformGoogle: false,
+    managedProvider: "OPENAI",
+    managedModel: "gpt-4o-mini",
+    canSelectModel: false,
+  });
+
+  const loadConfig = useCallback(async () => {
+    const r = await fetch(`/api/tenants/${tenantSlug}/agent`);
+    const data = await r.json();
+    if (data.tenant) setTenant(data.tenant);
+    if (data.agentConfig) setAgent(data.agentConfig);
+    if (data.runtimeStatus) setRuntime(data.runtimeStatus);
+    setLoading(false);
+  }, [tenantSlug]);
 
   useEffect(() => {
-    fetch(`/api/tenants/${tenantSlug}/agent`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.tenant) setTenant(data.tenant);
-        if (data.agentConfig) setAgent(data.agentConfig);
-        if (data.runtimeStatus) setRuntime(data.runtimeStatus);
-      })
-      .finally(() => setLoading(false));
-  }, [tenantSlug]);
+    loadConfig();
+  }, [loadConfig]);
+
+  async function handleClearByok() {
+    setSaving(true);
+    setMsg("");
+    setIsError(false);
+    try {
+      const res = await fetch(`/api/tenants/${tenantSlug}/agent`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          agentConfig: {
+            ...agent,
+            clearByokKey: true,
+          },
+        }),
+      });
+      if (res.ok) {
+        setNewByokKey("");
+        await loadConfig();
+        setMsg("Clave propia eliminada. Tu agente ahora usa el motor administrado por Atendik.");
+      } else {
+        const d = await res.json().catch(() => ({}));
+        setIsError(true);
+        setMsg(d.error || "No se pudo quitar la clave propia");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -82,6 +121,7 @@ export default function AgentConfigPage() {
       });
       if (res.ok) {
         setNewByokKey("");
+        await loadConfig();
         setMsg("Configuración guardada correctamente.");
       } else {
         const d = await res.json();
@@ -122,7 +162,7 @@ export default function AgentConfigPage() {
         tabs={[
           { id: "behavior", label: "Comportamiento IA" },
           { id: "business", label: "Datos del consultorio" },
-          { id: "model", label: "Modelo y API Key" },
+          { id: "model", label: "Motor IA y API Key" },
         ]}
         activeTab={activeTab}
         onChange={setActiveTab}
@@ -295,82 +335,163 @@ export default function AgentConfigPage() {
       )}
 
       {activeTab === "model" && (
-        <div className="max-w-3xl space-y-5 rounded-2xl border border-app-border bg-white p-6">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <label className={labelClass}>Proveedor</label>
-              <select
-                value={agent.provider}
-                onChange={(e) => {
-                  const p = e.target.value;
-                  setAgent({
-                    ...agent,
-                    provider: p,
-                    model: p === "GOOGLE" ? "gemini-3.1-flash-lite" : "gpt-4o-mini",
-                  });
-                }}
-                className={inputClass}
-              >
-                <option value="OPENAI">OpenAI</option>
-                <option value="GOOGLE">Google Gemini</option>
-              </select>
+        <div className="max-w-3xl space-y-6 rounded-2xl border border-app-border bg-white p-6">
+          {!(tenant.allowByok && (agent.hasByokKey || newByokKey.trim().length > 0)) ? (
+            <CalloutBanner tone="info" title="Motor IA administrado por Atendik">
+              Tu asistente opera automáticamente con nuestro motor optimizado de alta velocidad y
+              precisión para atención médica y citas, sin necesidad de configuraciones técnicas.
+            </CalloutBanner>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className={labelClass}>Proveedor (BYOK)</label>
+                <select
+                  value={agent.provider}
+                  onChange={(e) => {
+                    const p = e.target.value;
+                    setAgent({
+                      ...agent,
+                      provider: p,
+                      model: p === "GOOGLE" ? "gemini-3.5-flash-lite" : "gpt-4o-mini",
+                    });
+                  }}
+                  className={inputClass}
+                >
+                  <option value="OPENAI">OpenAI</option>
+                  <option value="GOOGLE">Google Gemini</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelClass}>Modelo personalizado</label>
+                <select
+                  value={agent.model}
+                  onChange={(e) => setAgent({ ...agent, model: e.target.value })}
+                  className={inputClass}
+                >
+                  {agent.provider === "OPENAI" ? (
+                    <>
+                      <option value="gpt-4o-mini">gpt-4o-mini (Recomendado)</option>
+                      <option value="gpt-4.1-nano">gpt-4.1-nano (Ultra económico)</option>
+                      <option value="gpt-4.1-mini">gpt-4.1-mini (Mayor precisión)</option>
+                      <option value="gpt-5-mini">gpt-5-mini (Razonamiento)</option>
+                      <option value="gpt-4o">gpt-4o (Máxima capacidad)</option>
+                      {![
+                        "gpt-4o-mini",
+                        "gpt-4.1-nano",
+                        "gpt-4.1-mini",
+                        "gpt-5-mini",
+                        "gpt-4o",
+                      ].includes(agent.model) && (
+                        <option value={agent.model}>{agent.model}</option>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <option value="gemini-3.5-flash-lite">
+                        gemini-3.5-flash-lite (Recomendado)
+                      </option>
+                      <option value="gemini-flash-latest">
+                        gemini-flash-latest (Alias estable)
+                      </option>
+                      <option value="gemini-2.5-flash-lite">
+                        gemini-2.5-flash-lite (Ultra económico)
+                      </option>
+                      <option value="gemini-3.8-flash">
+                        gemini-3.8-flash (Mayor razonamiento)
+                      </option>
+                      <option value="gemini-3.1-pro-preview">
+                        gemini-3.1-pro-preview (Máxima capacidad)
+                      </option>
+                      {![
+                        "gemini-3.5-flash-lite",
+                        "gemini-flash-latest",
+                        "gemini-2.5-flash-lite",
+                        "gemini-3.8-flash",
+                        "gemini-3.1-pro-preview",
+                      ].includes(agent.model) && (
+                        <option value={agent.model}>{agent.model}</option>
+                      )}
+                    </>
+                  )}
+                </select>
+              </div>
             </div>
-            <div>
-              <label className={labelClass}>Modelo</label>
-              <select
-                value={agent.model}
-                onChange={(e) => setAgent({ ...agent, model: e.target.value })}
-                className={inputClass}
-              >
-                {agent.provider === "OPENAI" ? (
-                  <>
-                    <option value="gpt-4o-mini">gpt-4o-mini</option>
-                    <option value="gpt-4o">gpt-4o</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="gemini-flash-latest">gemini-flash-latest</option>
-                    <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
-                    <option value="gemini-3.8-flash">gemini-3.8-flash</option>
-                    <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview</option>
-                  </>
-                )}
-              </select>
-            </div>
-            <div>
-              <label className={labelClass}>
-                Temperatura <span className="tabular-nums text-app-muted">({agent.temperature})</span>
-              </label>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.1}
-                value={agent.temperature}
-                onChange={(e) => setAgent({ ...agent, temperature: Number(e.target.value) })}
-                className="mt-3 w-full accent-brand-600"
-              />
-            </div>
+          )}
+
+          <div>
+            <label className={labelClass}>
+              Creatividad de respuestas (Temperatura{" "}
+              <span className="tabular-nums text-app-muted">{agent.temperature}</span>)
+            </label>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.1}
+              value={agent.temperature}
+              onChange={(e) => setAgent({ ...agent, temperature: Number(e.target.value) })}
+              className="mt-2 w-full max-w-sm accent-brand-600"
+            />
+            <p className="mt-1 text-[12px] text-app-muted">
+              Recomendado entre 0.2 y 0.4 para respuestas precisas sobre precios y horarios.
+            </p>
           </div>
 
-          <div className="rounded-xl border border-app-border bg-app-raised/40 p-5">
-            <div className="flex items-center gap-2 text-[14px] font-semibold text-app-ink">
-              <KeyRound strokeWidth={1.75} className="h-4 w-4 text-brand-600" />
-              <span>Tu propia API Key (opcional, cifrada AES-256)</span>
-            </div>
-            {agent.hasByokKey && (
-              <div className="mt-1.5 text-[13px] text-brand-700">
-                Clave guardada: <span className="font-mono">{agent.byokKeyMasked}</span>
+          {tenant.allowByok ? (
+            <div className="rounded-xl border border-app-border bg-app-raised/40 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[14px] font-semibold text-app-ink">
+                  <KeyRound strokeWidth={1.75} className="h-4 w-4 text-brand-600" />
+                  <span>Tu propia API Key (BYOK opcional, cifrada AES-256)</span>
+                </div>
+                {agent.hasByokKey && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={handleClearByok}
+                    className={btnDangerGhost}
+                  >
+                    Quitar clave propia
+                  </button>
+                )}
               </div>
-            )}
-            <input
-              type="password"
-              value={newByokKey}
-              onChange={(e) => setNewByokKey(e.target.value)}
-              placeholder="sk-... o AIza... (dejar vacío para mantener la actual)"
-              className={`${inputClass} mt-3 font-mono text-[13px]`}
-            />
-          </div>
+              <p className="mt-1 text-[13px] text-app-secondary">
+                Si agregas tu propia clave de OpenAI o Gemini podrás elegir proveedor y modelo
+                personalizado.
+              </p>
+              {agent.hasByokKey && (
+                <div className="mt-2 text-[13px] text-brand-700">
+                  Clave activa: <span className="font-mono">{agent.byokKeyMasked}</span>
+                </div>
+              )}
+              <input
+                type="password"
+                value={newByokKey}
+                onChange={(e) => setNewByokKey(e.target.value)}
+                placeholder="sk-... o AIza... (dejar vacío para mantener la actual)"
+                className={`${inputClass} mt-3 font-mono text-[13px]`}
+              />
+            </div>
+          ) : (
+            <div className="rounded-xl border border-app-border bg-app-raised/40 p-5 text-[13px] text-app-secondary">
+              <div className="flex items-center gap-2 font-semibold text-app-ink">
+                <KeyRound strokeWidth={1.75} className="h-4 w-4 text-app-muted" />
+                <span>API Key propia (BYOK)</span>
+              </div>
+              <p className="mt-1.5 leading-relaxed">
+                La opción para conectar tu propia clave de OpenAI o Google Gemini y elegir modelo
+                personalizado está disponible en los planes{" "}
+                <span className="font-medium text-app-ink">Clínica Pro</span> y{" "}
+                <span className="font-medium text-app-ink">Red y Agencias</span>.{" "}
+                <Link
+                  href={`/dashboard/${tenantSlug}/billing`}
+                  className="font-medium text-brand-700 underline underline-offset-2"
+                >
+                  Ver planes
+                </Link>
+              </p>
+            </div>
+          )}
         </div>
       )}
     </form>
