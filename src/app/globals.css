@@ -8,12 +8,12 @@
   --ease-unslop: cubic-bezier(0.22, 1, 0.36, 1);
   /* Unified clinical pine brand accent */
   --ts-bg: #ffffff;
-  --ts-surface: #f4f4f4;
-  --ts-ink: #111111;
-  --ts-muted: #555555;
-  --ts-accent: #0f766e;
-  --ts-accent-hover: #115e59;
-  --ts-border: rgba(17, 17, 17, 0.09);
+  --ts-surface: #f4f9f6;
+  --ts-ink: #1b1b1b;
+  --ts-muted: #4a4e5a;
+  --ts-accent: #1d734c;
+  --ts-accent-hover: #155b3b;
+  --ts-border: #e6e8ec;
 }
 
 html {

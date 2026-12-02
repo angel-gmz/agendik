@@ -14,31 +14,29 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-warm-bg px-4 py-12 text-warm-ink">
-      <div className="mx-auto max-w-3xl rounded-2xl border border-warm-border bg-warm-card p-8 shadow-[0_1px_2px_rgba(31,27,22,0.05)] sm:p-10">
-        <div className="mb-8 flex items-center justify-between gap-4 border-b border-warm-border pb-6">
+    <div className="min-h-screen bg-[#f5faf7] px-4 py-12 text-app-ink">
+      <div className="mx-auto max-w-3xl rounded-2xl border border-app-border bg-white p-8 shadow-[0_4px_24px_rgba(27,27,27,0.04)] sm:p-10">
+        <div className="mb-8 flex items-center justify-between gap-4 border-b border-app-divider pb-6">
           <Link href="/">
-            <AtendikLogo tone="warm" />
+            <AtendikLogo variant="warm-green" />
           </Link>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700 hover:underline"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-app-input bg-white px-4 text-[13px] font-medium text-app-ink transition-colors hover:bg-app-raised"
           >
-            <ArrowLeft strokeWidth={1.5} className="h-4 w-4" />
+            <ArrowLeft strokeWidth={1.75} className="h-4 w-4" />
             <span>Volver al inicio</span>
           </Link>
         </div>
 
-        <h1 className="text-3xl font-medium tracking-[-0.02em] text-warm-ink">
+        <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-app-ink">
           Términos de servicio
         </h1>
-        <p className="mt-2 font-mono text-xs text-warm-muted">
-          Última actualización: Noviembre 2026
-        </p>
+        <p className="mt-2 text-[13px] text-app-muted">Última actualización: Noviembre 2026</p>
 
-        <div className="mt-8 space-y-6 text-sm leading-relaxed text-warm-secondary">
+        <div className="mt-8 space-y-6 text-[14px] leading-relaxed text-app-secondary">
           <section>
-            <h2 className="text-base font-medium text-warm-ink">1. Objeto del servicio</h2>
+            <h2 className="text-[16px] font-semibold text-app-ink">1. Objeto del servicio</h2>
             <p className="mt-2">
               Atendik proporciona una plataforma SaaS multi-tenant para crear y operar agentes de
               inteligencia artificial orientados a atención al cliente, resolución de preguntas
@@ -47,7 +45,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-base font-medium text-warm-ink">2. Cuentas y responsabilidades</h2>
+            <h2 className="text-[16px] font-semibold text-app-ink">2. Cuentas y responsabilidades</h2>
             <p className="mt-2">
               Cada cliente (tenant) es responsable de la veracidad de la información cargada en su
               base de conocimiento, del cumplimiento de las políticas de WhatsApp/Meta y Google
@@ -57,7 +55,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-base font-medium text-warm-ink">
+            <h2 className="text-[16px] font-semibold text-app-ink">
               3. Planes, cuotas y facturación
             </h2>
             <p className="mt-2">
@@ -69,7 +67,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-base font-medium text-warm-ink">4. Uso aceptable</h2>
+            <h2 className="text-[16px] font-semibold text-app-ink">4. Uso aceptable</h2>
             <p className="mt-2">
               Queda prohibido utilizar la plataforma para envío de spam, suplantación de identidad,
               actividades ilícitas o intentos de evadir los límites de seguridad y rate limiting.

@@ -243,67 +243,59 @@ export default function HomePage() {
   const structuredData = buildStructuredData();
 
   return (
-    /*
-      tasteskill 2.5 deal:
-      kind: software · palette: white-link-blue (Sheet and biro — white examination sheet + blue pen ink for clinics)
-      type: funnel (Funnel Display / Funnel Sans + DM Mono)
-      hero: collage (lit sky ground) · nav: nav-centre (fallback from nav-cards, no nav photos)
-      rhythm: dark-band · close: close-type · footer: footer-columns · buttons: tonal/solid · mark: arc
-      moments: pinned-chapters, counter-rolls
-    */
-    <div id="top" className="font-body-ts min-h-screen bg-white text-[#111111]">
+    <div id="top" className="min-h-screen bg-white font-sans text-app-ink">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <a
         href="#contenido"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#0f766e] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-app-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
       >
         Saltar al contenido
       </a>
 
-      {/* Nav: nav-centre — fixed opaque bar, equal wrap edges */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-black/[0.08] bg-white">
+      {/* Header — clean Brevo white bar */}
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-app-divider bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-6 lg:px-10">
           <Link href="#top" className="inline-flex items-center gap-2.5">
-            <AtendikMark className="h-6 w-6 shrink-0" />
-            <span className="font-display-ts text-[18px] font-medium tracking-[-0.02em] text-[#111111]">
+            <AtendikMark variant="warm-green" shape="circle" className="h-7 w-7 shrink-0" />
+            <span className="text-[18px] font-semibold tracking-[-0.02em] text-app-ink">
               Atendik
             </span>
           </Link>
 
           <nav
             aria-label="Navegación principal"
-            className="hidden items-center gap-8 text-sm text-[#555555] md:flex"
+            className="hidden items-center gap-8 text-[14px] font-medium text-app-secondary md:flex"
           >
-            <a href="#producto" className="ts-link-draw hover:text-[#111111]">
+            <a href="#producto" className="ts-link-draw hover:text-app-ink">
               Producto
             </a>
-            <a href="#como-funciona" className="ts-link-draw hover:text-[#111111]">
+            <a href="#como-funciona" className="ts-link-draw hover:text-app-ink">
               Cómo funciona
             </a>
-            <a href="#comparativa" className="ts-link-draw hover:text-[#111111]">
+            <a href="#comparativa" className="ts-link-draw hover:text-app-ink">
               Comparativa
             </a>
-            <a href="#precios" className="ts-link-draw hover:text-[#111111]">
+            <a href="#precios" className="ts-link-draw hover:text-app-ink">
               Precios
             </a>
-            <a href="#faq" className="ts-link-draw hover:text-[#111111]">
+            <a href="#faq" className="ts-link-draw hover:text-app-ink">
               Preguntas
             </a>
           </nav>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <Link
               href="/login"
-              className="ts-link-draw text-sm font-medium text-[#555555] hover:text-[#111111]"
+              className="inline-flex h-9 items-center rounded-full px-3.5 text-[14px] font-medium text-app-ink transition-colors hover:bg-app-raised"
             >
               Iniciar sesión
             </Link>
             <Link
               href="/register"
-              className="inline-flex h-9 items-center rounded-lg bg-[#0f766e] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#115e59] active:scale-[0.98]"
+              className="inline-flex h-10 items-center rounded-full bg-app-ink px-5 text-[14px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-app-inkHover active:scale-[0.98]"
             >
               Probar 14 días gratis
             </Link>
@@ -312,19 +304,22 @@ export default function HomePage() {
       </header>
 
       <main id="contenido">
-        {/* SCREEN 1: HERO (collage — 100svh, text left span-5, lit sky UI collage right span-6) */}
+        {/* SCREEN 1: HERO */}
         <section className="flex min-h-[100svh] items-start bg-white pb-12 pt-24 lg:items-center lg:pb-16 lg:pt-28">
           <div className="mx-auto grid w-full max-w-[1280px] items-start gap-10 px-6 lg:grid-cols-12 lg:items-center lg:gap-12 lg:px-10">
             {/* Left text column */}
             <div className="lg:col-span-5">
-              <p data-enter className="font-mono-ts text-xs text-[#555555]">
+              <p
+                data-enter
+                className="inline-flex items-center rounded-full bg-brand-50 px-3.5 py-1.5 text-[13px] font-medium text-brand-700"
+              >
                 Clínicas, consultorios y spas en México · 14 días sin tarjeta
               </p>
 
               <h1
                 data-enter
                 data-enter-delay="1"
-                className="geo-speakable font-display-ts mt-4 text-[40px] font-medium leading-[1.02] tracking-[-0.04em] text-[#111111] sm:text-[52px] lg:text-[62px]"
+                className="geo-speakable mt-5 text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] text-app-ink sm:text-[52px] lg:text-[58px]"
               >
                 Recepcionista con IA que agenda en Google Calendar
               </h1>
@@ -332,7 +327,7 @@ export default function HomePage() {
               <p
                 data-enter
                 data-enter-delay="2"
-                className="geo-speakable mt-5 max-w-[34rem] text-base leading-[1.55] text-[#555555] sm:text-[19px] sm:leading-[1.5]"
+                className="geo-speakable mt-5 max-w-[34rem] text-[17px] leading-[1.6] text-app-secondary sm:text-[18px]"
               >
                 Responde precios, horarios y dudas en WhatsApp, Instagram, Messenger y tu sitio web
                 las 24 horas. Cuando hace falta trato personal, tu recepción toma el chat en un clic.
@@ -345,22 +340,23 @@ export default function HomePage() {
               >
                 <Link
                   href="/register"
-                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#0f766e] px-5 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#115e59] active:scale-[0.98]"
+                  className="inline-flex h-12 items-center gap-2 rounded-full bg-app-ink px-6 text-[15px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-app-inkHover active:scale-[0.98]"
                 >
                   <span>Probar 14 días gratis</span>
-                  <ArrowRight strokeWidth={1.5} className="h-4 w-4" />
+                  <ArrowRight strokeWidth={1.75} className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/chat/clinica-demo"
-                  className="inline-flex h-11 items-center rounded-lg bg-[#f4f4f4] px-5 text-sm font-medium text-[#111111] transition-[background-color,transform] duration-150 hover:bg-[#e8e8e8] active:scale-[0.98]"
+                  className="inline-flex h-12 items-center rounded-full border border-app-input bg-white px-6 text-[15px] font-medium text-app-ink transition-[background-color,transform] duration-150 hover:bg-app-raised active:scale-[0.98]"
                 >
                   Ver chat demo de clínica
                 </Link>
               </div>
 
-              <p className="mt-6 text-xs text-[#555555]">
-                Desde <span className="font-mono-ts font-medium text-[#111111]">$499 MXN/mes</span>{" "}
-                con Mercado Pago · Plantillas listas para dental, médico y spa
+              <p className="mt-6 text-[13px] text-app-muted">
+                Desde{" "}
+                <span className="font-semibold tabular-nums text-app-ink">$499 MXN/mes</span> con
+                Mercado Pago · Plantillas listas para dental, médico y spa
               </p>
             </div>
 
@@ -371,14 +367,14 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* SCREEN 2: APP-FRAME (Full-width live product UI on #f4f4f4 surface) */}
-        <section id="producto" className="bg-[#f4f4f4] py-24 lg:py-28">
+        {/* SCREEN 2: APP-FRAME on soft warm-sage surface */}
+        <section id="producto" className="bg-[#f4f9f6] py-24 lg:py-28">
           <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
             <div className="max-w-2xl">
-              <h2 className="font-display-ts text-3xl font-medium tracking-[-0.03em] text-[#111111] sm:text-4xl">
+              <h2 className="text-3xl font-semibold tracking-[-0.025em] text-app-ink sm:text-4xl">
                 Un inbox compartido para tu IA y tu recepción
               </h2>
-              <p className="mt-3 text-base leading-relaxed text-[#555555]">
+              <p className="mt-3 text-[16px] leading-relaxed text-app-secondary">
                 Explora cómo Atendik atiende consultas de precio, escala urgencias médicas y
                 confirma citas directo en tu calendario. Haz clic en cada paciente para ver el flujo.
               </p>
@@ -390,14 +386,14 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* SCREEN 3: MOMENT 1 — PINNED-CHAPTERS (3 steps + live visual crossfade) */}
+        {/* SCREEN 3: PINNED-CHAPTERS on white */}
         <section id="como-funciona" className="bg-white py-24 lg:py-28">
           <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
             <div className="max-w-2xl">
-              <h2 className="font-display-ts text-3xl font-medium tracking-[-0.03em] text-[#111111] sm:text-4xl">
+              <h2 className="text-3xl font-semibold tracking-[-0.025em] text-app-ink sm:text-4xl">
                 Configúralo tú mismo en tres pasos
               </h2>
-              <p className="mt-3 text-base leading-relaxed text-[#555555]">
+              <p className="mt-3 text-[16px] leading-relaxed text-app-secondary">
                 Sin agencias ni desarrolladores. Sube tus servicios, prueba el simulador y abre tus
                 canales cuando estés listo.
               </p>
@@ -409,14 +405,14 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* SCREEN 4: DARK-BAND (Dealt rhythm — #111111 inverse section with hub diagram + 2x2) */}
-        <section className="bg-[#111111] py-24 text-white lg:py-28">
+        {/* SCREEN 4: WARM DARK BAND */}
+        <section className="bg-[#161a18] py-24 text-white lg:py-28">
           <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
             <div className="max-w-2xl">
-              <h2 className="font-display-ts text-3xl font-medium tracking-[-0.03em] text-white sm:text-4xl">
+              <h2 className="text-3xl font-semibold tracking-[-0.025em] text-white sm:text-4xl">
                 Cuatro canales conectados a tu calendario real
               </h2>
-              <p className="mt-3 text-base leading-relaxed text-neutral-400">
+              <p className="mt-3 text-[16px] leading-relaxed text-neutral-400">
                 Cada mensaje entra al mismo motor entrenado con tus precios y políticas, y sale como
                 cita confirmada o alerta para tu equipo.
               </p>
@@ -430,40 +426,40 @@ export default function HomePage() {
               {CAPABILITIES.map((cap) => (
                 <div
                   key={cap.title}
-                  className="rounded-xl border border-white/[0.1] bg-white/[0.03] p-5 transition-transform duration-150 hover:-translate-y-0.5"
+                  className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition-transform duration-150 hover:-translate-y-0.5"
                 >
-                  <h3 className="font-display-ts text-base font-medium text-white">{cap.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-neutral-400">{cap.desc}</p>
+                  <h3 className="text-[16px] font-semibold text-white">{cap.title}</h3>
+                  <p className="mt-2 text-[14px] leading-relaxed text-neutral-400">{cap.desc}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* SCREEN 5: MOMENT 2 — COUNTER-ROLLS + COMPARISON on #f4f4f4 */}
-        <section id="comparativa" className="bg-[#f4f4f4] py-24 lg:py-28">
+        {/* SCREEN 5: COUNTER-ROLLS + COMPARISON on soft warm-sage */}
+        <section id="comparativa" className="bg-[#f4f9f6] py-24 lg:py-28">
           <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
             <CounterRollStrip />
 
             <div className="mt-14 max-w-2xl">
-              <h2 className="font-display-ts text-3xl font-medium tracking-[-0.03em] text-[#111111] sm:text-4xl">
+              <h2 className="text-3xl font-semibold tracking-[-0.025em] text-app-ink sm:text-4xl">
                 Por qué las clínicas cambian a Atendik
               </h2>
-              <p className="mt-3 text-base leading-relaxed text-[#555555]">
+              <p className="mt-3 text-[16px] leading-relaxed text-app-secondary">
                 Compara atender mensajes a mano o con bots rígidos frente a un recepcionista
                 conectado a tu agenda real.
               </p>
             </div>
 
             <div className="mt-10 grid gap-6 md:grid-cols-2">
-              <div className="rounded-2xl border border-black/[0.08] bg-white p-7">
-                <h3 className="font-display-ts text-lg font-medium text-[#111111]">
+              <div className="rounded-2xl border border-app-border bg-white p-7 sm:p-8">
+                <h3 className="text-[18px] font-semibold text-app-ink">
                   WhatsApp manual o bots de menú
                 </h3>
-                <p className="mt-1 text-xs text-[#555555]">
+                <p className="mt-1 text-[13px] text-app-muted">
                   Lo que hoy hace perder citas fuera de horario
                 </p>
-                <ul className="mt-6 space-y-3 text-sm text-[#555555]">
+                <ul className="mt-6 space-y-3.5 text-[14px] text-app-secondary">
                   {[
                     "Pacientes que escriben de noche esperan hasta el día siguiente",
                     "Recepción contesta las mismas preguntas 50 veces al día",
@@ -472,26 +468,24 @@ export default function HomePage() {
                     "Herramientas en dólares donde hay que conectar Calendly aparte",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <X strokeWidth={1.5} className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                      <X strokeWidth={1.75} className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="rounded-2xl border border-[#0f766e]/40 bg-white p-7">
+              <div className="rounded-2xl border border-brand-600/50 bg-white p-7 sm:p-8">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display-ts text-lg font-medium text-[#111111]">
-                    Con Atendik
-                  </h3>
-                  <span className="rounded-md bg-[#0f766e]/10 px-2.5 py-0.5 font-mono-ts text-xs font-medium text-[#0f766e]">
+                  <h3 className="text-[18px] font-semibold text-app-ink">Con Atendik</h3>
+                  <span className="rounded-full bg-brand-100 px-3 py-0.5 text-[12px] font-medium text-brand-700">
                     Listo en minutos
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-[#555555]">
+                <p className="mt-1 text-[13px] text-app-muted">
                   Recepcionista con IA y tu equipo en el mismo inbox
                 </p>
-                <ul className="mt-6 space-y-3 text-sm text-[#111111]">
+                <ul className="mt-6 space-y-3.5 text-[14px] text-app-ink">
                   {[
                     "Responde en segundos las 24 horas en WhatsApp, Instagram y web",
                     "Agenda, reprograma y cancela directo en tu Google Calendar real",
@@ -500,7 +494,10 @@ export default function HomePage() {
                     "Prueba gratis 14 días y planes claros en MXN con Mercado Pago",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <Check strokeWidth={1.5} className="mt-0.5 h-4 w-4 shrink-0 text-[#0f766e]" />
+                      <Check
+                        strokeWidth={1.75}
+                        className="mt-0.5 h-4 w-4 shrink-0 text-brand-600"
+                      />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -510,17 +507,17 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* SCREEN 6: PRICING (pricing-three) */}
+        {/* SCREEN 6: PRICING on white */}
         <section id="precios" className="bg-white py-24 lg:py-28">
           <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
             <div className="max-w-2xl">
-              <p className="font-mono-ts text-xs text-[#555555]">
+              <span className="inline-flex items-center rounded-full bg-brand-50 px-3.5 py-1 text-[12px] font-medium text-brand-700">
                 14 días de prueba gratis · Pagos en pesos mexicanos con Mercado Pago
-              </p>
-              <h2 className="font-display-ts mt-2 text-3xl font-medium tracking-[-0.03em] text-[#111111] sm:text-4xl">
+              </span>
+              <h2 className="mt-4 text-3xl font-semibold tracking-[-0.025em] text-app-ink sm:text-4xl">
                 Planes claros en MXN para cada etapa
               </h2>
-              <p className="mt-3 text-base leading-relaxed text-[#555555]">
+              <p className="mt-3 text-[16px] leading-relaxed text-app-secondary">
                 Empieza con tus propios horarios sin ingresar tarjeta. Cambia de plan o cancela
                 cuando quieras.
               </p>
@@ -530,35 +527,33 @@ export default function HomePage() {
               {PLANS.map((plan) => (
                 <div
                   key={plan.name}
-                  className={`flex flex-col rounded-2xl p-7 transition-transform duration-150 hover:-translate-y-0.5 ${
+                  className={`flex flex-col rounded-2xl border p-7 transition-transform duration-150 hover:-translate-y-0.5 ${
                     plan.highlight
-                      ? "border border-[#0f766e] bg-white"
-                      : "border border-black/[0.08] bg-[#fafafa]"
+                      ? "border-brand-600 bg-brand-50/30"
+                      : "border-app-border bg-white"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display-ts text-lg font-medium text-[#111111]">
-                      {plan.name}
-                    </h3>
+                    <h3 className="text-[18px] font-semibold text-app-ink">{plan.name}</h3>
                     {plan.badge && (
-                      <span className="rounded-md bg-[#0f766e] px-2.5 py-0.5 text-xs font-medium text-white">
+                      <span className="rounded-full bg-brand-100 px-3 py-0.5 text-[12px] font-medium text-brand-700">
                         {plan.badge}
                       </span>
                     )}
                   </div>
-                  <p className="mt-2 text-sm text-[#555555]">{plan.desc}</p>
+                  <p className="mt-2 text-[14px] leading-relaxed text-app-secondary">{plan.desc}</p>
                   <div className="mt-6 flex items-baseline gap-2">
-                    <span className="font-mono-ts text-4xl font-medium tabular-nums tracking-[-0.03em] text-[#111111]">
+                    <span className="text-4xl font-semibold tabular-nums tracking-[-0.03em] text-app-ink">
                       {plan.price}
                     </span>
-                    <span className="font-mono-ts text-xs text-[#555555]">{plan.period}</span>
+                    <span className="text-[13px] text-app-muted">{plan.period}</span>
                   </div>
-                  <ul className="mt-6 flex-1 space-y-3 text-sm text-[#111111]">
+                  <ul className="mt-6 flex-1 space-y-3 text-[14px] text-app-ink">
                     {plan.features.map((feat) => (
                       <li key={feat} className="flex items-start gap-2.5">
                         <Check
-                          strokeWidth={1.5}
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[#0f766e]"
+                          strokeWidth={1.75}
+                          className="mt-0.5 h-4 w-4 shrink-0 text-brand-600"
                         />
                         <span>{feat}</span>
                       </li>
@@ -566,10 +561,10 @@ export default function HomePage() {
                   </ul>
                   <Link
                     href="/register"
-                    className={`mt-8 inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] ${
+                    className={`mt-8 inline-flex h-11 items-center justify-center rounded-full px-5 text-[14px] font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] ${
                       plan.highlight
-                        ? "bg-[#0f766e] text-white hover:bg-[#115e59]"
-                        : "bg-[#f4f4f4] text-[#111111] hover:bg-[#e8e8e8]"
+                        ? "bg-app-ink text-white hover:bg-app-inkHover"
+                        : "border border-app-input bg-white text-app-ink hover:bg-app-raised"
                     }`}
                   >
                     Probar 14 días gratis
@@ -580,30 +575,30 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* SCREEN 7: CALM FAQ on #f4f4f4 */}
-        <section id="faq" className="bg-[#f4f4f4] py-24 lg:py-28">
+        {/* SCREEN 7: FAQ on soft warm-sage */}
+        <section id="faq" className="bg-[#f4f9f6] py-24 lg:py-28">
           <div className="mx-auto grid max-w-[1280px] gap-12 px-6 lg:grid-cols-12 lg:px-10">
             <div className="lg:col-span-4">
-              <h2 className="font-display-ts text-3xl font-medium tracking-[-0.03em] text-[#111111]">
+              <h2 className="text-3xl font-semibold tracking-[-0.025em] text-app-ink">
                 Preguntas frecuentes
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#555555]">
+              <p className="mt-3 text-[14px] leading-relaxed text-app-secondary">
                 Lo que suelen preguntar directores de clínicas, consultorios y spas antes de activar
                 su prueba.
               </p>
             </div>
 
-            <div className="divide-y divide-black/[0.08] rounded-2xl border border-black/[0.08] bg-white lg:col-span-8">
+            <div className="divide-y divide-app-divider rounded-2xl border border-app-border bg-white lg:col-span-8">
               {FAQS.map((item) => (
-                <details key={item.q} className="group p-6">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-[#111111] sm:text-base">
+                <details key={item.q} className="group p-6 sm:px-7">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-app-ink sm:text-[16px]">
                     <span>{item.q}</span>
                     <ChevronDown
-                      strokeWidth={1.5}
-                      className="h-4 w-4 shrink-0 text-[#555555] transition-transform duration-150 group-open:rotate-180"
+                      strokeWidth={1.75}
+                      className="h-4 w-4 shrink-0 text-app-muted transition-transform duration-150 group-open:rotate-180"
                     />
                   </summary>
-                  <p className="geo-speakable mt-3 text-sm leading-relaxed text-[#555555]">
+                  <p className="geo-speakable mt-3 text-[14px] leading-relaxed text-app-secondary">
                     {item.a}
                   </p>
                 </details>
@@ -613,54 +608,54 @@ export default function HomePage() {
         </section>
       </main>
 
-      {/* SCREEN 8: FOOTER.CLOSING (close-type + footer-columns in one unified section) */}
-      <footer className="bg-[#111111] py-24 text-white">
+      {/* SCREEN 8: FOOTER */}
+      <footer className="bg-[#161a18] py-24 text-white">
         <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
-          {/* Row 1: close-type */}
-          <div className="flex flex-col justify-between gap-8 border-b border-white/[0.12] pb-16 lg:flex-row lg:items-end">
+          {/* Row 1: Closing CTA */}
+          <div className="flex flex-col justify-between gap-8 border-b border-white/10 pb-16 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
-              <h2 className="font-display-ts text-3xl font-medium tracking-[-0.03em] text-white sm:text-5xl">
+              <h2 className="text-3xl font-semibold tracking-[-0.025em] text-white sm:text-5xl">
                 Activa tu recepcionista virtual hoy mismo
               </h2>
-              <p className="mt-4 text-base text-neutral-400">
+              <p className="mt-4 text-[16px] text-neutral-400">
                 14 días gratis con tus propios horarios y servicios. Sin tarjeta de crédito.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/register"
-                className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#0f766e] px-6 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#115e59] active:scale-[0.98]"
+                className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-500 px-6 text-[15px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-brand-600 active:scale-[0.98]"
               >
                 <span>Probar 14 días gratis</span>
-                <ArrowRight strokeWidth={1.5} className="h-4 w-4" />
+                <ArrowRight strokeWidth={1.75} className="h-4 w-4" />
               </Link>
               <Link
                 href="/chat/clinica-demo"
-                className="inline-flex h-12 items-center rounded-lg border border-white/20 px-6 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-white/10 active:scale-[0.98]"
+                className="inline-flex h-12 items-center rounded-full border border-white/25 px-6 text-[15px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-white/10 active:scale-[0.98]"
               >
                 Ver chat demo de clínica
               </Link>
             </div>
           </div>
 
-          {/* Row 2: footer-columns */}
+          {/* Row 2: Footer columns */}
           <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <Link href="#top" className="inline-flex items-center gap-2.5">
-                <AtendikMark className="h-6 w-6 shrink-0" />
-                <span className="font-display-ts text-lg font-medium tracking-[-0.02em] text-white">
+                <AtendikMark variant="warm-green" shape="circle" className="h-7 w-7 shrink-0" />
+                <span className="text-[18px] font-semibold tracking-[-0.02em] text-white">
                   Atendik
                 </span>
               </Link>
-              <p className="mt-3 text-xs leading-relaxed text-neutral-400">
+              <p className="mt-3 text-[13px] leading-relaxed text-neutral-400">
                 Recepcionista con IA y agenda en Google Calendar para clínicas, consultorios y spas
                 en México.
               </p>
             </div>
 
             <div>
-              <div className="text-xs font-medium text-white">Producto</div>
-              <ul className="mt-3 space-y-2 text-xs text-neutral-400">
+              <div className="text-[13px] font-semibold text-white">Producto</div>
+              <ul className="mt-3 space-y-2.5 text-[13px] text-neutral-400">
                 <li>
                   <a href="#producto" className="ts-link-draw hover:text-white">
                     Inbox compartido
@@ -685,8 +680,8 @@ export default function HomePage() {
             </div>
 
             <div>
-              <div className="text-xs font-medium text-white">Especialidades</div>
-              <ul className="mt-3 space-y-2 text-xs text-neutral-400">
+              <div className="text-[13px] font-semibold text-white">Especialidades</div>
+              <ul className="mt-3 space-y-2.5 text-[13px] text-neutral-400">
                 <li>Clínicas dentales</li>
                 <li>Consultorios médicos</li>
                 <li>Spas y estéticas</li>
@@ -695,8 +690,8 @@ export default function HomePage() {
             </div>
 
             <div>
-              <div className="text-xs font-medium text-white">Acceso y legal</div>
-              <ul className="mt-3 space-y-2 text-xs text-neutral-400">
+              <div className="text-[13px] font-semibold text-white">Acceso y legal</div>
+              <ul className="mt-3 space-y-2.5 text-[13px] text-neutral-400">
                 <li>
                   <Link href="/login" className="ts-link-draw hover:text-white">
                     Iniciar sesión
@@ -721,9 +716,9 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.1] pt-6 text-xs text-neutral-500">
+          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-[13px] text-neutral-500">
             <span>© {new Date().getFullYear()} Atendik</span>
-            <span className="font-mono-ts">soporte@atendik.com</span>
+            <span className="font-mono text-[12px]">soporte@atendik.com</span>
           </div>
         </div>
       </footer>
