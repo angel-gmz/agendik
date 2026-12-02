@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { AtendikLogo } from "@/components/AtendikLogo";
+import { CalloutBanner, btnPrimary, inputClass, labelClass } from "@/components/ui/brevo";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -37,69 +38,54 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-warm-bg px-4 py-12 text-warm-ink">
-      <div className="w-full max-w-md rounded-2xl border border-warm-border bg-warm-card p-8 shadow-[0_1px_2px_rgba(31,27,22,0.05)]">
-        <div className="mb-6">
+    <div className="flex min-h-screen items-center justify-center bg-[#f5faf7] px-4 py-12 text-app-ink">
+      <div className="w-full max-w-md rounded-2xl border border-app-border bg-white p-8 shadow-[0_4px_24px_rgba(27,27,27,0.04)] sm:p-10">
+        <div className="mb-7">
           <Link href="/" className="inline-block">
-            <AtendikLogo tone="warm" />
+            <AtendikLogo variant="warm-green" />
           </Link>
-          <h1 className="mt-5 text-2xl font-medium tracking-[-0.015em] text-warm-ink">
+          <h1 className="mt-6 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-app-ink">
             Recuperar contraseña
           </h1>
-          <p className="mt-1 text-sm text-warm-secondary">
+          <p className="mt-1.5 text-[14px] text-app-secondary">
             Generaremos un enlace seguro para restablecer tu acceso
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-warm-ink">
-              Correo electrónico
-            </label>
+            <label className={labelClass}>Correo electrónico</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="tu@clinica.mx"
-              className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink transition-colors duration-150 ease-unslop focus:border-brand-600 focus:outline-none"
+              className={inputClass}
             />
           </div>
 
-          {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
-            </div>
-          )}
-          {message && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-              {message}
-            </div>
-          )}
+          {error && <CalloutBanner tone="danger">{error}</CalloutBanner>}
+          {message && <CalloutBanner tone="success">{message}</CalloutBanner>}
           {devUrl && (
-            <div className="rounded-xl border border-warm-border bg-warm-bg p-3 text-xs text-warm-ink">
-              <div className="font-medium">Enlace directo (modo desarrollo / sin SMTP)</div>
-              <Link href={devUrl} className="mt-1 block break-all font-mono text-brand-700 underline">
+            <CalloutBanner tone="info" title="Enlace directo (modo desarrollo / sin SMTP)">
+              <Link href={devUrl} className="block break-all font-mono text-[12px] text-brand-700 underline">
                 {devUrl}
               </Link>
-            </div>
+            </CalloutBanner>
           )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700 disabled:opacity-60"
-          >
-            {loading && <Loader2 strokeWidth={1.5} className="h-4 w-4 animate-spin" />}
+          <button type="submit" disabled={loading} className={`${btnPrimary} w-full`}>
+            {loading && <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />}
             <span>Enviar enlace de recuperación</span>
           </button>
         </form>
 
         <Link
           href="/login"
-          className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-brand-700 hover:underline"
+          className="mt-6 inline-flex items-center gap-2 text-[14px] font-medium text-brand-700 hover:underline"
         >
-          <ArrowLeft strokeWidth={1.5} className="h-4 w-4" />
+          <ArrowLeft strokeWidth={1.75} className="h-4 w-4" />
           <span>Volver a iniciar sesión</span>
         </Link>
       </div>

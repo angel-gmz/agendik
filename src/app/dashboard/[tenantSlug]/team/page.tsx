@@ -2,7 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Trash2, Copy, Check, Loader2 } from "lucide-react";
+import { Check, Copy, Loader2, Trash2 } from "lucide-react";
+import {
+  CalloutBanner,
+  PageHeader,
+  StatusBadge,
+  TableShell,
+  btnDangerGhost,
+  btnPrimary,
+  btnSoft,
+  inputClass,
+  labelClass,
+} from "@/components/ui/brevo";
 
 interface MemberRow {
   id: string;
@@ -121,76 +132,68 @@ export default function TeamPage() {
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center text-app-muted">
-        <Loader2 strokeWidth={1.5} className="h-5 w-5 animate-spin" />
+        <Loader2 strokeWidth={1.6} className="h-5 w-5 animate-spin" />
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-medium tracking-[-0.015em] text-app-ink">Equipo y roles</h1>
-          <p className="mt-1 text-sm text-app-secondary">
+      <PageHeader
+        title="Equipo y roles"
+        subtitle={
+          <>
             Invita asesores para atender el inbox y controla permisos (
-            <span className="font-mono tabular-nums">
+            <span className="font-medium tabular-nums text-app-ink">
               {members.length}/{maxTeamMembers}
             </span>{" "}
             en plan {planName})
-          </p>
-        </div>
-        <span className="rounded-md border border-app-border bg-app-card px-2.5 py-1 font-mono text-xs text-app-secondary">
-          Tu rol: {currentRole}
-        </span>
-      </div>
+          </>
+        }
+        badge={<StatusBadge tone="neutral">Tu rol: {currentRole}</StatusBadge>}
+      />
 
-      {msg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {msg}
-        </div>
-      )}
-      {err && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {err}
-        </div>
-      )}
+      {msg && <CalloutBanner tone="success">{msg}</CalloutBanner>}
+      {err && <CalloutBanner tone="danger">{err}</CalloutBanner>}
 
       {canManage && (
         <form
           onSubmit={handleInvite}
-          className="space-y-4 rounded-xl border border-app-border bg-app-card p-6"
+          className="space-y-4 rounded-2xl border border-app-border bg-white p-6"
         >
-          <h2 className="text-base font-medium text-app-ink">Invitar nuevo miembro</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="asesor@clinica.mx"
-              className="h-9 rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none sm:col-span-2"
-            />
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as "ADMIN" | "AGENT")}
-              className="h-9 rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
-            >
-              <option value="AGENT">AGENT (Inbox, citas y contactos)</option>
-              <option value="ADMIN">ADMIN (Configuración, canales y plan)</option>
-            </select>
+          <h2 className="text-[16px] font-semibold text-app-ink">Invitar nuevo miembro</h2>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <label className={labelClass}>Correo electrónico</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="asesor@clinica.mx"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Rol</label>
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value as "ADMIN" | "AGENT")}
+                className={inputClass}
+              >
+                <option value="AGENT">AGENT (Inbox, citas y contactos)</option>
+                <option value="ADMIN">ADMIN (Configuración, canales y plan)</option>
+              </select>
+            </div>
           </div>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand-600 px-4 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700 disabled:opacity-50"
-          >
-            {submitting && <Loader2 strokeWidth={1.5} className="h-4 w-4 animate-spin" />}
+          <button type="submit" disabled={submitting} className={btnPrimary}>
+            {submitting && <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />}
             <span>Generar enlace de invitación</span>
           </button>
 
           {inviteUrl && (
-            <div className="flex items-center gap-2 rounded-lg border border-app-border bg-app-bg p-3 text-xs">
-              <code className="flex-1 truncate font-mono text-app-ink">{inviteUrl}</code>
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 p-3.5 text-[13px]">
+              <code className="min-w-0 flex-1 truncate font-mono text-app-ink">{inviteUrl}</code>
               <button
                 type="button"
                 onClick={() => {
@@ -198,14 +201,14 @@ export default function TeamPage() {
                   setCopied(true);
                   setTimeout(() => setCopied(false), 2000);
                 }}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-600 px-3 font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700"
+                className={btnSoft}
               >
                 {copied ? (
-                  <Check strokeWidth={1.5} className="h-3.5 w-3.5" />
+                  <Check strokeWidth={1.75} className="h-4 w-4" />
                 ) : (
-                  <Copy strokeWidth={1.5} className="h-3.5 w-3.5" />
+                  <Copy strokeWidth={1.75} className="h-4 w-4" />
                 )}
-                <span>{copied ? "Copiado" : "Copiar"}</span>
+                <span>{copied ? "Copiado" : "Copiar enlace"}</span>
               </button>
             </div>
           )}
@@ -213,76 +216,96 @@ export default function TeamPage() {
       )}
 
       {/* Active members */}
-      <div className="rounded-xl border border-app-border bg-app-card p-6">
-        <h2 className="mb-4 text-base font-medium text-app-ink">Miembros activos</h2>
-        <div className="divide-y divide-app-border">
-          {members.map((m) => (
-            <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div>
-                <div className="text-sm font-medium text-app-ink">{m.user.name}</div>
-                <div className="font-mono text-xs text-app-muted">{m.user.email}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                {canManage ? (
-                  <select
-                    value={m.role}
-                    onChange={(e) => handleRoleChange(m.id, e.target.value)}
-                    className="h-8 rounded-lg border border-app-border bg-white px-2.5 font-mono text-xs text-app-ink focus:border-brand-600 focus:outline-none"
-                  >
-                    <option value="OWNER">OWNER</option>
-                    <option value="ADMIN">ADMIN</option>
-                    <option value="AGENT">AGENT</option>
-                  </select>
-                ) : (
-                  <span className="rounded-md bg-app-raised px-2 py-1 font-mono text-xs text-app-secondary">
-                    {m.role}
-                  </span>
-                )}
-                {canManage && m.role !== "OWNER" && (
-                  <button
-                    type="button"
-                    onClick={() => handleDelete({ membershipId: m.id })}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-app-muted transition-colors duration-150 ease-unslop hover:bg-red-50 hover:text-red-600"
-                    title="Remover miembro"
-                    aria-label="Remover miembro"
-                  >
-                    <Trash2 strokeWidth={1.5} className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+      <div className="space-y-3">
+        <h2 className="text-[16px] font-semibold text-app-ink">Miembros activos</h2>
+        <TableShell>
+          <table className="w-full text-left text-[14px]">
+            <thead className="border-b border-app-divider bg-white text-[13px] font-semibold text-app-secondary">
+              <tr>
+                <th className="px-5 py-3.5 font-semibold">Nombre</th>
+                <th className="px-5 py-3.5 font-semibold">Correo</th>
+                <th className="px-5 py-3.5 font-semibold">Rol</th>
+                {canManage && <th className="px-5 py-3.5 text-right font-semibold">Acción</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-app-divider">
+              {members.map((m) => (
+                <tr key={m.id} className="hover:bg-app-raised/50">
+                  <td className="px-5 py-4 font-medium text-app-ink">{m.user.name}</td>
+                  <td className="px-5 py-4 text-[13px] text-app-secondary">{m.user.email}</td>
+                  <td className="px-5 py-4">
+                    {canManage ? (
+                      <select
+                        value={m.role}
+                        onChange={(e) => handleRoleChange(m.id, e.target.value)}
+                        className="h-9 rounded-lg border border-app-input bg-white px-2.5 text-[13px] font-medium text-app-ink focus:border-brand-600 focus:outline-none"
+                      >
+                        <option value="OWNER">OWNER</option>
+                        <option value="ADMIN">ADMIN</option>
+                        <option value="AGENT">AGENT</option>
+                      </select>
+                    ) : (
+                      <StatusBadge tone="neutral">{m.role}</StatusBadge>
+                    )}
+                  </td>
+                  {canManage && (
+                    <td className="px-5 py-4 text-right">
+                      {m.role !== "OWNER" && (
+                        <button
+                          type="button"
+                          onClick={() => handleDelete({ membershipId: m.id })}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-app-muted transition-colors hover:bg-red-50 hover:text-red-700"
+                          title="Remover miembro"
+                          aria-label="Remover miembro"
+                        >
+                          <Trash2 strokeWidth={1.6} className="h-4 w-4" />
+                        </button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableShell>
       </div>
 
       {/* Pending invitations */}
       {invitations.length > 0 && (
-        <div className="rounded-xl border border-app-border bg-app-card p-6">
-          <h2 className="mb-4 text-base font-medium text-app-ink">Invitaciones pendientes</h2>
-          <div className="divide-y divide-app-border">
-            {invitations.map((inv) => (
-              <div
-                key={inv.id}
-                className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs first:pt-0 last:pb-0"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-app-ink">{inv.email}</span>
-                  <span className="rounded-md bg-app-raised px-2 py-0.5 font-mono text-[11px] text-app-secondary">
-                    {inv.role}
-                  </span>
-                </div>
-                {canManage && (
-                  <button
-                    type="button"
-                    onClick={() => handleDelete({ invitationId: inv.id })}
-                    className="font-medium text-red-600 hover:underline"
-                  >
-                    Revocar
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
+        <div className="space-y-3">
+          <h2 className="text-[16px] font-semibold text-app-ink">Invitaciones pendientes</h2>
+          <TableShell>
+            <table className="w-full text-left text-[14px]">
+              <thead className="border-b border-app-divider bg-white text-[13px] font-semibold text-app-secondary">
+                <tr>
+                  <th className="px-5 py-3.5 font-semibold">Correo invitado</th>
+                  <th className="px-5 py-3.5 font-semibold">Rol</th>
+                  {canManage && <th className="px-5 py-3.5 text-right font-semibold">Acción</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-app-divider">
+                {invitations.map((inv) => (
+                  <tr key={inv.id} className="hover:bg-app-raised/50">
+                    <td className="px-5 py-4 font-medium text-app-ink">{inv.email}</td>
+                    <td className="px-5 py-4">
+                      <StatusBadge tone="neutral">{inv.role}</StatusBadge>
+                    </td>
+                    {canManage && (
+                      <td className="px-5 py-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleDelete({ invitationId: inv.id })}
+                          className={btnDangerGhost}
+                        >
+                          Revocar
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableShell>
         </div>
       )}
     </div>

@@ -45,7 +45,7 @@ export default function DashboardSupportWidget({
           type="button"
           onClick={onOpen}
           aria-label="Abrir chat de soporte"
-          className="fixed bottom-5 right-5 z-40 inline-flex h-10 items-center gap-2 rounded-full bg-brand-600 px-4 text-sm font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.14)] transition-[background-color,transform] duration-150 ease-unslop hover:bg-brand-700 active:scale-[0.98]"
+          className="fixed bottom-5 right-5 z-40 inline-flex h-10 items-center gap-2 rounded-full bg-app-ink px-4 text-[13px] font-medium text-white shadow-[0_8px_24px_rgba(27,27,27,0.16)] transition-[background-color,transform] duration-150 ease-unslop hover:bg-app-inkHover active:scale-[0.98]"
         >
           <LifeBuoy strokeWidth={1.5} className="h-4 w-4" />
           <span>Soporte</span>

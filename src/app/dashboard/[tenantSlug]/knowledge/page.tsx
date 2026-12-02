@@ -2,7 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { BookOpen, FileText, Globe, Plus, Trash2, Upload, Loader2 } from "lucide-react";
+import { BookOpen, FileText, Globe, Loader2, Plus, Trash2, Upload } from "lucide-react";
+import {
+  CalloutBanner,
+  PageHeader,
+  StatusBadge,
+  TableShell,
+  UnderlineTabs,
+  btnPrimary,
+  inputClass,
+  labelClass,
+  textareaClass,
+} from "@/components/ui/brevo";
 
 interface Faq {
   id: string;
@@ -23,6 +34,7 @@ interface KnowledgeDoc {
 
 export default function KnowledgePage() {
   const { tenantSlug } = useParams<{ tenantSlug: string }>();
+  const [activeTab, setActiveTab] = useState<"faqs" | "documents">("faqs");
   const [faqs, setFaqs] = useState<Faq[]>([]);
   const [docs, setDocs] = useState<KnowledgeDoc[]>([]);
   const [maxDocs, setMaxDocs] = useState(10);
@@ -126,110 +138,124 @@ export default function KnowledgePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-medium tracking-[-0.015em] text-app-ink">
-          Base de conocimiento
-        </h1>
-        <p className="mt-1 text-sm text-app-secondary">
-          Entrena a tu recepcionista con preguntas frecuentes y documentos PDF, TXT o URLs
-        </p>
-      </div>
+      <PageHeader
+        title="Base de conocimiento"
+        subtitle="Entrena a tu recepcionista con preguntas frecuentes y documentos PDF, TXT o URLs"
+      />
 
-      {msg && (
-        <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
-          {msg}
-        </div>
-      )}
+      <UnderlineTabs
+        tabs={[
+          { id: "faqs", label: "Preguntas frecuentes", count: faqs.length },
+          { id: "documents", label: "Documentos RAG", count: docs.length },
+        ]}
+        activeTab={activeTab}
+        onChange={setActiveTab}
+      />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* FAQs Section */}
-        <div className="space-y-4">
+      {msg && <CalloutBanner tone="info">{msg}</CalloutBanner>}
+
+      {activeTab === "faqs" && (
+        <div className="grid gap-8 pt-2 lg:grid-cols-12">
           <form
             onSubmit={addFaq}
-            className="space-y-3 rounded-xl border border-app-border bg-app-card p-5"
+            className="h-fit space-y-4 rounded-2xl border border-app-border bg-white p-6 lg:col-span-5"
           >
-            <h2 className="flex items-center gap-2 text-base font-medium text-app-ink">
-              <BookOpen strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+            <h2 className="flex items-center gap-2 text-[16px] font-semibold text-app-ink">
+              <BookOpen strokeWidth={1.75} className="h-4 w-4 text-brand-600" />
               <span>Nueva pregunta frecuente</span>
             </h2>
-            <input
-              type="text"
-              placeholder="Categoría (ej. Pagos, Horarios, Servicios)"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
-            />
-            <input
-              type="text"
-              required
-              placeholder="Pregunta del paciente"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
-            />
-            <textarea
-              required
-              rows={3}
-              placeholder="Respuesta oficial del consultorio"
-              value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
-              className="w-full rounded-lg border border-app-border bg-white px-3 py-2 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={busy}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-600 px-4 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700 disabled:opacity-50"
-            >
-              <Plus strokeWidth={1.5} className="h-4 w-4" />
+            <div>
+              <label className={labelClass}>Categoría</label>
+              <input
+                type="text"
+                placeholder="Pagos, Horarios, Servicios"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Pregunta del paciente</label>
+              <input
+                type="text"
+                required
+                placeholder="¿Aceptan pagos con tarjeta?"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Respuesta oficial</label>
+              <textarea
+                required
+                rows={4}
+                placeholder="Respuesta oficial del consultorio"
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                className={textareaClass}
+              />
+            </div>
+            <button type="submit" disabled={busy} className={btnPrimary}>
+              <Plus strokeWidth={1.75} className="h-4 w-4" />
               <span>Guardar FAQ</span>
             </button>
           </form>
 
-          <div className="space-y-3">
-            {faqs.map((f) => (
-              <div
-                key={f.id}
-                className="rounded-xl border border-app-border bg-app-card p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="rounded-md bg-app-raised px-2 py-0.5 font-mono text-[11px] text-app-secondary">
-                      {f.category}
-                    </span>
-                    <h3 className="mt-2 text-sm font-medium text-app-ink">{f.question}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-app-secondary">{f.answer}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => removeItem("faq", f.id)}
-                    aria-label="Eliminar FAQ"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-app-muted transition-colors duration-150 ease-unslop hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 strokeWidth={1.5} className="h-4 w-4" />
-                  </button>
-                </div>
+          <div className="space-y-3 lg:col-span-7">
+            {faqs.length === 0 ? (
+              <div className="rounded-2xl border border-app-border bg-white p-10 text-center text-[14px] text-app-muted">
+                Aún no has agregado preguntas frecuentes
               </div>
-            ))}
+            ) : (
+              faqs.map((f) => (
+                <div
+                  key={f.id}
+                  className="rounded-2xl border border-app-border bg-white p-5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <StatusBadge tone="neutral">{f.category}</StatusBadge>
+                      <h3 className="mt-2.5 text-[15px] font-semibold text-app-ink">
+                        {f.question}
+                      </h3>
+                      <p className="mt-1.5 text-[14px] leading-relaxed text-app-secondary">
+                        {f.answer}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeItem("faq", f.id)}
+                      aria-label="Eliminar FAQ"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-app-muted transition-colors hover:bg-red-50 hover:text-red-700"
+                    >
+                      <Trash2 strokeWidth={1.6} className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
+      )}
 
-        {/* RAG Documents Section */}
-        <div className="space-y-4">
+      {activeTab === "documents" && (
+        <div className="grid gap-8 pt-2 lg:grid-cols-12">
           <form
             onSubmit={addDocument}
-            className="space-y-3 rounded-xl border border-app-border bg-app-card p-5"
+            className="h-fit space-y-4 rounded-2xl border border-app-border bg-white p-6 lg:col-span-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-base font-medium text-app-ink">
-                <FileText strokeWidth={1.5} className="h-4 w-4 text-app-muted" />
+              <h2 className="flex items-center gap-2 text-[16px] font-semibold text-app-ink">
+                <FileText strokeWidth={1.75} className="h-4 w-4 text-brand-600" />
                 <span>
                   Documentos{" "}
-                  <span className="font-mono text-xs text-app-muted">
+                  <span className="text-[13px] font-normal tabular-nums text-app-muted">
                     ({docs.length}/{maxDocs})
                   </span>
                 </span>
               </h2>
-              <div className="flex gap-1">
+              <div className="flex gap-1 rounded-full bg-app-raised p-1">
                 {[
                   { id: "text", label: "Texto" },
                   { id: "file", label: "PDF / TXT" },
@@ -239,10 +265,10 @@ export default function KnowledgePage() {
                     key={m.id}
                     type="button"
                     onClick={() => setDocMode(m.id as typeof docMode)}
-                    className={`h-7 rounded-md px-2.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
+                    className={`h-7 rounded-full px-3 text-[12px] font-medium transition-colors ${
                       docMode === m.id
-                        ? "bg-brand-600 text-white"
-                        : "bg-app-raised text-app-secondary hover:text-app-ink"
+                        ? "bg-white text-app-ink shadow-sm"
+                        : "text-app-secondary hover:text-app-ink"
                     }`}
                   >
                     {m.label}
@@ -251,41 +277,52 @@ export default function KnowledgePage() {
               </div>
             </div>
 
-            <input
-              type="text"
-              placeholder="Título del documento"
-              value={docTitle}
-              onChange={(e) => setDocTitle(e.target.value)}
-              required={docMode !== "file"}
-              className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
-            />
+            <div>
+              <label className={labelClass}>Título del documento</label>
+              <input
+                type="text"
+                placeholder="Ej. Lista de precios 2026"
+                value={docTitle}
+                onChange={(e) => setDocTitle(e.target.value)}
+                required={docMode !== "file"}
+                className={inputClass}
+              />
+            </div>
 
             {docMode === "text" && (
-              <textarea
-                required
-                rows={4}
-                placeholder="Pega políticas, lista de precios o manuales"
-                value={docContent}
-                onChange={(e) => setDocContent(e.target.value)}
-                className="w-full rounded-lg border border-app-border bg-white px-3 py-2 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
-              />
+              <div>
+                <label className={labelClass}>Contenido</label>
+                <textarea
+                  required
+                  rows={5}
+                  placeholder="Pega políticas, lista de precios o manuales"
+                  value={docContent}
+                  onChange={(e) => setDocContent(e.target.value)}
+                  className={textareaClass}
+                />
+              </div>
             )}
 
             {docMode === "url" && (
-              <input
-                type="url"
-                required
-                placeholder="https://tuclinica.mx/preguntas-frecuentes"
-                value={docUrl}
-                onChange={(e) => setDocUrl(e.target.value)}
-                className="h-9 w-full rounded-lg border border-app-border bg-white px-3 text-sm text-app-ink focus:border-brand-600 focus:outline-none"
-              />
+              <div>
+                <label className={labelClass}>URL pública</label>
+                <input
+                  type="url"
+                  required
+                  placeholder="https://tuclinica.mx/preguntas-frecuentes"
+                  value={docUrl}
+                  onChange={(e) => setDocUrl(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
             )}
 
             {docMode === "file" && (
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-app-bg p-5 text-xs text-app-secondary transition-colors duration-150 ease-unslop hover:border-brand-600">
-                <Upload strokeWidth={1.5} className="mb-1.5 h-4 w-4 text-app-muted" />
-                <span>{file ? file.name : "Seleccionar archivo .PDF o .TXT"}</span>
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-app-input bg-app-raised/40 p-6 text-[13px] text-app-secondary transition-colors hover:border-brand-600">
+                <Upload strokeWidth={1.6} className="mb-2 h-5 w-5 text-brand-600" />
+                <span className="font-medium text-app-ink">
+                  {file ? file.name : "Seleccionar archivo .PDF, .TXT o .MD"}
+                </span>
                 <input
                   type="file"
                   accept=".pdf,.txt,.md"
@@ -295,53 +332,82 @@ export default function KnowledgePage() {
               </label>
             )}
 
-            <button
-              type="submit"
-              disabled={busy}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-600 px-4 text-xs font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700 disabled:opacity-50"
-            >
+            <button type="submit" disabled={busy} className={btnPrimary}>
               {busy ? (
-                <Loader2 strokeWidth={1.5} className="h-4 w-4 animate-spin" />
+                <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />
               ) : (
-                <Plus strokeWidth={1.5} className="h-4 w-4" />
+                <Plus strokeWidth={1.75} className="h-4 w-4" />
               )}
               <span>Indexar documento</span>
             </button>
           </form>
 
-          <div className="space-y-3">
-            {docs.map((d) => (
-              <div
-                key={d.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-app-border bg-app-card p-4"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    {d.sourceType === "URL" ? (
-                      <Globe strokeWidth={1.5} className="h-4 w-4 shrink-0 text-app-muted" />
-                    ) : (
-                      <FileText strokeWidth={1.5} className="h-4 w-4 shrink-0 text-app-muted" />
-                    )}
-                    <span className="truncate text-sm font-medium text-app-ink">{d.title}</span>
-                  </div>
-                  <div className="mt-1 font-mono text-xs text-app-muted">
-                    {d.sourceType} · {d.chunkCount} fragmentos ·{" "}
-                    <span className="text-emerald-700">{d.status}</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => removeItem("document", d.id)}
-                  aria-label="Eliminar documento"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-app-muted transition-colors duration-150 ease-unslop hover:bg-red-50 hover:text-red-600"
-                >
-                  <Trash2 strokeWidth={1.5} className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
+          <div className="lg:col-span-7">
+            <TableShell>
+              <table className="w-full text-left text-[14px]">
+                <thead className="border-b border-app-divider bg-white text-[13px] font-semibold text-app-secondary">
+                  <tr>
+                    <th className="px-5 py-3.5 font-semibold">Documento</th>
+                    <th className="px-5 py-3.5 font-semibold">Tipo</th>
+                    <th className="px-5 py-3.5 text-right font-semibold">Fragmentos</th>
+                    <th className="px-5 py-3.5 font-semibold">Estado</th>
+                    <th className="px-5 py-3.5 text-right font-semibold">Acción</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-app-divider">
+                  {docs.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={5}
+                        className="px-5 py-10 text-center text-[14px] text-app-muted"
+                      >
+                        No hay documentos indexados todavía
+                      </td>
+                    </tr>
+                  ) : (
+                    docs.map((d) => (
+                      <tr key={d.id} className="hover:bg-app-raised/50">
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-2.5 font-medium text-app-ink">
+                            {d.sourceType === "URL" ? (
+                              <Globe strokeWidth={1.6} className="h-4 w-4 shrink-0 text-app-muted" />
+                            ) : (
+                              <FileText
+                                strokeWidth={1.6}
+                                className="h-4 w-4 shrink-0 text-app-muted"
+                              />
+                            )}
+                            <span className="truncate">{d.title}</span>
+                          </div>
+                        </td>
+                        <td className="px-5 py-4 text-[13px] text-app-secondary">
+                          {d.sourceType}
+                        </td>
+                        <td className="px-5 py-4 text-right tabular-nums text-app-secondary">
+                          {d.chunkCount}
+                        </td>
+                        <td className="px-5 py-4">
+                          <StatusBadge tone="active">{d.status}</StatusBadge>
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => removeItem("document", d.id)}
+                            aria-label="Eliminar documento"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-app-muted transition-colors hover:bg-red-50 hover:text-red-700"
+                          >
+                            <Trash2 strokeWidth={1.6} className="h-4 w-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </TableShell>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --bg: #fafafa;
-  --fg: #171717;
+  --bg: #ffffff;
+  --fg: #1b1b1b;
   --ease-unslop: cubic-bezier(0.22, 1, 0.36, 1);
   /* Unified clinical pine brand accent */
   --ts-bg: #ffffff;
@@ -28,7 +28,7 @@ body {
 
 /* Focus ring */
 :focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid #1d734c;
   outline-offset: 2px;
 }
 

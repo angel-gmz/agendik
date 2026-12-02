@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2, CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { AtendikLogo } from "@/components/AtendikLogo";
+import { CalloutBanner, btnPrimary, inputClass, labelClass } from "@/components/ui/brevo";
 
 interface InviteInfo {
   email: string;
@@ -61,66 +62,64 @@ export default function AcceptInvitePage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-warm-bg text-warm-muted">
-        <Loader2 strokeWidth={1.5} className="h-5 w-5 animate-spin" />
+      <div className="flex min-h-screen items-center justify-center bg-[#f5faf7] text-app-muted">
+        <Loader2 strokeWidth={1.6} className="h-5 w-5 animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-warm-bg px-4 py-12 text-warm-ink">
-      <div className="w-full max-w-md rounded-2xl border border-warm-border bg-warm-card p-8 shadow-[0_1px_2px_rgba(31,27,22,0.05)]">
-        <div className="mb-6">
+    <div className="flex min-h-screen items-center justify-center bg-[#f5faf7] px-4 py-12 text-app-ink">
+      <div className="w-full max-w-md rounded-2xl border border-app-border bg-white p-8 shadow-[0_4px_24px_rgba(27,27,27,0.04)] sm:p-10">
+        <div className="mb-7">
           <Link href="/" className="inline-block">
-            <AtendikLogo tone="warm" />
+            <AtendikLogo variant="warm-green" />
           </Link>
-          <h1 className="mt-5 text-2xl font-medium tracking-[-0.015em] text-warm-ink">
+          <h1 className="mt-6 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-app-ink">
             Invitación al equipo
           </h1>
-          <p className="mt-1 text-sm text-warm-secondary">
+          <p className="mt-1.5 text-[14px] text-app-secondary">
             {info ? `Consultorio: ${info.tenantName}` : "Verificando enlace"}
           </p>
         </div>
 
         {!info || info.expired || info.accepted ? (
-          <div className="space-y-4 text-sm text-warm-secondary">
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
+          <div className="space-y-4">
+            <CalloutBanner tone="warning">
               {error ||
                 (info?.accepted
                   ? "Esta invitación ya fue aceptada."
                   : "Esta invitación ha expirado.")}
-            </div>
-            <Link
-              href="/login"
-              className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700"
-            >
+            </CalloutBanner>
+            <Link href="/login" className={`${btnPrimary} w-full`}>
               Ir a iniciar sesión
             </Link>
           </div>
         ) : (
           <form onSubmit={handleAccept} className="space-y-4">
-            <div className="rounded-xl border border-warm-border bg-warm-bg p-3.5 text-xs leading-relaxed text-warm-secondary">
-              Has sido invitado a <span className="font-medium text-warm-ink">{info.tenantName}</span>{" "}
-              como <span className="font-mono text-warm-ink">{info.role}</span> con el correo{" "}
-              <span className="font-mono text-warm-ink">{info.email}</span>.
-            </div>
+            <CalloutBanner tone="info">
+              Has sido invitado a{" "}
+              <span className="font-semibold text-app-ink">{info.tenantName}</span> como{" "}
+              <span className="font-medium text-app-ink">{info.role}</span> con el correo{" "}
+              <span className="font-medium text-app-ink">{info.email}</span>.
+            </CalloutBanner>
 
             {!info.userExists && (
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-warm-ink">Tu nombre</label>
+                <label className={labelClass}>Tu nombre</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Nombre completo"
-                  className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink focus:border-brand-600 focus:outline-none"
+                  className={inputClass}
                 />
               </div>
             )}
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-warm-ink">
+              <label className={labelClass}>
                 {info.userExists ? "Tu contraseña actual" : "Crea una contraseña"}
               </label>
               <input
@@ -130,25 +129,17 @@ export default function AcceptInvitePage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Mínimo 6 caracteres"
-                className="h-10 w-full rounded-lg border border-warm-border bg-white px-3 text-sm text-warm-ink focus:border-brand-600 focus:outline-none"
+                className={inputClass}
               />
             </div>
 
-            {error && (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-                {error}
-              </div>
-            )}
+            {error && <CalloutBanner tone="danger">{error}</CalloutBanner>}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors duration-150 ease-unslop hover:bg-brand-700 disabled:opacity-60"
-            >
+            <button type="submit" disabled={submitting} className={`${btnPrimary} w-full`}>
               {submitting ? (
-                <Loader2 strokeWidth={1.5} className="h-4 w-4 animate-spin" />
+                <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />
               ) : (
-                <CheckCircle2 strokeWidth={1.5} className="h-4 w-4" />
+                <CheckCircle2 strokeWidth={1.75} className="h-4 w-4" />
               )}
               <span>Aceptar invitación y entrar</span>
             </button>

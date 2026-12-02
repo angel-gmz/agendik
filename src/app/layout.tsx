@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import {
-  Instrument_Sans,
+  Inter,
   JetBrains_Mono,
   Funnel_Display,
   Funnel_Sans,
@@ -9,9 +9,9 @@ import {
 import { getSiteUrl, SITE_NAME } from "@/lib/site-url";
 import "./globals.css";
 
-const instrumentSans = Instrument_Sans({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
   display: "swap",
 });
@@ -107,7 +107,7 @@ export default function RootLayout({
     <html
       lang="es-MX"
       data-type="software"
-      className={`${instrumentSans.variable} ${jetbrainsMono.variable} ${funnelDisplay.variable} ${funnelSans.variable} ${dmMono.variable}`}
+      className={`${inter.variable} ${jetbrainsMono.variable} ${funnelDisplay.variable} ${funnelSans.variable} ${dmMono.variable}`}
     >
       <body className="min-h-screen bg-app-bg font-sans text-app-ink antialiased">{children}</body>
     </html>
