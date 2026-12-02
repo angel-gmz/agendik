@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   Bot,
@@ -80,13 +80,30 @@ function sortConversations(items: ConversationItem[]): ConversationItem[] {
 
 export default function InboxPage() {
   const { tenantSlug } = useParams<{ tenantSlug: string }>();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialId = searchParams.get("id");
+  const channelParam = searchParams.get("channel") || "";
 
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(initialId);
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
-  const [channelFilter, setChannelFilter] = useState<string>("");
+  const [channelFilter, setChannelFilter] = useState<string>(channelParam);
+
+  useEffect(() => {
+    setChannelFilter(channelParam);
+  }, [channelParam]);
+
+  function handleChannelChange(nextChannel: string) {
+    setChannelFilter(nextChannel);
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextChannel) params.set("channel", nextChannel);
+    else params.delete("channel");
+    const qs = params.toString();
+    router.replace(qs ? `/dashboard/${tenantSlug}/inbox?${qs}` : `/dashboard/${tenantSlug}/inbox`, {
+      scroll: false,
+    });
+  }
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
   const [streamStatus, setStreamStatus] = useState<"connecting" | "live" | "reconnecting">(
@@ -443,7 +460,7 @@ export default function InboxPage() {
         <UnderlineTabs
           tabs={CHANNEL_TABS}
           activeTab={channelFilter}
-          onChange={setChannelFilter}
+          onChange={handleChannelChange}
           className="-mt-2"
         />
       </div>

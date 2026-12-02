@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   Check,
   ExternalLink,
@@ -104,10 +104,24 @@ function getStatusBadge(sub: BillingData["subscription"]): {
 
 export default function BillingPage() {
   const { tenantSlug } = useParams<{ tenantSlug: string }>();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const mpReturned = searchParams.get("mp_status") === "returned";
+  const tabParam = searchParams.get("tab");
+  const resolvedTab: "overview" | "history" = tabParam === "history" ? "history" : "overview";
 
-  const [activeTab, setActiveTab] = useState<"overview" | "history">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "history">(resolvedTab);
+
+  useEffect(() => {
+    setActiveTab(resolvedTab);
+  }, [resolvedTab]);
+
+  function handleTabChange(nextTab: "overview" | "history") {
+    setActiveTab(nextTab);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", nextTab);
+    router.replace(`/dashboard/${tenantSlug}/billing?${params.toString()}`, { scroll: false });
+  }
   const [data, setData] = useState<BillingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [payerEmail, setPayerEmail] = useState("");
@@ -254,7 +268,7 @@ export default function BillingPage() {
           { id: "history", label: "Historial de pagos", count: data.events.length },
         ]}
         activeTab={activeTab}
-        onChange={setActiveTab}
+        onChange={handleTabChange}
       />
 
       {/* Trial / Expiration Banner */}

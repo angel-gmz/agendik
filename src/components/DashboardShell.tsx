@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
-  BookOpen,
   Bot,
   Calendar,
   ChevronDown,
@@ -20,10 +19,8 @@ import {
   PanelLeftOpen,
   Plus,
   Settings,
-  Share2,
   ShieldAlert,
   Sparkles,
-  UserCog,
   Users,
   X,
 } from "lucide-react";
@@ -46,6 +43,25 @@ interface TenantSummary {
   name: string;
   slug: string;
   planCode: string;
+}
+
+type DomainKey = "home" | "conversations" | "agenda" | "contacts" | "assistant" | "settings";
+
+interface ContextLinkItem {
+  href: string;
+  label: string;
+  matchPath: string;
+  matchParamKey?: "tab" | "channel";
+  matchParamValue?: string;
+  isDefaultWhenMissing?: boolean;
+}
+
+interface ContextSection {
+  title: string;
+  groups: Array<{
+    title: string;
+    items: ContextLinkItem[];
+  }>;
 }
 
 function getInitials(name?: string | null, email?: string) {
@@ -79,6 +95,7 @@ export default function DashboardShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const [supportOpen, setSupportOpen] = useState(false);
   const [subSidebarOpen, setSubSidebarOpen] = useState(true);
@@ -98,72 +115,275 @@ export default function DashboardShell({
   const isInboxRoute = pathname.startsWith(`${base}/inbox`);
   const initials = getInitials(userName, userEmail);
 
-  const navGroups = [
-    {
-      title: "Operación",
-      items: [
-        { href: base, label: "Resumen", shortLabel: "Resumen", icon: Home, exact: true },
-        { href: `${base}/inbox`, label: "Inbox", shortLabel: "Inbox", icon: MessageSquare },
-        {
-          href: `${base}/appointments`,
-          label: "Citas y horarios",
-          shortLabel: "Citas",
-          icon: Calendar,
-        },
-        { href: `${base}/contacts`, label: "Contactos", shortLabel: "Contactos", icon: Users },
-      ],
-    },
-    {
-      title: "Asistente IA",
-      items: [
-        {
-          href: `${base}/knowledge`,
-          label: "Base de conocimiento",
-          shortLabel: "Conocimiento",
-          icon: BookOpen,
-        },
-        { href: `${base}/agent`, label: "Agente y negocio", shortLabel: "Agente IA", icon: Bot },
-      ],
-    },
-    {
-      title: "Configuración",
-      items: [
-        {
-          href: `${base}/channels`,
-          label: "Canales y alertas",
-          shortLabel: "Canales",
-          icon: Share2,
-        },
-        { href: `${base}/team`, label: "Equipo y roles", shortLabel: "Equipo", icon: UserCog },
-        {
-          href: `${base}/billing`,
-          label: "Plan y facturación",
-          shortLabel: "Plan y uso",
-          icon: CreditCard,
-        },
-      ],
-    },
-  ];
+  const currentTabParam = searchParams.get("tab");
+  const currentChannelParam = searchParams.get("channel");
 
-  const railQuickItems = [
-    { href: base, label: "Resumen", icon: Home, exact: true },
-    { href: `${base}/inbox`, label: "Inbox", icon: MessageSquare },
-    { href: `${base}/appointments`, label: "Citas y horarios", icon: Calendar },
-    { href: `${base}/contacts`, label: "Contactos", icon: Users },
-    { href: `${base}/knowledge`, label: "Base de conocimiento", icon: BookOpen },
-    { href: `${base}/agent`, label: "Agente y negocio", icon: Bot },
-    { href: `${base}/channels`, label: "Canales y alertas", icon: Share2 },
-  ];
-
-  const isConfigActive =
+  // Determine active top-level domain from current route + query
+  let activeDomain: DomainKey = "home";
+  if (pathname.startsWith(`${base}/inbox`)) {
+    activeDomain = "conversations";
+  } else if (pathname.startsWith(`${base}/appointments`)) {
+    activeDomain = "agenda";
+  } else if (pathname.startsWith(`${base}/contacts`)) {
+    activeDomain = "contacts";
+  } else if (
+    pathname.startsWith(`${base}/knowledge`) ||
+    (pathname.startsWith(`${base}/agent`) && currentTabParam !== "business")
+  ) {
+    activeDomain = "assistant";
+  } else if (
     pathname.startsWith(`${base}/channels`) ||
     pathname.startsWith(`${base}/team`) ||
-    pathname.startsWith(`${base}/billing`);
+    pathname.startsWith(`${base}/billing`) ||
+    (pathname.startsWith(`${base}/agent`) && currentTabParam === "business")
+  ) {
+    activeDomain = "settings";
+  }
+
+  // Left icon rail: 5 primary domains at top + Settings & Avatar pinned at bottom
+  const railPrimaryItems: Array<{
+    domain: DomainKey;
+    href: string;
+    label: string;
+    icon: typeof Home;
+  }> = [
+    { domain: "home", href: base, label: "Inicio", icon: Home },
+    { domain: "conversations", href: `${base}/inbox`, label: "Conversaciones", icon: MessageSquare },
+    {
+      domain: "agenda",
+      href: `${base}/appointments?tab=appointments`,
+      label: "Agenda",
+      icon: Calendar,
+    },
+    { domain: "contacts", href: `${base}/contacts`, label: "Contactos", icon: Users },
+    {
+      domain: "assistant",
+      href: `${base}/agent?tab=behavior`,
+      label: "Asistente IA",
+      icon: Bot,
+    },
+  ];
+
+  // Contextual secondary sidebar sections by domain (hidden on home & contacts)
+  const contextualByDomain: Partial<Record<DomainKey, ContextSection>> = {
+    conversations: {
+      title: "Conversaciones",
+      groups: [
+        {
+          title: "Canales",
+          items: [
+            {
+              href: `${base}/inbox`,
+              label: "Todos los canales",
+              matchPath: `${base}/inbox`,
+              matchParamKey: "channel",
+              matchParamValue: "",
+              isDefaultWhenMissing: true,
+            },
+            {
+              href: `${base}/inbox?channel=WHATSAPP`,
+              label: "WhatsApp",
+              matchPath: `${base}/inbox`,
+              matchParamKey: "channel",
+              matchParamValue: "WHATSAPP",
+            },
+            {
+              href: `${base}/inbox?channel=INSTAGRAM`,
+              label: "Instagram",
+              matchPath: `${base}/inbox`,
+              matchParamKey: "channel",
+              matchParamValue: "INSTAGRAM",
+            },
+            {
+              href: `${base}/inbox?channel=MESSENGER`,
+              label: "Messenger",
+              matchPath: `${base}/inbox`,
+              matchParamKey: "channel",
+              matchParamValue: "MESSENGER",
+            },
+            {
+              href: `${base}/inbox?channel=WEB`,
+              label: "Widget Web",
+              matchPath: `${base}/inbox`,
+              matchParamKey: "channel",
+              matchParamValue: "WEB",
+            },
+          ],
+        },
+      ],
+    },
+    agenda: {
+      title: "Agenda",
+      groups: [
+        {
+          title: "Citas y disponibilidad",
+          items: [
+            {
+              href: `${base}/appointments?tab=appointments`,
+              label: "Citas",
+              matchPath: `${base}/appointments`,
+              matchParamKey: "tab",
+              matchParamValue: "appointments",
+              isDefaultWhenMissing: true,
+            },
+            {
+              href: `${base}/appointments?tab=services`,
+              label: "Servicios",
+              matchPath: `${base}/appointments`,
+              matchParamKey: "tab",
+              matchParamValue: "services",
+            },
+            {
+              href: `${base}/appointments?tab=availability`,
+              label: "Horarios y bloqueos",
+              matchPath: `${base}/appointments`,
+              matchParamKey: "tab",
+              matchParamValue: "availability",
+            },
+          ],
+        },
+      ],
+    },
+    assistant: {
+      title: "Asistente IA",
+      groups: [
+        {
+          title: "Comportamiento",
+          items: [
+            {
+              href: `${base}/agent?tab=behavior`,
+              label: "Personalidad IA",
+              matchPath: `${base}/agent`,
+              matchParamKey: "tab",
+              matchParamValue: "behavior",
+              isDefaultWhenMissing: true,
+            },
+            {
+              href: `${base}/agent?tab=model`,
+              label: "Motor IA y API Key",
+              matchPath: `${base}/agent`,
+              matchParamKey: "tab",
+              matchParamValue: "model",
+            },
+          ],
+        },
+        {
+          title: "Base de conocimiento",
+          items: [
+            {
+              href: `${base}/knowledge?tab=faqs`,
+              label: "Preguntas frecuentes",
+              matchPath: `${base}/knowledge`,
+              matchParamKey: "tab",
+              matchParamValue: "faqs",
+              isDefaultWhenMissing: true,
+            },
+            {
+              href: `${base}/knowledge?tab=documents`,
+              label: "Documentos RAG",
+              matchPath: `${base}/knowledge`,
+              matchParamKey: "tab",
+              matchParamValue: "documents",
+            },
+          ],
+        },
+      ],
+    },
+    settings: {
+      title: "Configuración",
+      groups: [
+        {
+          title: "Consultorio",
+          items: [
+            {
+              href: `${base}/agent?tab=business`,
+              label: "Datos del consultorio",
+              matchPath: `${base}/agent`,
+              matchParamKey: "tab",
+              matchParamValue: "business",
+            },
+            {
+              href: `${base}/team`,
+              label: "Equipo y roles",
+              matchPath: `${base}/team`,
+            },
+          ],
+        },
+        {
+          title: "Canales e integraciones",
+          items: [
+            {
+              href: `${base}/channels?tab=widget`,
+              label: "Widget Web y dominio",
+              matchPath: `${base}/channels`,
+              matchParamKey: "tab",
+              matchParamValue: "widget",
+              isDefaultWhenMissing: true,
+            },
+            {
+              href: `${base}/channels?tab=meta`,
+              label: "WhatsApp y Meta",
+              matchPath: `${base}/channels`,
+              matchParamKey: "tab",
+              matchParamValue: "meta",
+            },
+            {
+              href: `${base}/channels?tab=calendar`,
+              label: "Google Calendar",
+              matchPath: `${base}/channels`,
+              matchParamKey: "tab",
+              matchParamValue: "calendar",
+            },
+            {
+              href: `${base}/channels?tab=notifications`,
+              label: "Alertas y logs",
+              matchPath: `${base}/channels`,
+              matchParamKey: "tab",
+              matchParamValue: "notifications",
+            },
+          ],
+        },
+        {
+          title: "Suscripción",
+          items: [
+            {
+              href: `${base}/billing?tab=overview`,
+              label: "Plan y consumo",
+              matchPath: `${base}/billing`,
+              matchParamKey: "tab",
+              matchParamValue: "overview",
+              isDefaultWhenMissing: true,
+            },
+            {
+              href: `${base}/billing?tab=history`,
+              label: "Historial de pagos",
+              matchPath: `${base}/billing`,
+              matchParamKey: "tab",
+              matchParamValue: "history",
+            },
+          ],
+        },
+      ],
+    },
+  };
+
+  const activeContext = contextualByDomain[activeDomain] ?? null;
+
+  function isContextItemActive(item: ContextLinkItem): boolean {
+    if (pathname !== item.matchPath) return false;
+    if (!item.matchParamKey) return true;
+    const rawVal =
+      item.matchParamKey === "tab" ? currentTabParam : currentChannelParam;
+    if (!rawVal) {
+      return Boolean(item.isDefaultWhenMissing);
+    }
+    return rawVal === item.matchParamValue;
+  }
 
   useEffect(() => {
     setMobileMenuOpen(false);
     setAccountMenuOpen(false);
-  }, [pathname]);
+  }, [pathname, currentTabParam, currentChannelParam]);
 
   useEffect(() => {
     if (!accountMenuOpen) return;
@@ -216,31 +436,104 @@ export default function DashboardShell({
     }
   }
 
+  const mobileNavGroups = [
+    {
+      title: "Principal",
+      items: [
+        { href: base, label: "Inicio", icon: Home, active: activeDomain === "home" },
+        {
+          href: `${base}/inbox`,
+          label: "Conversaciones",
+          icon: MessageSquare,
+          active: activeDomain === "conversations",
+        },
+        {
+          href: `${base}/appointments?tab=appointments`,
+          label: "Agenda",
+          icon: Calendar,
+          active: activeDomain === "agenda",
+        },
+        {
+          href: `${base}/contacts`,
+          label: "Contactos",
+          icon: Users,
+          active: activeDomain === "contacts",
+        },
+        {
+          href: `${base}/agent?tab=behavior`,
+          label: "Asistente IA",
+          icon: Bot,
+          active: activeDomain === "assistant",
+        },
+      ],
+    },
+    ...(activeContext
+      ? activeContext.groups.map((g) => ({
+          title: `${activeContext.title} · ${g.title}`,
+          items: g.items.map((it) => ({
+            href: it.href,
+            label: it.label,
+            icon: Settings,
+            active: isContextItemActive(it),
+          })),
+        }))
+      : []),
+    ...(activeDomain !== "settings"
+      ? [
+          {
+            title: "Configuración",
+            items: [
+              {
+                href: `${base}/channels?tab=widget`,
+                label: "Canales y alertas",
+                icon: Settings,
+                active: false,
+              },
+              {
+                href: `${base}/team`,
+                label: "Equipo y roles",
+                icon: Users,
+                active: false,
+              },
+              {
+                href: `${base}/billing?tab=overview`,
+                label: "Plan y facturación",
+                icon: CreditCard,
+                active: false,
+              },
+            ],
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className="flex min-h-screen bg-app-bg text-app-ink">
-      {/* Leftmost Icon Rail (Brevo style, warm-mint tint) */}
-      <aside className="hidden w-[58px] shrink-0 flex-col items-center border-r border-app-railBorder bg-app-rail py-3.5 lg:flex">
+      {/* Leftmost Icon Rail — sticky full-viewport height so Settings & Avatar are ALWAYS visible */}
+      <aside className="sticky top-0 z-30 hidden h-screen w-[58px] shrink-0 flex-col items-center overflow-visible border-r border-app-railBorder bg-app-rail py-3.5 lg:flex">
         <Link
           href={base}
           title={currentTenant.name}
           aria-label={`Ir al inicio de ${currentTenant.name}`}
-          className="mb-5 flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-150 hover:scale-[1.03]"
+          className="mb-5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-[1.03]"
         >
           <AtendikMark variant="warm-green" shape="circle" className="h-8 w-8" />
         </Link>
 
-        <nav aria-label="Accesos rápidos" className="flex flex-1 flex-col items-center gap-1.5">
-          {railQuickItems.map((item) => {
-            const active = item.exact
-              ? pathname === item.href
-              : pathname.startsWith(item.href);
+        <nav
+          aria-label="Secciones principales"
+          className="flex flex-1 flex-col items-center gap-1.5 overflow-y-auto py-0.5"
+        >
+          {railPrimaryItems.map((item) => {
+            const active = activeDomain === item.domain;
             return (
               <Link
-                key={item.href}
+                key={item.domain}
                 href={item.href}
                 title={item.label}
                 aria-label={item.label}
-                className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors duration-150 ${
+                aria-current={active ? "page" : undefined}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-150 ${
                   active
                     ? "bg-brand-100 text-brand-700"
                     : "text-app-secondary hover:bg-brand-100/60 hover:text-app-ink"
@@ -252,13 +545,15 @@ export default function DashboardShell({
           })}
         </nav>
 
-        <div className="mt-3 flex w-full flex-col items-center gap-2 border-t border-app-railBorder pt-3">
+        {/* Bottom pinned Settings + Account Avatar — always visible */}
+        <div className="mt-auto flex w-full shrink-0 flex-col items-center gap-2 border-t border-app-railBorder pt-3">
           <Link
-            href={`${base}/channels`}
-            title="Configuración y canales"
-            aria-label="Configuración y canales"
+            href={`${base}/channels?tab=widget`}
+            title="Configuración"
+            aria-label="Configuración"
+            aria-current={activeDomain === "settings" ? "page" : undefined}
             className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors duration-150 ${
-              isConfigActive
+              activeDomain === "settings"
                 ? "bg-brand-100 text-brand-700"
                 : "text-app-secondary hover:bg-brand-100/60 hover:text-app-ink"
             }`}
@@ -327,7 +622,7 @@ export default function DashboardShell({
                     </Link>
                   )}
                   <Link
-                    href={`${base}/billing`}
+                    href={`${base}/billing?tab=overview`}
                     className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] text-app-ink transition-colors hover:bg-app-raised"
                   >
                     <CreditCard strokeWidth={1.6} className="h-4 w-4 text-app-secondary" />
@@ -368,47 +663,27 @@ export default function DashboardShell({
         </div>
       </aside>
 
-      {/* Secondary Contextual Sidebar (Brevo clean white panel) */}
-      {subSidebarOpen && (
-        <aside className="hidden w-[236px] shrink-0 flex-col rounded-tr-2xl border-r border-app-border bg-white lg:flex">
+      {/* Secondary Contextual Sidebar — changes dynamically by active rail icon */}
+      {activeContext && subSidebarOpen && (
+        <aside className="sticky top-0 hidden h-screen w-[236px] shrink-0 flex-col rounded-tr-2xl border-r border-app-border bg-white lg:flex">
           <div className="px-5 pb-3 pt-5">
-            {userTenants.length > 1 ? (
-              <div className="relative">
-                <select
-                  aria-label="Consultorio activo"
-                  value={currentTenant.slug}
-                  onChange={(e) => router.push(`/dashboard/${e.target.value}`)}
-                  className="w-full appearance-none rounded-lg py-1 pr-6 text-[16px] font-semibold tracking-[-0.01em] text-app-ink transition-colors hover:text-brand-700 focus:outline-none"
-                >
-                  {userTenants.map((t) => (
-                    <option key={t.id} value={t.slug}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  strokeWidth={1.75}
-                  className="pointer-events-none absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 text-app-muted"
-                />
-              </div>
-            ) : (
-              <div className="truncate text-[16px] font-semibold tracking-[-0.01em] text-app-ink">
-                {currentTenant.name}
-              </div>
-            )}
+            <div className="truncate text-[16px] font-semibold tracking-[-0.01em] text-app-ink">
+              {activeContext.title}
+            </div>
           </div>
 
-          <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto px-3 pb-6 pt-1">
-            {navGroups.map((group, idx) => (
+          <nav
+            aria-label={`Opciones de ${activeContext.title}`}
+            className="flex-1 overflow-y-auto px-3 pb-6 pt-1"
+          >
+            {activeContext.groups.map((group, idx) => (
               <div key={group.title} className={idx > 0 ? "mt-6" : ""}>
                 <div className="mb-1.5 px-3 text-[12px] font-normal text-app-muted">
                   {group.title}
                 </div>
                 <div className="space-y-0.5">
                   {group.items.map((item) => {
-                    const active = item.exact
-                      ? pathname === item.href
-                      : pathname.startsWith(item.href);
+                    const active = isContextItemActive(item);
                     return (
                       <Link
                         key={item.href}
@@ -479,32 +754,27 @@ export default function DashboardShell({
             )}
 
             <nav className="flex-1 overflow-y-auto px-3 py-4">
-              {navGroups.map((group, idx) => (
+              {mobileNavGroups.map((group, idx) => (
                 <div key={group.title} className={idx > 0 ? "mt-5" : ""}>
                   <div className="mb-1.5 px-3 text-[12px] text-app-muted">{group.title}</div>
                   <div className="space-y-0.5">
-                    {group.items.map((item) => {
-                      const active = item.exact
-                        ? pathname === item.href
-                        : pathname.startsWith(item.href);
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          className={`flex h-10 items-center gap-2.5 rounded-lg px-3 text-[14px] ${
-                            active
-                              ? "bg-brand-50 font-medium text-brand-700"
-                              : "text-app-ink hover:bg-app-raised"
-                          }`}
-                        >
-                          <item.icon
-                            strokeWidth={1.6}
-                            className={`h-4 w-4 ${active ? "text-brand-700" : "text-app-muted"}`}
-                          />
-                          <span>{item.label}</span>
-                        </Link>
-                      );
-                    })}
+                    {group.items.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`flex h-10 items-center gap-2.5 rounded-lg px-3 text-[14px] ${
+                          item.active
+                            ? "bg-brand-50 font-medium text-brand-700"
+                            : "text-app-ink hover:bg-app-raised"
+                        }`}
+                      >
+                        <item.icon
+                          strokeWidth={1.6}
+                          className={`h-4 w-4 ${item.active ? "text-brand-700" : "text-app-muted"}`}
+                        />
+                        <span>{item.label}</span>
+                      </Link>
+                    ))}
                   </div>
                 </div>
               ))}
@@ -552,7 +822,7 @@ export default function DashboardShell({
       <div className="flex min-w-0 flex-1 flex-col bg-white">
         {/* Top Utility Bar (Brevo minimal style) */}
         <header className="flex h-14 shrink-0 items-center justify-between gap-3 bg-white px-4 lg:px-10">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {/* Mobile menu trigger */}
             <button
               type="button"
@@ -569,20 +839,50 @@ export default function DashboardShell({
               </span>
             </Link>
 
-            {/* Desktop sub-sidebar toggle */}
-            <button
-              type="button"
-              onClick={() => setSubSidebarOpen((v) => !v)}
-              title={subSidebarOpen ? "Ocultar menú lateral" : "Mostrar menú lateral"}
-              aria-label={subSidebarOpen ? "Ocultar menú lateral" : "Mostrar menú lateral"}
-              className="hidden h-8 w-8 items-center justify-center rounded-full text-app-muted transition-colors hover:bg-app-raised hover:text-app-ink lg:inline-flex"
-            >
-              {subSidebarOpen ? (
-                <PanelLeftClose strokeWidth={1.6} className="h-4 w-4" />
+            {/* Desktop contextual sidebar toggle (only when current domain has sub-nav) */}
+            {activeContext && (
+              <button
+                type="button"
+                onClick={() => setSubSidebarOpen((v) => !v)}
+                title={subSidebarOpen ? "Ocultar submenú" : "Mostrar submenú"}
+                aria-label={subSidebarOpen ? "Ocultar submenú" : "Mostrar submenú"}
+                className="hidden h-8 w-8 items-center justify-center rounded-full text-app-muted transition-colors hover:bg-app-raised hover:text-app-ink lg:inline-flex"
+              >
+                {subSidebarOpen ? (
+                  <PanelLeftClose strokeWidth={1.6} className="h-4 w-4" />
+                ) : (
+                  <PanelLeftOpen strokeWidth={1.6} className="h-4 w-4" />
+                )}
+              </button>
+            )}
+
+            {/* Desktop active consultorio indicator / quick switcher */}
+            <div className="hidden items-center lg:flex">
+              {userTenants.length > 1 ? (
+                <div className="relative">
+                  <select
+                    aria-label="Consultorio activo"
+                    value={currentTenant.slug}
+                    onChange={(e) => router.push(`/dashboard/${e.target.value}`)}
+                    className="h-8 appearance-none rounded-full bg-app-raised/70 pl-3.5 pr-8 text-[13px] font-medium text-app-ink transition-colors hover:bg-app-raised focus:outline-none"
+                  >
+                    {userTenants.map((t) => (
+                      <option key={t.id} value={t.slug}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    strokeWidth={1.75}
+                    className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-app-muted"
+                  />
+                </div>
               ) : (
-                <PanelLeftOpen strokeWidth={1.6} className="h-4 w-4" />
+                <span className="text-[13px] font-medium text-app-secondary">
+                  {currentTenant.name}
+                </span>
               )}
-            </button>
+            </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -606,7 +906,7 @@ export default function DashboardShell({
             </Link>
 
             <Link
-              href={`${base}/billing`}
+              href={`${base}/billing?tab=overview`}
               className="hidden h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-app-ink transition-colors hover:bg-app-raised sm:inline-flex"
             >
               <Activity strokeWidth={1.7} className="h-4 w-4 text-app-secondary" />

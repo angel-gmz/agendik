@@ -36,6 +36,15 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* tasteskill 2.5 landing font classes */
 .font-display-ts {
   font-family: var(--font-display), var(--font-landing), ui-sans-serif, system-ui, sans-serif;

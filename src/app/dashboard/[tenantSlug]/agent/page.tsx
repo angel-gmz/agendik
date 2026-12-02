@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { KeyRound, Loader2, Save } from "lucide-react";
 import {
@@ -17,7 +17,21 @@ import {
 
 export default function AgentConfigPage() {
   const { tenantSlug } = useParams<{ tenantSlug: string }>();
-  const [activeTab, setActiveTab] = useState<"behavior" | "business" | "model">("behavior");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const resolvedTab: "behavior" | "business" | "model" =
+    tabParam === "business" || tabParam === "model" ? tabParam : "behavior";
+  const [activeTab, setActiveTab] = useState<"behavior" | "business" | "model">(resolvedTab);
+
+  useEffect(() => {
+    setActiveTab(resolvedTab);
+  }, [resolvedTab]);
+
+  function handleTabChange(nextTab: "behavior" | "business" | "model") {
+    setActiveTab(nextTab);
+    router.replace(`/dashboard/${tenantSlug}/agent?tab=${nextTab}`, { scroll: false });
+  }
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
@@ -165,7 +179,7 @@ export default function AgentConfigPage() {
           { id: "model", label: "Motor IA y API Key" },
         ]}
         activeTab={activeTab}
-        onChange={setActiveTab}
+        onChange={handleTabChange}
       />
 
       {msg && (

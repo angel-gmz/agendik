@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUserWithTenants, requireTenantAccess } from "@/lib/auth";
 import DashboardShell from "@/components/DashboardShell";
@@ -42,20 +43,22 @@ export default async function DashboardLayout({
     null;
 
   return (
-    <DashboardShell
-      currentTenant={{
-        id: access.tenant.id,
-        name: access.tenant.name,
-        slug: access.tenant.slug,
-        planCode: access.tenant.plan.code,
-      }}
-      userTenants={userTenants}
-      userName={user.name}
-      userEmail={user.email}
-      isSuperAdmin={user.isSuperAdmin}
-      supportTenantSlug={supportTenantSlug}
-    >
-      {children}
-    </DashboardShell>
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+      <DashboardShell
+        currentTenant={{
+          id: access.tenant.id,
+          name: access.tenant.name,
+          slug: access.tenant.slug,
+          planCode: access.tenant.plan.code,
+        }}
+        userTenants={userTenants}
+        userName={user.name}
+        userEmail={user.email}
+        isSuperAdmin={user.isSuperAdmin}
+        supportTenantSlug={supportTenantSlug}
+      >
+        {children}
+      </DashboardShell>
+    </Suspense>
   );
 }

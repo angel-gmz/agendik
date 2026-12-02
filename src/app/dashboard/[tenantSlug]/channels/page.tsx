@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   Bell,
   Calendar,
@@ -88,9 +88,25 @@ interface NotifLog {
 
 export default function ChannelsPage() {
   const { tenantSlug } = useParams<{ tenantSlug: string }>();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const resolvedTab: "widget" | "meta" | "calendar" | "notifications" =
+    tabParam === "meta" || tabParam === "calendar" || tabParam === "notifications"
+      ? tabParam
+      : "widget";
   const [activeTab, setActiveTab] = useState<"widget" | "meta" | "calendar" | "notifications">(
-    "widget"
+    resolvedTab
   );
+
+  useEffect(() => {
+    setActiveTab(resolvedTab);
+  }, [resolvedTab]);
+
+  function handleTabChange(nextTab: "widget" | "meta" | "calendar" | "notifications") {
+    setActiveTab(nextTab);
+    router.replace(`/dashboard/${tenantSlug}/channels?tab=${nextTab}`, { scroll: false });
+  }
   const [channels, setChannels] = useState<ChannelRow[]>([]);
   const [primaryColor, setPrimaryColor] = useState("#1d734c");
   const [planCode, setPlanCode] = useState("FREE");
@@ -436,7 +452,7 @@ export default function ChannelsPage() {
           { id: "notifications", label: "Alertas y logs", count: notifLogs.length },
         ]}
         activeTab={activeTab}
-        onChange={setActiveTab}
+        onChange={handleTabChange}
       />
 
       {msg && <CalloutBanner tone="success">{msg}</CalloutBanner>}

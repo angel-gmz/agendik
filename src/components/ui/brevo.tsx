@@ -83,7 +83,7 @@ export function UnderlineTabs<T extends string = string>({
   return (
     <div
       role="tablist"
-      className={`flex items-center gap-7 overflow-x-auto border-b border-app-divider ${className}`}
+      className={`no-scrollbar flex items-center gap-7 overflow-x-auto overflow-y-hidden border-b border-app-divider ${className}`}
     >
       {tabs.map((tab) => {
         const active = tab.id === activeTab;
@@ -94,10 +94,10 @@ export function UnderlineTabs<T extends string = string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(tab.id)}
-            className={`relative -mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 text-[14px] transition-colors duration-150 ${
+            className={`relative shrink-0 whitespace-nowrap pb-3 text-[14px] transition-colors duration-150 ${
               active
-                ? "border-brand-600 font-semibold text-brand-700"
-                : "border-transparent font-medium text-app-secondary hover:text-app-ink"
+                ? "font-semibold text-brand-700"
+                : "font-medium text-app-secondary hover:text-app-ink"
             }`}
           >
             <span>{tab.label}</span>
@@ -109,6 +109,12 @@ export function UnderlineTabs<T extends string = string>({
               >
                 {tab.count}
               </span>
+            )}
+            {active && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-brand-600"
+              />
             )}
           </button>
         );

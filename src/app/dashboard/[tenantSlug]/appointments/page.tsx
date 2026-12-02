@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Ban, Calendar, CalendarClock, Check, Clock, Plus, Trash2, X } from "lucide-react";
 import {
   CalloutBanner,
@@ -53,7 +53,21 @@ interface Appointment {
 
 export default function AppointmentsPage() {
   const { tenantSlug } = useParams<{ tenantSlug: string }>();
-  const [tab, setTab] = useState<"appointments" | "services" | "availability">("appointments");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const resolvedTab: "appointments" | "services" | "availability" =
+    tabParam === "services" || tabParam === "availability" ? tabParam : "appointments";
+  const [tab, setTab] = useState<"appointments" | "services" | "availability">(resolvedTab);
+
+  useEffect(() => {
+    setTab(resolvedTab);
+  }, [resolvedTab]);
+
+  function handleTabChange(nextTab: "appointments" | "services" | "availability") {
+    setTab(nextTab);
+    router.replace(`/dashboard/${tenantSlug}/appointments?tab=${nextTab}`, { scroll: false });
+  }
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [rules, setRules] = useState<AvailabilityRule[]>([]);
@@ -225,7 +239,7 @@ export default function AppointmentsPage() {
           { id: "availability", label: "Horarios y bloqueos" },
         ]}
         activeTab={tab}
-        onChange={setTab}
+        onChange={handleTabChange}
       />
 
       {msg && <CalloutBanner tone="info">{msg}</CalloutBanner>}

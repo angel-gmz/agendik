@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, FileText, Globe, Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import {
   CalloutBanner,
@@ -35,7 +35,20 @@ interface KnowledgeDoc {
 
 export default function KnowledgePage() {
   const { tenantSlug } = useParams<{ tenantSlug: string }>();
-  const [activeTab, setActiveTab] = useState<"faqs" | "documents">("faqs");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const resolvedTab: "faqs" | "documents" = tabParam === "documents" ? "documents" : "faqs";
+  const [activeTab, setActiveTab] = useState<"faqs" | "documents">(resolvedTab);
+
+  useEffect(() => {
+    setActiveTab(resolvedTab);
+  }, [resolvedTab]);
+
+  function handleTabChange(nextTab: "faqs" | "documents") {
+    setActiveTab(nextTab);
+    router.replace(`/dashboard/${tenantSlug}/knowledge?tab=${nextTab}`, { scroll: false });
+  }
   const [faqs, setFaqs] = useState<Faq[]>([]);
   const [docs, setDocs] = useState<KnowledgeDoc[]>([]);
   const [maxDocs, setMaxDocs] = useState(10);
@@ -193,7 +206,7 @@ export default function KnowledgePage() {
           { id: "documents", label: "Documentos RAG", count: docs.length },
         ]}
         activeTab={activeTab}
-        onChange={setActiveTab}
+        onChange={handleTabChange}
       />
 
       {msg && <CalloutBanner tone="info">{msg}</CalloutBanner>}
