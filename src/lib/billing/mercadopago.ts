@@ -21,6 +21,8 @@ export interface MpPreapprovalResponse {
   external_reference?: string;
   payer_email?: string;
   next_payment_date?: string;
+  date_created?: string;
+  last_modified?: string;
   auto_recurring?: {
     frequency: number;
     frequency_type: string;
@@ -176,6 +178,35 @@ export async function getMpSubscription(preapprovalId: string): Promise<MpPreapp
   return data as MpPreapprovalResponse;
 }
 
+export async function searchMpSubscriptionsByPlan(
+  preapprovalPlanId: string
+): Promise<MpPreapprovalResponse[]> {
+  const token = process.env.MP_ACCESS_TOKEN?.trim();
+  if (!token) {
+    throw new Error("MP_ACCESS_TOKEN no está configurado");
+  }
+
+  const url = `${MP_API_BASE}/preapproval/search?preapproval_plan_id=${encodeURIComponent(
+    preapprovalPlanId
+  )}`;
+  const res = await fetch(url, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    signal: AbortSignal.timeout(8000),
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    const detail = data?.message || data?.cause?.[0]?.description || `HTTP ${res.status}`;
+    throw new Error(`Error buscando suscripciones de plan ${preapprovalPlanId}: ${detail}`);
+  }
+
+  return Array.isArray(data?.results) ? (data.results as MpPreapprovalResponse[]) : [];
+}
+
 export interface MpAuthorizedPaymentResponse {
   id: string;
   preapproval_id?: string;
@@ -237,43 +268,87 @@ export async function cancelMpSubscription(preapprovalId: string): Promise<MpPre
   return data as MpPreapprovalResponse;
 }
 
+export type MpWebhookSignatureFailureReason =
+  | "missing_secret"
+  | "missing_x_signature"
+  | "invalid_x_signature_format"
+  | "hash_mismatch";
+
 /**
  * Verifies Mercado Pago webhook signature (x-signature header: "ts=...,v1=...").
- * If MP_WEBHOOK_SECRET is not set, verification is skipped (dev/sandbox).
+ * Follows Mercado Pago's manifest specification by omitting absent components
+ * and testing query data.id first, then body data.id as fallback.
  */
 export function verifyMpWebhookSignature(params: {
   xSignature: string | null;
   xRequestId: string | null;
-  dataId: string | null;
-}): boolean {
+  queryDataId: string | null;
+  bodyDataId?: string | null;
+  dataId?: string | null;
+}): { valid: boolean; reason?: MpWebhookSignatureFailureReason } {
   const secret = process.env.MP_WEBHOOK_SECRET?.trim();
   if (!secret) {
     if (process.env.NODE_ENV === "production" && isMercadoPagoConfigured()) {
-      return false;
+      return { valid: false, reason: "missing_secret" };
     }
-    return true;
+    return { valid: true };
   }
-  if (!params.xSignature || !params.dataId) return false;
+  if (!params.xSignature) {
+    return { valid: false, reason: "missing_x_signature" };
+  }
 
-  const parts = Object.fromEntries(
-    params.xSignature.split(",").map((kv) => {
-      const [k, v] = kv.trim().split("=");
-      return [k, v];
-    })
-  );
+  const parts: Record<string, string> = {};
+  for (const rawEntry of params.xSignature.split(",")) {
+    const entry = rawEntry.trim();
+    const eqIndex = entry.indexOf("=");
+    if (eqIndex <= 0) continue;
+    const key = entry.slice(0, eqIndex).trim();
+    const val = entry.slice(eqIndex + 1).trim();
+    if (key) {
+      parts[key] = val;
+    }
+  }
 
   const ts = parts.ts;
   const v1 = parts.v1;
-  if (!ts || !v1) return false;
-
-  const manifest = `id:${params.dataId.toLowerCase()};request-id:${params.xRequestId || ""};ts:${ts};`;
-  const computed = crypto.createHmac("sha256", secret).update(manifest).digest("hex");
-
-  try {
-    return crypto.timingSafeEqual(Buffer.from(computed), Buffer.from(v1));
-  } catch {
-    return false;
+  if (!ts || !v1) {
+    return { valid: false, reason: "invalid_x_signature_format" };
   }
+
+  const buildManifest = (idVal?: string | null) => {
+    const segs: string[] = [];
+    if (idVal) segs.push(`id:${idVal.toLowerCase()};`);
+    if (params.xRequestId) segs.push(`request-id:${params.xRequestId};`);
+    segs.push(`ts:${ts};`);
+    return segs.join("");
+  };
+
+  const candidates = Array.from(
+    new Set([
+      buildManifest(params.queryDataId),
+      buildManifest(params.bodyDataId ?? params.dataId),
+      buildManifest(null),
+    ])
+  );
+
+  const expectedBuf = Buffer.from(v1, "utf8");
+
+  for (const manifest of candidates) {
+    const computed = crypto.createHmac("sha256", secret).update(manifest).digest("hex");
+    const computedBuf = Buffer.from(computed, "utf8");
+    if (computedBuf.length !== expectedBuf.length) {
+      continue;
+    }
+    try {
+      if (crypto.timingSafeEqual(computedBuf, expectedBuf)) {
+        return { valid: true };
+      }
+    } catch {
+      // Ignore comparison errors and try next candidate
+    }
+  }
+
+  return { valid: false, reason: "hash_mismatch" };
 }
 
 export function parseExternalReference(ref?: string | null): {

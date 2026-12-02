@@ -75,9 +75,14 @@ export async function POST(
 
     // Paid plan: Live Mercado Pago (preapproval_plan without payer_email) or Local Simulator
     if (isMercadoPagoConfigured()) {
-      const origin =
-        process.env.NEXT_PUBLIC_APP_URL ||
-        `${request.nextUrl.protocol}//${request.nextUrl.host}`;
+      const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+      const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+      const rawOrigin =
+        process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+        `${forwardedProto || request.nextUrl.protocol.replace(":", "")}://${
+          forwardedHost || request.nextUrl.host
+        }`;
+      const origin = rawOrigin.replace(/\/+$/, "");
       const backUrl = `${origin}/dashboard/${tenant.slug}/billing?mp_status=returned&plan=${targetPlan.code}`;
 
       const mpPlan = await createMpSubscriptionPlan({
@@ -89,13 +94,6 @@ export async function POST(
         amountCents: targetPlan.priceMonthlyCents,
         currency: targetPlan.currency,
         backUrl,
-      });
-
-      await prisma.tenant.update({
-        where: { id: tenant.id },
-        data: {
-          mpPreapprovalId: mpPlan.id,
-        },
       });
 
       await prisma.billingEvent.create({
@@ -111,6 +109,7 @@ export async function POST(
           metadataJson: {
             initPoint: mpPlan.init_point || null,
             preapprovalPlanId: mpPlan.id,
+            previousPreapprovalId: tenant.mpPreapprovalId || null,
           },
         },
       });
@@ -119,6 +118,9 @@ export async function POST(
         ok: true,
         mode: "MERCADOPAGO",
         preapprovalId: mpPlan.id,
+        preapprovalPlanId: mpPlan.id,
+        planCode: targetPlan.code,
+        planName: targetPlan.name,
         checkoutUrl: mpPlan.init_point,
       });
     }

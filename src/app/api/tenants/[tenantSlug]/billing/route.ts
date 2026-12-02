@@ -7,6 +7,10 @@ import {
   getTenantResourceCounts,
 } from "@/lib/billing/entitlements";
 import { isMercadoPagoConfigured } from "@/lib/billing/mercadopago";
+import {
+  reconcileTenantPendingCheckouts,
+  type ReconcileCheckoutsResult,
+} from "@/lib/billing/sync";
 
 export async function GET(
   _request: NextRequest,
@@ -14,7 +18,34 @@ export async function GET(
 ) {
   try {
     const { tenantSlug } = await context.params;
-    const { tenant } = await requireTenantAccess(tenantSlug);
+    const accessResult = await requireTenantAccess(tenantSlug);
+    let tenant = accessResult.tenant;
+
+    let syncResult: ReconcileCheckoutsResult = {
+      synced: false,
+      activatedPlanCode: null,
+      activatedPlanName: null,
+      pendingCheckout: null,
+    };
+
+    try {
+      syncResult = await reconcileTenantPendingCheckouts(tenant.id);
+      if (syncResult.synced) {
+        const refreshed = await prisma.tenant.findUnique({
+          where: { id: tenant.id },
+          include: { plan: true, agentConfig: true },
+        });
+        if (refreshed) {
+          tenant = refreshed;
+        }
+      }
+    } catch (err) {
+      console.warn(
+        `[billing] reconcileTenantPendingCheckouts failed for tenant=${tenant.slug}: ${
+          err instanceof Error ? err.message : String(err)
+        }`
+      );
+    }
 
     const [usage, resources, plans, events] = await Promise.all([
       getTenantUsageSummary(tenant.id),
@@ -31,6 +62,11 @@ export async function GET(
 
     return NextResponse.json({
       mpConfigured: isMercadoPagoConfigured(),
+      pendingCheckout: syncResult.pendingCheckout,
+      justActivatedPlan:
+        syncResult.synced && syncResult.activatedPlanCode && syncResult.activatedPlanName
+          ? { code: syncResult.activatedPlanCode, name: syncResult.activatedPlanName }
+          : null,
       subscription: {
         status: tenant.subscriptionStatus,
         mpPreapprovalId: tenant.mpPreapprovalId,

@@ -18,7 +18,36 @@ export async function POST(
       !tenant.mpPreapprovalId.startsWith("mp_sim_") &&
       isMercadoPagoConfigured()
     ) {
-      await cancelMpSubscription(tenant.mpPreapprovalId);
+      let cancelledDirect = false;
+      try {
+        await cancelMpSubscription(tenant.mpPreapprovalId);
+        cancelledDirect = true;
+      } catch {
+        // Fallback: recover real preapprovalId from BillingEvent in case mpPreapprovalId held a preapproval_plan ID
+      }
+
+      if (!cancelledDirect) {
+        const recentMpEvents = await prisma.billingEvent.findMany({
+          where: {
+            tenantId: tenant.id,
+            status: "PROCESSED",
+            eventType: { startsWith: "MP_" },
+          },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+        });
+        for (const ev of recentMpEvents) {
+          const meta = ev.metadataJson as { preapprovalId?: string | null } | null;
+          if (meta?.preapprovalId && meta.preapprovalId !== tenant.mpPreapprovalId) {
+            try {
+              await cancelMpSubscription(meta.preapprovalId);
+              break;
+            } catch {
+              // Ignore if already cancelled
+            }
+          }
+        }
+      }
     }
 
     await prisma.tenant.update({

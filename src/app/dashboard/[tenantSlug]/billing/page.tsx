@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   Check,
   ExternalLink,
   Loader2,
+  RefreshCw,
   ShieldCheck,
   XCircle,
 } from "lucide-react";
@@ -48,8 +49,21 @@ interface BillingEventItem {
   createdAt: string;
 }
 
+interface PendingCheckoutInfo {
+  planCode: "FREE" | "PRO" | "ENTERPRISE";
+  planName: string;
+  preapprovalPlanId: string;
+  checkoutUrl: string | null;
+  createdAt: string;
+}
+
 interface BillingData {
   mpConfigured: boolean;
+  pendingCheckout: PendingCheckoutInfo | null;
+  justActivatedPlan: {
+    code: "FREE" | "PRO" | "ENTERPRISE";
+    name: string;
+  } | null;
   subscription: {
     status: string;
     mpPreapprovalId: string | null;
@@ -127,11 +141,15 @@ export default function BillingPage() {
   const [payerEmail, setPayerEmail] = useState("");
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
   const [canceling, setCanceling] = useState(false);
+  const [activeCheckout, setActiveCheckout] = useState<PendingCheckoutInfo | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [mpReturnResolved, setMpReturnResolved] = useState(false);
+  const dismissedCheckoutIdRef = useRef<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(
     mpReturned
       ? {
           type: "ok",
-          text: "Regresaste de Mercado Pago. Tu suscripción se activará automáticamente en cuanto recibamos la confirmación del webhook.",
+          text: "Regresaste de Mercado Pago. Verificando el estado de tu suscripción automáticamente...",
         }
       : null
   );
@@ -141,16 +159,133 @@ export default function BillingPage() {
     if (res.ok) {
       const json: BillingData = await res.json();
       setData(json);
-      if (json.subscription.mpPayerEmail && !payerEmail) {
-        setPayerEmail(json.subscription.mpPayerEmail);
+      if (json.subscription.mpPayerEmail) {
+        setPayerEmail((prev) => prev || json.subscription.mpPayerEmail || "");
+      }
+      if (json.justActivatedPlan) {
+        setActiveCheckout(null);
+        setMpReturnResolved(true);
+        setFeedback({
+          type: "ok",
+          text: `¡Pago confirmado! Tu plan ${json.justActivatedPlan.name} ya está activo.`,
+        });
+      } else if (
+        json.pendingCheckout &&
+        dismissedCheckoutIdRef.current !== json.pendingCheckout.preapprovalPlanId
+      ) {
+        setActiveCheckout(json.pendingCheckout);
+      } else if (!json.pendingCheckout) {
+        setActiveCheckout(null);
       }
     }
     setLoading(false);
-  }, [tenantSlug, payerEmail]);
+  }, [tenantSlug]);
 
   useEffect(() => {
     loadBilling();
   }, [loadBilling]);
+
+  const checkPendingSync = useCallback(
+    async (manual = false) => {
+      if (manual) {
+        setSyncing(true);
+      }
+      try {
+        const res = await fetch(`/api/tenants/${tenantSlug}/billing/sync`, {
+          method: "POST",
+        });
+        if (!res.ok) {
+          if (manual) {
+            const errJson = await res.json().catch(() => ({}));
+            setFeedback({
+              type: "error",
+              text: errJson.error || "No se pudo verificar el estado en Mercado Pago.",
+            });
+          }
+          return false;
+        }
+        const json = await res.json();
+        if (json.synced) {
+          setActiveCheckout(null);
+          setMpReturnResolved(true);
+          await loadBilling();
+          setFeedback({
+            type: "ok",
+            text: `¡Pago confirmado! Tu plan ${json.activatedPlanName || ""} ya está activo.`,
+          });
+          return true;
+        }
+        if (manual) {
+          setFeedback({
+            type: "ok",
+            text: "Mercado Pago aún no reporta el pago como autorizado. Si acabas de pagar por QR, espera unos segundos y vuelve a intentar.",
+          });
+        }
+        return false;
+      } catch {
+        if (manual) {
+          setFeedback({
+            type: "error",
+            text: "Error de red verificando tu suscripción con Mercado Pago.",
+          });
+        }
+        return false;
+      } finally {
+        if (manual) {
+          setSyncing(false);
+        }
+      }
+    },
+    [tenantSlug, loadBilling]
+  );
+
+  useEffect(() => {
+    const shouldPoll = Boolean(activeCheckout) || (mpReturned && !mpReturnResolved);
+    if (!shouldPoll) return;
+
+    let cancelled = false;
+    let inFlight = false;
+    const startedAt = Date.now();
+    const maxDurationMs = 15 * 60 * 1000;
+
+    const runSync = async () => {
+      if (cancelled || inFlight) return;
+      if (Date.now() - startedAt > maxDurationMs) {
+        clearInterval(intervalId);
+        return;
+      }
+      inFlight = true;
+      try {
+        const synced = await checkPendingSync(false);
+        if (synced) {
+          clearInterval(intervalId);
+        }
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    const intervalId = setInterval(runSync, 4000);
+
+    const onFocus = () => {
+      runSync();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        runSync();
+      }
+    };
+
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [activeCheckout, mpReturned, mpReturnResolved, checkPendingSync]);
 
   async function handleSelectPlan(planCode: string) {
     setBusyPlan(planCode);
@@ -168,7 +303,19 @@ export default function BillingPage() {
       }
 
       if (json.mode === "MERCADOPAGO" && json.checkoutUrl) {
-        window.location.href = json.checkoutUrl;
+        dismissedCheckoutIdRef.current = null;
+        setActiveCheckout({
+          planCode: (json.planCode || planCode) as PendingCheckoutInfo["planCode"],
+          planName: json.planName || planCode,
+          preapprovalPlanId: json.preapprovalPlanId || json.preapprovalId,
+          checkoutUrl: json.checkoutUrl,
+          createdAt: new Date().toISOString(),
+        });
+
+        const win = window.open(json.checkoutUrl, "_blank", "noopener,noreferrer");
+        if (!win) {
+          window.location.href = json.checkoutUrl;
+        }
         return;
       }
 
@@ -321,6 +468,55 @@ export default function BillingPage() {
           pruebas. Para cobrar en producción, configura{" "}
           <code className="font-mono">MP_ACCESS_TOKEN</code> y apunta el webhook a{" "}
           <code className="font-mono font-medium">{appUrl}/api/webhooks/mercadopago</code>.
+        </CalloutBanner>
+      )}
+
+      {activeCheckout && (
+        <CalloutBanner
+          tone="info"
+          title={`Esperando confirmación de pago para ${activeCheckout.planName}`}
+        >
+          <p>
+            Si pagaste escaneando el código QR desde tu celular, Mercado Pago puede quedarse en esa
+            pantalla aunque el cobro ya se haya completado. Verificamos automáticamente cada pocos
+            segundos.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => checkPendingSync(true)}
+              disabled={syncing}
+              className={btnPrimary}
+            >
+              {syncing ? (
+                <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw strokeWidth={1.75} className="h-4 w-4" />
+              )}
+              <span>{syncing ? "Verificando" : "Verificar pago ahora"}</span>
+            </button>
+            {activeCheckout.checkoutUrl && (
+              <a
+                href={activeCheckout.checkoutUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={btnSecondary}
+              >
+                <span>Abrir pago de nuevo</span>
+                <ExternalLink strokeWidth={1.75} className="h-3.5 w-3.5" />
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                dismissedCheckoutIdRef.current = activeCheckout.preapprovalPlanId;
+                setActiveCheckout(null);
+              }}
+              className="inline-flex h-9 items-center justify-center rounded-full px-3 text-[13px] font-medium text-app-secondary transition-colors hover:bg-white/70 hover:text-app-ink"
+            >
+              Ocultar
+            </button>
+          </div>
         </CalloutBanner>
       )}
 
@@ -487,7 +683,11 @@ export default function BillingPage() {
                       "Plan activo"
                     ) : data.mpConfigured ? (
                       <>
-                        <span>Suscribirme con Mercado Pago</span>
+                        <span>
+                          {data.subscription.status === "ACTIVE"
+                            ? `Cambiar a ${plan.name}`
+                            : "Suscribirme con Mercado Pago"}
+                        </span>
                         <ExternalLink strokeWidth={1.75} className="h-3.5 w-3.5" />
                       </>
                     ) : (
@@ -538,7 +738,15 @@ export default function BillingPage() {
                       </td>
                       <td className="px-5 py-4">
                         <StatusBadge
-                          tone={ev.status === "AUTHORIZED" || ev.status === "ACTIVE" ? "active" : "neutral"}
+                          tone={
+                            ev.status === "PROCESSED" ||
+                            ev.status === "AUTHORIZED" ||
+                            ev.status === "ACTIVE"
+                              ? "active"
+                              : ev.status === "PENDING"
+                              ? "warning"
+                              : "neutral"
+                          }
                         >
                           {ev.status}
                         </StatusBadge>
