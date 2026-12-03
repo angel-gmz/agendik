@@ -104,6 +104,16 @@ export async function applyMpPreapprovalToTenant(params: {
   }
 
   // Collect any previous active Mercado Pago subscription IDs to cancel after upgrade
+  const isNewlyActivatedSubscription =
+    mappedStatus === SubscriptionStatus.ACTIVE &&
+    (tenant.mpPreapprovalId !== preapproval.id ||
+      tenant.planId !== targetPlan.id ||
+      tenant.subscriptionStatus !== SubscriptionStatus.ACTIVE);
+
+  const isNewlyCanceledSubscription =
+    mappedStatus === SubscriptionStatus.CANCELED &&
+    tenant.subscriptionStatus !== SubscriptionStatus.CANCELED;
+
   const oldIds = new Set<string>();
   const addOldIdCandidate = (candidate?: string | null) => {
     if (!candidate) return;
@@ -113,7 +123,7 @@ export async function applyMpPreapprovalToTenant(params: {
     oldIds.add(candidate);
   };
 
-  if (mappedStatus === SubscriptionStatus.ACTIVE) {
+  if (isNewlyActivatedSubscription) {
     addOldIdCandidate(params.previousPreapprovalIdHint);
     addOldIdCandidate(tenant.mpPreapprovalId);
 
@@ -126,16 +136,28 @@ export async function applyMpPreapprovalToTenant(params: {
         where: {
           tenantId: tenant.id,
           status: "PROCESSED",
-          eventType: { startsWith: "MP_" },
+          eventType: { in: ["MP_AUTHORIZED", "MP_CANCELLED", "SUBSCRIPTION_CANCELLED"] },
         },
         orderBy: { createdAt: "desc" },
-        take: 10,
+        take: 20,
       });
+
+      const alreadyCancelledIds = new Set<string>();
       for (const ev of priorEvents) {
-        const meta = ev.metadataJson as { preapprovalId?: string | null } | null;
-        if (meta?.preapprovalId) {
-          addOldIdCandidate(meta.preapprovalId);
+        if (ev.eventType === "MP_CANCELLED" || ev.eventType === "SUBSCRIPTION_CANCELLED") {
+          if (ev.externalId) alreadyCancelledIds.add(ev.externalId);
+          const meta = ev.metadataJson as { preapprovalId?: string | null } | null;
+          if (meta?.preapprovalId) alreadyCancelledIds.add(meta.preapprovalId);
         }
+      }
+
+      for (const ev of priorEvents) {
+        if (ev.eventType !== "MP_AUTHORIZED") continue;
+        const meta = ev.metadataJson as { preapprovalId?: string | null } | null;
+        const candidateId = meta?.preapprovalId;
+        if (!candidateId || alreadyCancelledIds.has(candidateId)) continue;
+        addOldIdCandidate(candidateId);
+        if (oldIds.size > 0) break;
       }
     }
   }
@@ -196,6 +218,32 @@ export async function applyMpPreapprovalToTenant(params: {
   });
 
   if (!existingEvent) {
+    let activationEmailAlreadySent = false;
+    if (isNewlyActivatedSubscription) {
+      const recentMpEvents = await prisma.billingEvent.findMany({
+        where: {
+          tenantId: tenant.id,
+          status: "PROCESSED",
+          eventType: { startsWith: "MP_" },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+      });
+      for (const ev of recentMpEvents) {
+        const meta = ev.metadataJson as {
+          preapprovalId?: string | null;
+          activationEmailSent?: boolean;
+        } | null;
+        if (meta?.preapprovalId === preapproval.id && meta?.activationEmailSent === true) {
+          activationEmailAlreadySent = true;
+          break;
+        }
+      }
+    }
+
+    const willSendActivationEmail = isNewlyActivatedSubscription && !activationEmailAlreadySent;
+    const willSendCancellationEmail = isNewlyCanceledSubscription;
+
     await prisma.billingEvent.create({
       data: {
         tenantId: tenant.id,
@@ -213,49 +261,52 @@ export async function applyMpPreapprovalToTenant(params: {
           preapprovalPlanId: preapproval.preapproval_plan_id || null,
           rawStatus: preapproval.status,
           authorizedPaymentStatus: params.authorizedPaymentStatus || null,
+          activationEmailSent: willSendActivationEmail,
         },
       },
     });
 
     // Notify tenant owner by email on subscription activation or cancellation (non-blocking)
-    let notifyEmail = preapproval.payer_email || tenant.mpPayerEmail || tenant.email || "";
-    if (!notifyEmail || notifyEmail.endsWith(".local")) {
-      const owner = await prisma.tenantMembership.findFirst({
-        where: { tenantId: tenant.id, role: TenantRole.OWNER },
-        include: { user: { select: { email: true } } },
-      });
-      if (owner?.user?.email) {
-        notifyEmail = owner.user.email;
-      }
-    }
-    if (notifyEmail) {
-      try {
-        const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(
-          /\/+$/,
-          ""
-        );
-        if (mappedStatus === SubscriptionStatus.ACTIVE) {
-          await sendTransactionalEmail(
-            notifyEmail,
-            `Tu plan ${targetPlan.name} en Atendik ya está activo`,
-            `Hola,\n\nConfirmamos la activación de tu plan ${targetPlan.name} ($${(
-              targetPlan.priceMonthlyCents / 100
-            ).toLocaleString("es-MX")} ${targetPlan.currency}/mes) para "${tenant.name}".\n\nPuedes administrar tu facturación aquí: ${appUrl}/dashboard/${tenant.slug}/billing`
-          );
-        } else if (mappedStatus === SubscriptionStatus.CANCELED) {
-          await sendTransactionalEmail(
-            notifyEmail,
-            `Tu suscripción en Atendik fue cancelada — ${tenant.name}`,
-            `Hola,\n\nConfirmamos la cancelación de la suscripción de "${tenant.name}" en Atendik. Puedes reactivar cualquier plan cuando quieras desde tu panel: ${appUrl}/dashboard/${tenant.slug}/billing`
-          );
+    if (willSendActivationEmail || willSendCancellationEmail) {
+      let notifyEmail = preapproval.payer_email || tenant.mpPayerEmail || tenant.email || "";
+      if (!notifyEmail || notifyEmail.endsWith(".local")) {
+        const owner = await prisma.tenantMembership.findFirst({
+          where: { tenantId: tenant.id, role: TenantRole.OWNER },
+          include: { user: { select: { email: true } } },
+        });
+        if (owner?.user?.email) {
+          notifyEmail = owner.user.email;
         }
-      } catch {
-        // Non-fatal if email delivery fails
+      }
+      if (notifyEmail) {
+        try {
+          const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(
+            /\/+$/,
+            ""
+          );
+          if (willSendActivationEmail) {
+            await sendTransactionalEmail(
+              notifyEmail,
+              `Tu plan ${targetPlan.name} en Atendik ya está activo`,
+              `Hola,\n\nConfirmamos la activación de tu plan ${targetPlan.name} ($${(
+                targetPlan.priceMonthlyCents / 100
+              ).toLocaleString("es-MX")} ${targetPlan.currency}/mes) para "${tenant.name}".\n\nPuedes administrar tu facturación aquí: ${appUrl}/dashboard/${tenant.slug}/billing`
+            );
+          } else if (willSendCancellationEmail) {
+            await sendTransactionalEmail(
+              notifyEmail,
+              `Tu suscripción en Atendik fue cancelada — ${tenant.name}`,
+              `Hola,\n\nConfirmamos la cancelación de la suscripción de "${tenant.name}" en Atendik. Puedes reactivar cualquier plan cuando quieras desde tu panel: ${appUrl}/dashboard/${tenant.slug}/billing`
+            );
+          }
+        } catch {
+          // Non-fatal if email delivery fails
+        }
       }
     }
   }
 
-  if (mappedStatus === SubscriptionStatus.ACTIVE && oldIds.size > 0) {
+  if (isNewlyActivatedSubscription && oldIds.size > 0) {
     for (const oldId of oldIds) {
       try {
         await cancelMpSubscription(oldId);
@@ -283,7 +334,11 @@ export async function applyMpPreapprovalToTenant(params: {
 }
 
 export async function reconcileTenantPendingCheckouts(
-  tenantId: string
+  tenantId: string,
+  options?: {
+    checkAlreadyProcessed?: boolean;
+    checkoutPlanId?: string | null;
+  }
 ): Promise<ReconcileCheckoutsResult> {
   if (!isMercadoPagoConfigured()) {
     return {
@@ -307,6 +362,30 @@ export async function reconcileTenantPendingCheckouts(
     };
   }
 
+  if (options?.checkAlreadyProcessed && options.checkoutPlanId) {
+    const processedCheckout = await prisma.billingEvent.findFirst({
+      where: {
+        tenantId,
+        eventType: "SUBSCRIPTION_CHECKOUT_CREATED",
+        externalId: options.checkoutPlanId,
+        status: "PROCESSED",
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    if (processedCheckout) {
+      const targetPlan = processedCheckout.planCode
+        ? await prisma.plan.findUnique({ where: { code: processedCheckout.planCode } })
+        : null;
+      const resolvedPlan = targetPlan || tenant.plan;
+      return {
+        synced: true,
+        activatedPlanCode: resolvedPlan.code,
+        activatedPlanName: resolvedPlan.name,
+        pendingCheckout: null,
+      };
+    }
+  }
+
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const pendingEvents = await prisma.billingEvent.findMany({
     where: {
@@ -320,6 +399,30 @@ export async function reconcileTenantPendingCheckouts(
   });
 
   if (pendingEvents.length === 0) {
+    if (
+      options?.checkAlreadyProcessed &&
+      !options.checkoutPlanId &&
+      tenant.subscriptionStatus === SubscriptionStatus.ACTIVE
+    ) {
+      const recentProcessed = await prisma.billingEvent.findFirst({
+        where: {
+          tenantId,
+          eventType: "SUBSCRIPTION_CHECKOUT_CREATED",
+          status: "PROCESSED",
+          createdAt: { gte: new Date(Date.now() - 30 * 60 * 1000) },
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      if (recentProcessed) {
+        return {
+          synced: true,
+          activatedPlanCode: tenant.plan.code,
+          activatedPlanName: tenant.plan.name,
+          pendingCheckout: null,
+        };
+      }
+    }
+
     return {
       synced: false,
       activatedPlanCode: null,

@@ -145,6 +145,8 @@ export default function BillingPage() {
   const [syncing, setSyncing] = useState(false);
   const [mpReturnResolved, setMpReturnResolved] = useState(false);
   const dismissedCheckoutIdRef = useRef<string | null>(null);
+  const activeCheckoutPlanIdRef = useRef<string | null>(null);
+  activeCheckoutPlanIdRef.current = activeCheckout?.preapprovalPlanId ?? null;
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(
     mpReturned
       ? {
@@ -193,6 +195,10 @@ export default function BillingPage() {
       try {
         const res = await fetch(`/api/tenants/${tenantSlug}/billing/sync`, {
           method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            preapprovalPlanId: activeCheckoutPlanIdRef.current || undefined,
+          }),
         });
         if (!res.ok) {
           if (manual) {
@@ -209,11 +215,25 @@ export default function BillingPage() {
           setActiveCheckout(null);
           setMpReturnResolved(true);
           await loadBilling();
+          if (mpReturned) {
+            const nextParams = new URLSearchParams(searchParams.toString());
+            nextParams.delete("mp_status");
+            nextParams.delete("plan");
+            const qs = nextParams.toString();
+            router.replace(
+              qs ? `/dashboard/${tenantSlug}/billing?${qs}` : `/dashboard/${tenantSlug}/billing`,
+              { scroll: false }
+            );
+          }
           setFeedback({
             type: "ok",
             text: `¡Pago confirmado! Tu plan ${json.activatedPlanName || ""} ya está activo.`,
           });
           return true;
+        }
+        if (!json.pendingCheckout && activeCheckoutPlanIdRef.current) {
+          setActiveCheckout(null);
+          await loadBilling();
         }
         if (manual) {
           setFeedback({
@@ -236,7 +256,7 @@ export default function BillingPage() {
         }
       }
     },
-    [tenantSlug, loadBilling]
+    [tenantSlug, loadBilling, mpReturned, router, searchParams]
   );
 
   useEffect(() => {
@@ -266,6 +286,9 @@ export default function BillingPage() {
     };
 
     const intervalId = setInterval(runSync, 4000);
+    if (mpReturned && !mpReturnResolved) {
+      void runSync();
+    }
 
     const onFocus = () => {
       runSync();

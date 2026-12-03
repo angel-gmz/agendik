@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import nodemailer from "nodemailer";
 import { prisma } from "./prisma";
 import {
@@ -7,6 +8,73 @@ import {
   NotificationType,
 } from "@prisma/client";
 import { sendWhatsAppTemplate, sendWhatsAppText } from "./integrations/meta";
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function linkifyEscapedText(escapedText: string): string {
+  return escapedText.replace(/https?:\/\/[^\s<>"']+/g, (rawUrl) => {
+    const cleanUrl = rawUrl.replace(/[.,);:!?]+$/, "");
+    const trailing = rawUrl.slice(cleanUrl.length);
+    return `<a href="${cleanUrl}" style="color:#4f46e5;text-decoration:underline;word-break:break-all;">${cleanUrl}</a>${trailing}`;
+  });
+}
+
+function buildTransactionalHtml(subject: string, body: string): string {
+  const paragraphs = body
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => {
+      const htmlLines = linkifyEscapedText(escapeHtml(p)).replace(/\n/g, "<br />");
+      return `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f2937;">${htmlLines}</p>`;
+    })
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:24px 12px;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2937;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+    <tr>
+      <td style="padding:20px 24px;border-bottom:1px solid #f1f5f9;">
+        <span style="font-size:16px;font-weight:700;letter-spacing:-0.01em;color:#0f172a;">Atendik</span>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px;">
+        ${paragraphs}
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:16px 24px;background-color:#f8fafc;border-top:1px solid #f1f5f9;font-size:12px;line-height:1.5;color:#64748b;">
+        Correo transaccional automático enviado por Atendik.
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+function extractEmailDomain(fromAddress?: string): string | null {
+  if (!fromAddress) return null;
+  const angleMatch = fromAddress.match(/<([^>]+)>/);
+  const email = (angleMatch ? angleMatch[1] : fromAddress).trim();
+  const atIndex = email.lastIndexOf("@");
+  if (atIndex === -1) return null;
+  const domain = email.slice(atIndex + 1).replace(/[^a-zA-Z0-9.-]/g, "");
+  return domain || null;
+}
 
 function parseList(csv: string | null | undefined): string[] {
   if (!csv) return [];
@@ -25,6 +93,8 @@ async function sendEmailRaw(to: string, subject: string, body: string): Promise<
   const pass = process.env.SMTP_PASS?.trim();
   const port = Number(process.env.SMTP_PORT?.trim() || 587);
   const from = process.env.SMTP_FROM?.trim() || user;
+  const replyTo = process.env.SMTP_REPLY_TO?.trim();
+  const domain = extractEmailDomain(from);
 
   if (!host || !user || !pass) {
     console.warn(
@@ -46,6 +116,9 @@ async function sendEmailRaw(to: string, subject: string, body: string): Promise<
       to,
       subject,
       text: body,
+      html: buildTransactionalHtml(subject, body),
+      ...(domain ? { messageId: `<${crypto.randomUUID()}@${domain}>` } : {}),
+      ...(replyTo ? { replyTo } : {}),
     });
 
     console.info(`[email] SENT -> to=${to} from=${from} host=${host}:${port} subject="${subject}"`);

@@ -3,14 +3,22 @@ import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { reconcileTenantPendingCheckouts } from "@/lib/billing/sync";
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ tenantSlug: string }> }
 ) {
   try {
     const { tenantSlug } = await context.params;
     const { tenant } = await requireTenantAccess(tenantSlug, ["OWNER", "ADMIN"]);
+    const body = await request.json().catch(() => ({}));
+    const checkoutPlanId =
+      typeof body?.preapprovalPlanId === "string" && body.preapprovalPlanId.trim()
+        ? body.preapprovalPlanId.trim()
+        : null;
 
-    const result = await reconcileTenantPendingCheckouts(tenant.id);
+    const result = await reconcileTenantPendingCheckouts(tenant.id, {
+      checkAlreadyProcessed: true,
+      checkoutPlanId,
+    });
 
     return NextResponse.json({
       ok: true,

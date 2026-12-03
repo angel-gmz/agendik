@@ -145,6 +145,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (err) {
+    console.error("[mp-webhook] error processing webhook:", err);
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Error procesando webhook Mercado Pago" },
       { status: 500 }
