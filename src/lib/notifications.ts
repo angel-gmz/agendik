@@ -18,11 +18,21 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+function labelForUrl(url: string): string {
+  if (url.includes("verifyToken=")) return "Confirmar correo electrónico";
+  if (url.includes("resetToken=")) return "Restablecer contraseña";
+  if (url.includes("/billing")) return "Administrar facturación";
+  if (url.includes("/invite/")) return "Aceptar invitación";
+  if (url.includes("/dashboard/")) return "Abrir panel de Atendik";
+  return "Abrir enlace";
+}
+
 function linkifyEscapedText(escapedText: string): string {
   return escapedText.replace(/https?:\/\/[^\s<>"']+/g, (rawUrl) => {
     const cleanUrl = rawUrl.replace(/[.,);:!?]+$/, "");
     const trailing = rawUrl.slice(cleanUrl.length);
-    return `<a href="${cleanUrl}" style="color:#4f46e5;text-decoration:underline;word-break:break-all;">${cleanUrl}</a>${trailing}`;
+    const label = labelForUrl(cleanUrl);
+    return `<a href="${cleanUrl}" style="color:#4f46e5;font-weight:600;text-decoration:underline;">${label}</a>${trailing}`;
   });
 }
 
