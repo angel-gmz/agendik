@@ -8,6 +8,7 @@ import {
   bookAppointment,
   cancelAppointment,
   findContactAppointments,
+  findMatchingContactByEmail,
   getAvailableSlots,
   getNextDaysYMD,
   rescheduleAppointment,
@@ -84,9 +85,11 @@ async function resolveOrCreateContactAndConversation(input: ProcessIncomingMessa
       where: { tenantId: input.tenantId, messengerId: input.externalUserId },
     });
   } else if (input.senderEmail) {
-    contact = await prisma.contact.findFirst({
-      where: { tenantId: input.tenantId, email: input.senderEmail },
-    });
+    contact = await findMatchingContactByEmail(
+      input.tenantId,
+      input.senderEmail,
+      input.senderName
+    );
   }
 
   if (!contact) {

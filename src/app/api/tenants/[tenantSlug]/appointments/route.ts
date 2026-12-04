@@ -4,8 +4,10 @@ import { prisma } from "@/lib/prisma";
 import {
   bookAppointment,
   cancelAppointment,
+  findMatchingContactByEmail,
   rescheduleAppointment,
 } from "@/lib/scheduling/engine";
+import { isValidTimeRange, validateOptionalPhone } from "@/lib/validation";
 import { AppointmentStatus } from "@prisma/client";
 
 export async function GET(
@@ -42,6 +44,7 @@ export async function GET(
       services,
       availabilityRules,
       exceptions,
+      timezone: tenant.timezone,
     });
   } catch (err) {
     if (err instanceof AuthError) {
@@ -55,6 +58,7 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ tenantSlug: string }> }
 ) {
+  let createdContactId: string | null = null;
   try {
     const { tenantSlug } = await context.params;
     const { tenant } = await requireTenantAccess(tenantSlug);
@@ -99,21 +103,32 @@ export async function POST(
     }
 
     // 3. Manual Appointment Creation
-    let contact = null;
-    if (body.contactEmail) {
-      contact = await prisma.contact.findFirst({
-        where: { tenantId: tenant.id, email: body.contactEmail },
-      });
+    if (!body.startsAt) {
+      return NextResponse.json(
+        { error: "Fecha y hora son requeridas." },
+        { status: 400 }
+      );
     }
+
+    const cleanName = typeof body.contactName === "string" ? body.contactName.trim() : "";
+    const cleanEmail = typeof body.contactEmail === "string" ? body.contactEmail.trim() : "";
+    const cleanPhone = typeof body.contactPhone === "string" ? body.contactPhone.trim() : "";
+    const validatedPhone = validateOptionalPhone(cleanPhone);
+
+    let contact = cleanEmail
+      ? await findMatchingContactByEmail(tenant.id, cleanEmail, cleanName)
+      : null;
+
     if (!contact) {
       contact = await prisma.contact.create({
         data: {
           tenantId: tenant.id,
-          name: body.contactName || "Cliente",
-          email: body.contactEmail || undefined,
-          phone: body.contactPhone || undefined,
+          name: cleanName || "Cliente",
+          email: cleanEmail || undefined,
+          phone: validatedPhone || undefined,
         },
       });
+      createdContactId = contact.id;
     }
 
     const appt = await bookAppointment({
@@ -122,13 +137,16 @@ export async function POST(
       serviceId: body.serviceId,
       startsAtIso: body.startsAt,
       notes: body.notes,
-      contactName: body.contactName,
-      contactEmail: body.contactEmail,
-      contactPhone: body.contactPhone,
+      contactName: cleanName || undefined,
+      contactEmail: cleanEmail || undefined,
+      contactPhone: validatedPhone || undefined,
     });
 
     return NextResponse.json({ appointment: appt });
   } catch (err) {
+    if (createdContactId) {
+      await prisma.contact.delete({ where: { id: createdContactId } }).catch(() => {});
+    }
     if (err instanceof AuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
@@ -150,19 +168,16 @@ export async function PUT(
 
     if (Array.isArray(body.availabilityRules)) {
       for (const r of body.availabilityRules) {
-        const startStr = String(r.startTime || "09:00");
-        const endStr = String(r.endTime || "18:00");
-        if (Boolean(r.isActive)) {
-          const [sh, sm] = startStr.split(":").map(Number);
-          const [eh, em] = endStr.split(":").map(Number);
-          const startMin = (sh || 0) * 60 + (sm || 0);
-          const endMin = (eh || 0) * 60 + (em || 0);
-          if (startMin >= endMin) {
-            return NextResponse.json(
-              { error: "La hora de inicio debe ser anterior a la hora de fin en los días activos." },
-              { status: 400 }
-            );
-          }
+        const startStr = String(r.startTime ?? "09:00");
+        const endStr = String(r.endTime ?? "18:00");
+        if (Boolean(r.isActive) && !isValidTimeRange(startStr, endStr)) {
+          return NextResponse.json(
+            {
+              error:
+                "La hora de fin debe ser posterior a la hora de inicio en los días activos.",
+            },
+            { status: 400 }
+          );
         }
       }
 

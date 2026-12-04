@@ -9,6 +9,14 @@ import {
   normalizeAiModel,
 } from "@/lib/ai/provider";
 import { AiProvider } from "@prisma/client";
+import {
+  BUSINESS_NAME_VALIDATION_ERROR,
+  validateHexColor,
+  validateOptionalEmail,
+  validateOptionalPhone,
+  validateRequiredName,
+  validateTimezone,
+} from "@/lib/validation";
 
 export async function GET(
   _request: NextRequest,
@@ -91,17 +99,98 @@ export async function PUT(
     const body = await request.json();
 
     if (body.tenant) {
+      let validatedName = tenant.name;
+      if (body.tenant.name !== undefined) {
+        try {
+          validatedName = validateRequiredName(
+            typeof body.tenant.name === "string" || body.tenant.name === null
+              ? body.tenant.name
+              : String(body.tenant.name),
+            BUSINESS_NAME_VALIDATION_ERROR
+          );
+        } catch (err) {
+          return NextResponse.json(
+            { error: err instanceof Error ? err.message : BUSINESS_NAME_VALIDATION_ERROR },
+            { status: 400 }
+          );
+        }
+      }
+
+      let validatedEmail: string | null | undefined = undefined;
+      if (body.tenant.email !== undefined) {
+        try {
+          validatedEmail = validateOptionalEmail(
+            typeof body.tenant.email === "string" || body.tenant.email === null
+              ? body.tenant.email
+              : String(body.tenant.email)
+          );
+        } catch (err) {
+          return NextResponse.json(
+            { error: err instanceof Error ? err.message : "Correo inválido" },
+            { status: 400 }
+          );
+        }
+      }
+
+      let validatedPhone: string | null | undefined = undefined;
+      if (body.tenant.phone !== undefined) {
+        try {
+          validatedPhone = validateOptionalPhone(
+            typeof body.tenant.phone === "string" || body.tenant.phone === null
+              ? body.tenant.phone
+              : String(body.tenant.phone)
+          );
+        } catch (err) {
+          return NextResponse.json(
+            { error: err instanceof Error ? err.message : "Teléfono inválido" },
+            { status: 400 }
+          );
+        }
+      }
+
+      let validatedTimezone = tenant.timezone;
+      if (body.tenant.timezone !== undefined) {
+        try {
+          validatedTimezone = validateTimezone(
+            typeof body.tenant.timezone === "string" || body.tenant.timezone === null
+              ? body.tenant.timezone
+              : String(body.tenant.timezone)
+          );
+        } catch (err) {
+          return NextResponse.json(
+            { error: err instanceof Error ? err.message : "Zona horaria inválida" },
+            { status: 400 }
+          );
+        }
+      }
+
+      let validatedColor = tenant.primaryColor;
+      if (body.tenant.primaryColor !== undefined) {
+        try {
+          validatedColor = validateHexColor(
+            typeof body.tenant.primaryColor === "string" || body.tenant.primaryColor === null
+              ? body.tenant.primaryColor
+              : String(body.tenant.primaryColor)
+          );
+        } catch (err) {
+          return NextResponse.json(
+            { error: err instanceof Error ? err.message : "Color inválido" },
+            { status: 400 }
+          );
+        }
+      }
+
       await prisma.tenant.update({
         where: { id: tenant.id },
         data: {
-          name: body.tenant.name || tenant.name,
+          name: validatedName,
           description: body.tenant.description ?? undefined,
-          timezone: body.tenant.timezone || tenant.timezone,
-          email: body.tenant.email ?? undefined,
-          phone: body.tenant.phone ?? undefined,
+          timezone: validatedTimezone,
+          email: body.tenant.email !== undefined ? validatedEmail : undefined,
+          phone: body.tenant.phone !== undefined ? validatedPhone : undefined,
           website: body.tenant.website ?? undefined,
           address: body.tenant.address ?? undefined,
-          primaryColor: body.tenant.primaryColor || tenant.primaryColor,
+          primaryColor: validatedColor,
         },
       });
     }

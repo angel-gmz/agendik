@@ -29,6 +29,12 @@ import {
   labelClass,
   textareaClass,
 } from "@/components/ui/brevo";
+import {
+  formatNotificationChannel,
+  formatNotificationStatus,
+  formatNotificationType,
+  getNotificationStatusTone,
+} from "@/lib/notification-labels";
 
 declare global {
   interface Window {
@@ -892,7 +898,8 @@ export default function ChannelsPage() {
                       <tr key={l.id} className="hover:bg-app-raised/50">
                         <td className="px-5 py-3.5">
                           <div className="font-medium text-app-ink">
-                            {l.channel} · {l.type}
+                            {formatNotificationChannel(l.channel)} ·{" "}
+                            {formatNotificationType(l.type)}
                           </div>
                           {l.subject && (
                             <div className="mt-0.5 truncate text-[12px] text-app-muted">
@@ -904,10 +911,8 @@ export default function ChannelsPage() {
                           {l.recipient}
                         </td>
                         <td className="px-5 py-3.5">
-                          <StatusBadge
-                            tone={l.status === "SENT" ? "active" : "neutral"}
-                          >
-                            {l.status}
+                          <StatusBadge tone={getNotificationStatusTone(l.status)}>
+                            {formatNotificationStatus(l.status)}
                           </StatusBadge>
                         </td>
                       </tr>

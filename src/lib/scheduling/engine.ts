@@ -8,6 +8,7 @@ import {
 } from "../integrations/google-calendar";
 import { dispatchTenantNotification } from "../notifications";
 import { recordUsage } from "../usage";
+import { validateOptionalPhone } from "../validation";
 
 export interface TimeSlot {
   startsAt: string; // ISO string
@@ -15,9 +16,24 @@ export interface TimeSlot {
   label: string;    // e.g. "10:00"
 }
 
-function parseTimeToMinutes(hhmm: string): number {
+const DAY_NAMES_ES = [
+  "domingo",
+  "lunes",
+  "martes",
+  "miércoles",
+  "jueves",
+  "viernes",
+  "sábado",
+];
+
+function parseHHMM(hhmm: string): { hour: number; minute: number } {
   const [h, m] = hhmm.split(":").map(Number);
-  return (h || 0) * 60 + (m || 0);
+  return { hour: h || 0, minute: m || 0 };
+}
+
+function parseTimeToMinutes(hhmm: string): number {
+  const { hour, minute } = parseHHMM(hhmm);
+  return hour * 60 + minute;
 }
 
 function formatDateYMD(date: Date): string {
@@ -27,24 +43,124 @@ function formatDateYMD(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-function formatDateYMDInTimezone(date: Date, timeZone: string): string {
+export function getZonedDateTimeParts(
+  date: Date,
+  timeZone: string
+): {
+  year: number;
+  month: number;
+  day: number;
+  dayOfWeek: number;
+  hour: number;
+  minute: number;
+  second: number;
+  dateYmd: string;
+} {
   try {
-    return new Intl.DateTimeFormat("en-CA", {
+    const parts = new Intl.DateTimeFormat("en-US", {
       timeZone,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-    }).format(date);
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(date);
+
+    const map: Record<string, string> = {};
+    for (const part of parts) {
+      if (part.type !== "literal") {
+        map[part.type] = part.value;
+      }
+    }
+
+    const year = Number(map.year);
+    const month = Number(map.month);
+    const day = Number(map.day);
+    const rawHour = Number(map.hour);
+    const hour = rawHour === 24 ? 0 : rawHour;
+    const minute = Number(map.minute);
+    const second = Number(map.second);
+    const dayOfWeek = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    const dateYmd = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+    return { year, month, day, dayOfWeek, hour, minute, second, dateYmd };
   } catch {
-    return formatDateYMD(date);
+    const year = date.getFullYear();
+    const month = date.getMonth() + 1;
+    const day = date.getDate();
+    return {
+      year,
+      month,
+      day,
+      dayOfWeek: date.getDay(),
+      hour: date.getHours(),
+      minute: date.getMinutes(),
+      second: date.getSeconds(),
+      dateYmd: formatDateYMD(date),
+    };
   }
 }
 
-async function assertDateNotBlocked(tenantId: string, startsAt: Date, timeZone: string) {
-  const dateYmd = formatDateYMDInTimezone(startsAt, timeZone);
-  const exception = await prisma.availabilityException.findUnique({
-    where: { tenantId_date: { tenantId, date: dateYmd } },
-  });
+export function zonedDateTimeToUtc(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  timeZone: string,
+  second = 0,
+  ms = 0
+): Date {
+  try {
+    const utcGuess = Date.UTC(year, month - 1, day, hour, minute, second, ms);
+    const p1 = getZonedDateTimeParts(new Date(utcGuess), timeZone);
+    const offset1 =
+      Date.UTC(p1.year, p1.month - 1, p1.day, p1.hour, p1.minute, p1.second, ms) - utcGuess;
+    const adjusted = utcGuess - offset1;
+    const p2 = getZonedDateTimeParts(new Date(adjusted), timeZone);
+    const offset2 =
+      Date.UTC(p2.year, p2.month - 1, p2.day, p2.hour, p2.minute, p2.second, ms) - adjusted;
+    return new Date(utcGuess - offset2);
+  } catch {
+    return new Date(year, month - 1, day, hour, minute, second, ms);
+  }
+}
+
+export function parseStartsAtInTimezone(isoOrLocal: string, timeZone: string): Date {
+  const trimmed = String(isoOrLocal || "").trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(trimmed);
+  if (match) {
+    const [, y, m, d, hh, mm, ss] = match;
+    return zonedDateTimeToUtc(
+      Number(y),
+      Number(m),
+      Number(d),
+      Number(hh),
+      Number(mm),
+      timeZone,
+      Number(ss || "0"),
+      0
+    );
+  }
+  return new Date(trimmed);
+}
+
+export function validateAvailabilityWindow(params: {
+  startsAt: Date;
+  endsAt: Date;
+  timeZone: string;
+  rule: { startTime: string; endTime: string; isActive: boolean } | null;
+  exception: {
+    isBlocked: boolean;
+    customStartTime: string | null;
+    customEndTime: string | null;
+    reason: string | null;
+  } | null;
+}): void {
+  const { startsAt, endsAt, timeZone, rule, exception } = params;
+
   if (exception?.isBlocked) {
     throw new Error(
       exception.reason
@@ -52,6 +168,79 @@ async function assertDateNotBlocked(tenantId: string, startsAt: Date, timeZone: 
         : "Esta fecha está bloqueada y no admite citas."
     );
   }
+
+  const startParts = getZonedDateTimeParts(startsAt, timeZone);
+  const hasCustomHours = Boolean(
+    exception && !exception.isBlocked && exception.customStartTime && exception.customEndTime
+  );
+
+  let startStr: string;
+  let endStr: string;
+  if (hasCustomHours) {
+    startStr = exception!.customStartTime!;
+    endStr = exception!.customEndTime!;
+  } else if (rule?.isActive) {
+    startStr = rule.startTime;
+    endStr = rule.endTime;
+  } else {
+    throw new Error(
+      `No hay atención disponible los días ${DAY_NAMES_ES[startParts.dayOfWeek]}. Por favor elige un día y horario dentro del horario laboral.`
+    );
+  }
+
+  const open = parseHHMM(startStr);
+  const close = parseHHMM(endStr);
+  const windowStart = zonedDateTimeToUtc(
+    startParts.year,
+    startParts.month,
+    startParts.day,
+    open.hour,
+    open.minute,
+    timeZone
+  );
+  const windowEnd = zonedDateTimeToUtc(
+    startParts.year,
+    startParts.month,
+    startParts.day,
+    close.hour,
+    close.minute,
+    timeZone
+  );
+
+  if (windowStart >= windowEnd) {
+    throw new Error("Horario laboral inválido para este día.");
+  }
+
+  if (startsAt < windowStart || endsAt > windowEnd) {
+    throw new Error(
+      `El horario seleccionado está fuera del horario laboral (${startStr} a ${endStr}). Por favor elige un horario dentro de la disponibilidad.`
+    );
+  }
+}
+
+async function assertWithinAvailability(
+  tenantId: string,
+  startsAt: Date,
+  endsAt: Date,
+  timeZone: string
+) {
+  const startParts = getZonedDateTimeParts(startsAt, timeZone);
+  const [exception, rule] = await Promise.all([
+    prisma.availabilityException.findUnique({
+      where: { tenantId_date: { tenantId, date: startParts.dateYmd } },
+    }),
+    prisma.availabilityRule.findUnique({
+      where: { tenantId_dayOfWeek: { tenantId, dayOfWeek: startParts.dayOfWeek } },
+    }),
+  ]);
+
+  validateAvailabilityWindow({
+    startsAt,
+    endsAt,
+    timeZone,
+    rule,
+    exception,
+  });
 }
 
 export async function getAvailableSlots(params: {
@@ -64,26 +253,33 @@ export async function getAvailableSlots(params: {
   slots: TimeSlot[];
   reason?: string;
 }> {
-  const service = params.serviceId
-    ? await prisma.service.findFirst({
-        where: { id: params.serviceId, tenantId: params.tenantId, isActive: true },
-      })
-    : await prisma.service.findFirst({
-        where: { tenantId: params.tenantId, isActive: true },
-        orderBy: { createdAt: "asc" },
-      });
+  const [service, tenant] = await Promise.all([
+    params.serviceId
+      ? prisma.service.findFirst({
+          where: { id: params.serviceId, tenantId: params.tenantId, isActive: true },
+        })
+      : prisma.service.findFirst({
+          where: { tenantId: params.tenantId, isActive: true },
+          orderBy: { createdAt: "asc" },
+        }),
+    prisma.tenant.findUnique({
+      where: { id: params.tenantId },
+      select: { timezone: true },
+    }),
+  ]);
 
   if (!service) {
     return { date: params.dateStr, service: null, slots: [], reason: "No hay servicios activos configurados." };
   }
+
+  const timeZone = tenant?.timezone || "America/Mexico_City";
 
   const [year, month, day] = params.dateStr.split("-").map(Number);
   if (!year || !month || !day) {
     return { date: params.dateStr, service, slots: [], reason: "Formato de fecha inválido. Usa YYYY-MM-DD." };
   }
 
-  const targetDate = new Date(year, month - 1, day, 0, 0, 0, 0);
-  const dayOfWeek = targetDate.getDay();
+  const dayOfWeek = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 
   // Check exception first
   const exception = await prisma.availabilityException.findUnique({
@@ -103,12 +299,16 @@ export async function getAvailableSlots(params: {
     where: { tenantId_dayOfWeek: { tenantId: params.tenantId, dayOfWeek } },
   });
 
-  const startStr = exception?.customStartTime || rule?.startTime;
-  const endStr = exception?.customEndTime || rule?.endTime;
+  const hasCustomHours = Boolean(
+    exception && !exception.isBlocked && exception.customStartTime && exception.customEndTime
+  );
 
-  if (!exception && (!rule || !rule.isActive)) {
+  if (!hasCustomHours && (!rule || !rule.isActive)) {
     return { date: params.dateStr, service, slots: [], reason: "No hay atención este día de la semana." };
   }
+
+  const startStr = hasCustomHours ? exception!.customStartTime! : rule!.startTime;
+  const endStr = hasCustomHours ? exception!.customEndTime! : rule!.endTime;
 
   if (!startStr || !endStr) {
     return { date: params.dateStr, service, slots: [], reason: "Horario no configurado." };
@@ -117,8 +317,8 @@ export async function getAvailableSlots(params: {
   const startMinutes = parseTimeToMinutes(startStr);
   const endMinutes = parseTimeToMinutes(endStr);
 
-  const dayStart = new Date(year, month - 1, day, 0, 0, 0, 0);
-  const dayEnd = new Date(year, month - 1, day, 23, 59, 59, 999);
+  const dayStart = zonedDateTimeToUtc(year, month, day, 0, 0, timeZone, 0, 0);
+  const dayEnd = zonedDateTimeToUtc(year, month, day, 23, 59, timeZone, 59, 999);
 
   const [existingAppointments, googleBusy] = await Promise.all([
     prisma.appointment.findMany({
@@ -141,7 +341,9 @@ export async function getAvailableSlots(params: {
   const now = new Date();
 
   for (let m = startMinutes; m + service.durationMinutes <= endMinutes; m += step) {
-    const slotStart = new Date(year, month - 1, day, Math.floor(m / 60), m % 60, 0, 0);
+    const slotH = Math.floor(m / 60);
+    const slotM = m % 60;
+    const slotStart = zonedDateTimeToUtc(year, month, day, slotH, slotM, timeZone);
     const slotEnd = new Date(slotStart.getTime() + service.durationMinutes * 60 * 1000);
 
     if (slotStart <= now) continue;
@@ -151,8 +353,8 @@ export async function getAvailableSlots(params: {
     );
 
     if (!overlaps) {
-      const hh = String(slotStart.getHours()).padStart(2, "0");
-      const mm = String(slotStart.getMinutes()).padStart(2, "0");
+      const hh = String(slotH).padStart(2, "0");
+      const mm = String(slotM).padStart(2, "0");
       slots.push({
         startsAt: slotStart.toISOString(),
         endsAt: slotEnd.toISOString(),
@@ -166,6 +368,94 @@ export async function getAvailableSlots(params: {
     service: { id: service.id, name: service.name, durationMinutes: service.durationMinutes },
     slots,
   };
+}
+
+const GENERIC_CONTACT_NAMES = new Set([
+  "",
+  "cliente",
+  "visitante",
+  "visitante web",
+  "sin nombre",
+  "desconocido",
+]);
+
+export function normalizePersonName(name?: string | null): string {
+  return String(name || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+export function isGenericContactName(name?: string | null): boolean {
+  return GENERIC_CONTACT_NAMES.has(normalizePersonName(name));
+}
+
+export function pickMatchingContactByEmail<T extends { name: string | null }>(
+  candidates: T[],
+  incomingName?: string | null
+): T | null {
+  if (candidates.length === 0) return null;
+  if (isGenericContactName(incomingName)) return candidates[0];
+
+  const normalizedIncoming = normalizePersonName(incomingName);
+  const exactMatch = candidates.find(
+    (c) => normalizePersonName(c.name) === normalizedIncoming
+  );
+  if (exactMatch) return exactMatch;
+
+  const placeholderMatch = candidates.find((c) => isGenericContactName(c.name));
+  if (placeholderMatch) return placeholderMatch;
+
+  return null;
+}
+
+export async function findMatchingContactByEmail(
+  tenantId: string,
+  email?: string | null,
+  incomingName?: string | null
+) {
+  const cleanEmail = String(email || "").trim();
+  if (!cleanEmail) return null;
+
+  const candidates = await prisma.contact.findMany({
+    where: { tenantId, email: { equals: cleanEmail, mode: "insensitive" } },
+    orderBy: { createdAt: "asc" },
+  });
+
+  return pickMatchingContactByEmail(candidates, incomingName);
+}
+
+export function buildContactFillUpdate(
+  existing: { name: string | null; email: string | null; phone: string | null },
+  incoming: { contactName?: string; contactEmail?: string; contactPhone?: string }
+): { name?: string; email?: string; phone?: string } {
+  const data: { name?: string; email?: string; phone?: string } = {};
+  const cleanName = incoming.contactName?.trim();
+  const cleanEmail = incoming.contactEmail?.trim();
+  const cleanPhone = incoming.contactPhone?.trim();
+
+  if (cleanName && isGenericContactName(existing.name)) {
+    data.name = cleanName;
+  }
+  if (cleanEmail && !existing.email) {
+    data.email = cleanEmail;
+  }
+  if (cleanPhone && !existing.phone) {
+    data.phone = cleanPhone;
+  }
+
+  return data;
+}
+
+export const PAST_APPOINTMENT_ERROR =
+  "No se puede agendar una cita en una fecha u hora pasada. Por favor elige un horario futuro.";
+
+export function assertNotInPast(startsAt: Date, now: Date = new Date()): void {
+  if (startsAt.getTime() <= now.getTime()) {
+    throw new Error(PAST_APPOINTMENT_ERROR);
+  }
 }
 
 export async function bookAppointment(params: {
@@ -192,10 +482,11 @@ export async function bookAppointment(params: {
 
   if (!service) throw new Error("Servicio no encontrado");
 
-  const startsAt = new Date(params.startsAtIso);
+  const startsAt = parseStartsAtInTimezone(params.startsAtIso, tenant.timezone);
   if (isNaN(startsAt.getTime())) throw new Error("Fecha/hora inválida");
-  await assertDateNotBlocked(params.tenantId, startsAt, tenant.timezone);
+  assertNotInPast(startsAt);
   const endsAt = new Date(startsAt.getTime() + service.durationMinutes * 60 * 1000);
+  await assertWithinAvailability(params.tenantId, startsAt, endsAt, tenant.timezone);
 
   // Check overlap
   const conflict = await prisma.appointment.findFirst({
@@ -211,24 +502,39 @@ export async function bookAppointment(params: {
     throw new Error("Ese horario ya fue reservado. Por favor elige otro horario disponible.");
   }
 
-  // Update contact details if provided
-  const contact = await prisma.contact.update({
+  const validatedPhone = validateOptionalPhone(params.contactPhone);
+
+  const existingContact = await prisma.contact.findUnique({
     where: { id: params.contactId },
-    data: {
-      name: params.contactName || undefined,
-      email: params.contactEmail || undefined,
-      phone: params.contactPhone || undefined,
-    },
   });
+  if (!existingContact) {
+    throw new Error("Contacto no encontrado");
+  }
+
+  const fillData = buildContactFillUpdate(existingContact, {
+    ...params,
+    contactPhone: validatedPhone || undefined,
+  });
+  const contact =
+    Object.keys(fillData).length > 0
+      ? await prisma.contact.update({
+          where: { id: existingContact.id },
+          data: fillData,
+        })
+      : existingContact;
+
+  const bookedName = params.contactName?.trim() || contact.name || "Cliente";
+  const bookedEmail = params.contactEmail?.trim() || contact.email || undefined;
+  const bookedPhone = validatedPhone || contact.phone || undefined;
 
   // Sync to Google Calendar if connected
   const googleEventId = await createGoogleCalendarEvent({
     tenantId: params.tenantId,
-    summary: `${service.name} — ${contact.name || "Cliente"}`,
-    description: `Cita agendada vía Atendik.\nContacto: ${contact.name || "N/A"}\nEmail: ${contact.email || "N/A"}\nTeléfono: ${contact.phone || "N/A"}\nNotas: ${params.notes || ""}`,
+    summary: `${service.name} — ${bookedName}`,
+    description: `Cita agendada vía Atendik.\nContacto: ${bookedName}\nEmail: ${bookedEmail || "N/A"}\nTeléfono: ${bookedPhone || "N/A"}\nNotas: ${params.notes || ""}`,
     startsAt,
     endsAt,
-    attendeeEmail: contact.email,
+    attendeeEmail: bookedEmail,
   });
 
   const appointment = await prisma.appointment.create({
@@ -237,6 +543,7 @@ export async function bookAppointment(params: {
       contactId: contact.id,
       serviceId: service.id,
       conversationId: params.conversationId,
+      contactName: bookedName,
       startsAt,
       endsAt,
       status: AppointmentStatus.CONFIRMED,
@@ -261,8 +568,8 @@ export async function bookAppointment(params: {
     tenantId: params.tenantId,
     type: NotificationType.BOOKING,
     subject: `Nueva cita agendada: ${service.name}`,
-    body: `Cliente: ${contact.name || "Sin nombre"}\nEmail: ${contact.email || "N/A"}\nTeléfono: ${contact.phone || "N/A"}\nServicio: ${service.name}\nFecha: ${dateLabel}\nID de cita: ${appointment.id}`,
-    extraEmail: contact.email,
+    body: `Cliente: ${bookedName}\nEmail: ${bookedEmail || "N/A"}\nTeléfono: ${bookedPhone || "N/A"}\nServicio: ${service.name}\nFecha: ${dateLabel}\nID de cita: ${appointment.id}`,
+    extraEmail: bookedEmail,
   });
 
   return appointment;
@@ -331,10 +638,11 @@ export async function rescheduleAppointment(params: {
     }
   }
 
-  const newStartsAt = new Date(params.newStartsAtIso);
+  const newStartsAt = parseStartsAtInTimezone(params.newStartsAtIso, appt.tenant.timezone);
   if (isNaN(newStartsAt.getTime())) throw new Error("Nueva fecha/hora inválida.");
-  await assertDateNotBlocked(params.tenantId, newStartsAt, appt.tenant.timezone);
+  assertNotInPast(newStartsAt);
   const newEndsAt = new Date(newStartsAt.getTime() + appt.service.durationMinutes * 60 * 1000);
+  await assertWithinAvailability(params.tenantId, newStartsAt, newEndsAt, appt.tenant.timezone);
 
   const conflict = await prisma.appointment.findFirst({
     where: {
@@ -365,11 +673,13 @@ export async function rescheduleAppointment(params: {
     include: { service: true, contact: true },
   });
 
+  const attendeeName = appt.contactName || appt.contact.name || "cliente";
+
   await dispatchTenantNotification({
     tenantId: params.tenantId,
     type: NotificationType.RESCHEDULE,
     subject: `Cita reprogramada: ${appt.service.name}`,
-    body: `La cita de ${appt.contact.name || "cliente"} fue reprogramada para ${newStartsAt.toLocaleString("es-MX", { timeZone: appt.tenant.timezone, dateStyle: "full", timeStyle: "short" })}.`,
+    body: `La cita de ${attendeeName} fue reprogramada para ${newStartsAt.toLocaleString("es-MX", { timeZone: appt.tenant.timezone, dateStyle: "full", timeStyle: "short" })}.`,
     extraEmail: appt.contact.email,
   });
 
@@ -413,11 +723,13 @@ export async function cancelAppointment(params: {
     include: { service: true, contact: true },
   });
 
+  const attendeeName = appt.contactName || appt.contact.name || "cliente";
+
   await dispatchTenantNotification({
     tenantId: params.tenantId,
     type: NotificationType.CANCELLATION,
     subject: `Cita cancelada: ${appt.service.name}`,
-    body: `La cita de ${appt.contact.name || "cliente"} (${appt.startsAt.toLocaleString("es-MX", { timeZone: appt.tenant.timezone, dateStyle: "medium", timeStyle: "short" })}) fue cancelada. Motivo: ${params.reason || "No especificado"}.`,
+    body: `La cita de ${attendeeName} (${appt.startsAt.toLocaleString("es-MX", { timeZone: appt.tenant.timezone, dateStyle: "medium", timeStyle: "short" })}) fue cancelada. Motivo: ${params.reason || "No especificado"}.`,
     extraEmail: appt.contact.email,
   });
 

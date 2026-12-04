@@ -60,6 +60,19 @@ const nextConfig: NextConfig = {
         headers: [noindexHeader],
       },
       {
+        source: "/(dashboard|superadmin)/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store, no-cache, must-revalidate, max-age=0",
+          },
+          {
+            key: "Pragma",
+            value: "no-cache",
+          },
+        ],
+      },
+      {
         source: "/(login|register|forgot-password|reset-password)",
         headers: [noindexHeader],
       },

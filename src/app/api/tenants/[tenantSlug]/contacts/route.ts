@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import {
+  validateOptionalEmail,
+  validateOptionalPhone,
+  validateRequiredName,
+} from "@/lib/validation";
 
 export async function GET(
   _request: NextRequest,
@@ -49,13 +54,60 @@ export async function PATCH(
       return NextResponse.json({ error: "ID de contacto requerido" }, { status: 400 });
     }
 
+    let validatedName: string | undefined = undefined;
+    if (body.name !== undefined) {
+      try {
+        validatedName = validateRequiredName(
+          typeof body.name === "string" || body.name === null ? body.name : String(body.name)
+        );
+      } catch (err) {
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : "Nombre inválido" },
+          { status: 400 }
+        );
+      }
+    }
+
+    let validatedEmail: string | null | undefined = undefined;
+    if (body.email !== undefined) {
+      try {
+        validatedEmail = validateOptionalEmail(
+          typeof body.email === "string" || body.email === null ? body.email : String(body.email)
+        );
+      } catch (err) {
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : "Correo inválido" },
+          { status: 400 }
+        );
+      }
+    }
+
+    let validatedPhone: string | null | undefined = undefined;
+    if (body.phone !== undefined) {
+      try {
+        validatedPhone = validateOptionalPhone(
+          typeof body.phone === "string" || body.phone === null ? body.phone : String(body.phone)
+        );
+      } catch (err) {
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : "Teléfono inválido" },
+          { status: 400 }
+        );
+      }
+    }
+
     const updated = await prisma.contact.updateMany({
       where: { id: contactId, tenantId: tenant.id },
       data: {
-        name: body.name ?? undefined,
-        email: body.email ?? undefined,
-        phone: body.phone ?? undefined,
-        notes: body.notes ?? undefined,
+        name: body.name !== undefined ? validatedName : undefined,
+        email: body.email !== undefined ? validatedEmail : undefined,
+        phone: body.phone !== undefined ? validatedPhone : undefined,
+        notes:
+          body.notes !== undefined
+            ? typeof body.notes === "string"
+              ? body.notes.trim() || null
+              : null
+            : undefined,
       },
     });
 

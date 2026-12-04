@@ -16,6 +16,11 @@ import {
   labelClass,
   textareaClass,
 } from "@/components/ui/brevo";
+import {
+  validateOptionalEmail,
+  validateOptionalPhone,
+  validateRequiredName,
+} from "@/lib/validation";
 
 interface ContactRow {
   id: string;
@@ -45,10 +50,15 @@ export default function ContactsPage() {
   const [editEmail, setEditEmail] = useState("");
   const [editPhone, setEditPhone] = useState("");
   const [editNotes, setEditNotes] = useState("");
+  const [editError, setEditError] = useState("");
   const [saving, setSaving] = useState(false);
 
   const loadContacts = useCallback(async () => {
     const res = await fetch(`/api/tenants/${tenantSlug}/contacts`);
+    if (res.status === 401) {
+      window.location.replace("/login");
+      return;
+    }
     if (res.ok) {
       const d = await res.json();
       setContacts(d.contacts || []);
@@ -65,31 +75,47 @@ export default function ContactsPage() {
     setEditEmail(c.email || "");
     setEditPhone(c.phone || "");
     setEditNotes(c.notes || "");
+    setEditError("");
     setFeedback(null);
   }
 
   async function saveEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editing) return;
-    setSaving(true);
+    setEditError("");
     setFeedback(null);
+
+    let validName: string;
+    let validEmail: string | null;
+    let validPhone: string | null;
+    try {
+      validName = validateRequiredName(editName);
+      validEmail = validateOptionalEmail(editEmail);
+      validPhone = validateOptionalPhone(editPhone);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : "Datos de contacto inválidos.");
+      return;
+    }
+
+    setSaving(true);
     try {
       const res = await fetch(`/api/tenants/${tenantSlug}/contacts`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: editing.id,
-          name: editName.trim() || null,
-          email: editEmail.trim() || null,
-          phone: editPhone.trim() || null,
+          name: validName,
+          email: validEmail,
+          phone: validPhone,
           notes: editNotes.trim() || null,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setFeedback({ tone: "danger", text: data.error || "No se pudo actualizar el contacto" });
+        setEditError(data.error || "No se pudo actualizar el contacto");
       } else {
         setEditing(null);
+        setEditError("");
         setFeedback({ tone: "success", text: "Contacto actualizado correctamente." });
         loadContacts();
       }
@@ -218,6 +244,7 @@ export default function ContactsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[1px]">
           <form
             onSubmit={saveEdit}
+            noValidate
             className="w-full max-w-md space-y-4 rounded-2xl border border-app-border bg-white p-6 shadow-xl"
           >
             <div className="flex items-center justify-between gap-2 border-b border-app-divider pb-3">
@@ -232,41 +259,73 @@ export default function ContactsPage() {
               </button>
             </div>
             <div>
-              <label className={labelClass}>Nombre</label>
+              <label htmlFor="edit-contact-name" className={labelClass}>
+                Nombre *
+              </label>
               <input
+                id="edit-contact-name"
                 type="text"
+                required
+                aria-required="true"
                 value={editName}
-                onChange={(e) => setEditName(e.target.value)}
+                onChange={(e) => {
+                  setEditName(e.target.value);
+                  setEditError("");
+                }}
                 className={inputClass}
               />
             </div>
             <div>
-              <label className={labelClass}>Correo</label>
+              <label htmlFor="edit-contact-email" className={labelClass}>
+                Correo
+              </label>
               <input
+                id="edit-contact-email"
                 type="email"
                 value={editEmail}
-                onChange={(e) => setEditEmail(e.target.value)}
+                onChange={(e) => {
+                  setEditEmail(e.target.value);
+                  setEditError("");
+                }}
                 className={inputClass}
               />
             </div>
             <div>
-              <label className={labelClass}>Teléfono</label>
+              <label htmlFor="edit-contact-phone" className={labelClass}>
+                Teléfono
+              </label>
               <input
-                type="text"
+                id="edit-contact-phone"
+                type="tel"
+                placeholder="+52 55 1234 5678"
                 value={editPhone}
-                onChange={(e) => setEditPhone(e.target.value)}
+                onChange={(e) => {
+                  setEditPhone(e.target.value);
+                  setEditError("");
+                }}
                 className={inputClass}
               />
             </div>
             <div>
-              <label className={labelClass}>Notas</label>
+              <label htmlFor="edit-contact-notes" className={labelClass}>
+                Notas
+              </label>
               <textarea
+                id="edit-contact-notes"
                 rows={3}
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
                 className={textareaClass}
               />
             </div>
+            {editError && (
+              <div
+                role="alert"
+                className="rounded-xl bg-[#fef2f2] px-3.5 py-2.5 text-[13px] text-red-900"
+              >
+                {editError}
+              </div>
+            )}
             <div className="flex justify-end gap-2.5 pt-2">
               <button
                 type="button"

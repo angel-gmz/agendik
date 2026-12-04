@@ -14,6 +14,12 @@ import {
   labelClass,
   textareaClass,
 } from "@/components/ui/brevo";
+import {
+  EMAIL_HTML_PATTERN,
+  HEX_COLOR_HTML_PATTERN,
+  PHONE_HTML_PATTERN,
+  getBusinessFieldErrors,
+} from "@/lib/validation";
 
 export default function AgentConfigPage() {
   const { tenantSlug } = useParams<{ tenantSlug: string }>();
@@ -75,6 +81,10 @@ export default function AgentConfigPage() {
 
   const loadConfig = useCallback(async () => {
     const r = await fetch(`/api/tenants/${tenantSlug}/agent`);
+    if (r.status === 401) {
+      window.location.replace("/login");
+      return;
+    }
     const data = await r.json();
     if (data.tenant) setTenant(data.tenant);
     if (data.agentConfig) setAgent(data.agentConfig);
@@ -115,11 +125,41 @@ export default function AgentConfigPage() {
     }
   }
 
+  const businessErrors = getBusinessFieldErrors({
+    name: tenant.name,
+    email: tenant.email,
+    phone: tenant.phone,
+    timezone: tenant.timezone,
+    primaryColor: tenant.primaryColor,
+  });
+  const hasBusinessErrors = Boolean(
+    businessErrors.name ||
+      businessErrors.email ||
+      businessErrors.phone ||
+      businessErrors.timezone ||
+      businessErrors.primaryColor
+  );
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setMsg("");
     setIsError(false);
+
+    if (hasBusinessErrors) {
+      const firstError =
+        businessErrors.name ||
+        businessErrors.email ||
+        businessErrors.phone ||
+        businessErrors.timezone ||
+        businessErrors.primaryColor ||
+        "Revisa los datos del consultorio.";
+      setIsError(true);
+      setMsg(firstError);
+      setActiveTab("business");
+      return;
+    }
+
+    setSaving(true);
     try {
       const payload: Record<string, unknown> = {
         tenant,
@@ -156,7 +196,7 @@ export default function AgentConfigPage() {
   }
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
+    <form onSubmit={handleSave} noValidate className="space-y-6">
       <PageHeader
         title="Agente y negocio"
         subtitle="Personaliza el comportamiento del recepcionista, el modelo de IA y los datos del consultorio"
@@ -267,18 +307,41 @@ export default function AgentConfigPage() {
       {activeTab === "business" && (
         <div className="max-w-3xl space-y-5 rounded-2xl border border-app-border bg-white p-6">
           <div>
-            <label className={labelClass}>Nombre del negocio o consultorio</label>
+            <label htmlFor="business-name" className={labelClass}>
+              Nombre del negocio o consultorio *
+            </label>
             <input
+              id="business-name"
               type="text"
+              required
+              pattern=".*\S.*"
+              aria-required="true"
+              aria-invalid={Boolean(businessErrors.name) || undefined}
               value={tenant.name}
-              onChange={(e) => setTenant({ ...tenant, name: e.target.value })}
-              className={inputClass}
+              onChange={(e) => {
+                setTenant({ ...tenant, name: e.target.value });
+                if (isError) {
+                  setMsg("");
+                  setIsError(false);
+                }
+              }}
+              className={`${inputClass} ${
+                businessErrors.name ? "!border-red-500 focus:!border-red-600 focus:!ring-red-600/15" : ""
+              }`}
             />
+            {businessErrors.name && (
+              <p role="alert" className="mt-1.5 text-[12px] font-medium text-red-700">
+                {businessErrors.name}
+              </p>
+            )}
           </div>
 
           <div>
-            <label className={labelClass}>Descripción</label>
+            <label htmlFor="business-description" className={labelClass}>
+              Descripción
+            </label>
             <textarea
+              id="business-description"
               rows={3}
               value={tenant.description}
               onChange={(e) => setTenant({ ...tenant, description: e.target.value })}
@@ -288,28 +351,73 @@ export default function AgentConfigPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelClass}>Correo</label>
+              <label htmlFor="business-email" className={labelClass}>
+                Correo
+              </label>
               <input
+                id="business-email"
                 type="email"
+                pattern={EMAIL_HTML_PATTERN}
+                placeholder="contacto@clinica.mx"
+                aria-invalid={Boolean(businessErrors.email) || undefined}
                 value={tenant.email}
-                onChange={(e) => setTenant({ ...tenant, email: e.target.value })}
-                className={inputClass}
+                onChange={(e) => {
+                  setTenant({ ...tenant, email: e.target.value });
+                  if (isError) {
+                    setMsg("");
+                    setIsError(false);
+                  }
+                }}
+                className={`${inputClass} ${
+                  businessErrors.email
+                    ? "!border-red-500 focus:!border-red-600 focus:!ring-red-600/15"
+                    : ""
+                }`}
               />
+              {businessErrors.email && (
+                <p role="alert" className="mt-1.5 text-[12px] font-medium text-red-700">
+                  {businessErrors.email}
+                </p>
+              )}
             </div>
             <div>
-              <label className={labelClass}>Teléfono</label>
+              <label htmlFor="business-phone" className={labelClass}>
+                Teléfono
+              </label>
               <input
-                type="text"
+                id="business-phone"
+                type="tel"
+                pattern={PHONE_HTML_PATTERN}
+                placeholder="+52 55 1234 5678"
+                aria-invalid={Boolean(businessErrors.phone) || undefined}
                 value={tenant.phone}
-                onChange={(e) => setTenant({ ...tenant, phone: e.target.value })}
-                className={inputClass}
+                onChange={(e) => {
+                  setTenant({ ...tenant, phone: e.target.value });
+                  if (isError) {
+                    setMsg("");
+                    setIsError(false);
+                  }
+                }}
+                className={`${inputClass} ${
+                  businessErrors.phone
+                    ? "!border-red-500 focus:!border-red-600 focus:!ring-red-600/15"
+                    : ""
+                }`}
               />
+              {businessErrors.phone && (
+                <p role="alert" className="mt-1.5 text-[12px] font-medium text-red-700">
+                  {businessErrors.phone}
+                </p>
+              )}
             </div>
           </div>
 
           <div>
-            <label className={labelClass}>Dirección</label>
+            <label htmlFor="business-address" className={labelClass}>
+              Dirección
+            </label>
             <input
+              id="business-address"
               type="text"
               value={tenant.address}
               onChange={(e) => setTenant({ ...tenant, address: e.target.value })}
@@ -319,30 +427,83 @@ export default function AgentConfigPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelClass}>Zona horaria</label>
+              <label htmlFor="business-timezone" className={labelClass}>
+                Zona horaria *
+              </label>
               <input
+                id="business-timezone"
                 type="text"
+                required
+                aria-required="true"
+                aria-invalid={Boolean(businessErrors.timezone) || undefined}
                 value={tenant.timezone}
-                onChange={(e) => setTenant({ ...tenant, timezone: e.target.value })}
-                className={`${inputClass} font-mono text-[13px]`}
+                onChange={(e) => {
+                  setTenant({ ...tenant, timezone: e.target.value });
+                  if (isError) {
+                    setMsg("");
+                    setIsError(false);
+                  }
+                }}
+                className={`${inputClass} font-mono text-[13px] ${
+                  businessErrors.timezone
+                    ? "!border-red-500 focus:!border-red-600 focus:!ring-red-600/15"
+                    : ""
+                }`}
               />
+              {businessErrors.timezone && (
+                <p role="alert" className="mt-1.5 text-[12px] font-medium text-red-700">
+                  {businessErrors.timezone}
+                </p>
+              )}
             </div>
             <div>
-              <label className={labelClass}>Color primario del widget</label>
+              <label htmlFor="business-color" className={labelClass}>
+                Color primario del widget
+              </label>
               <div className="flex items-center gap-2.5">
                 <input
                   type="color"
-                  value={tenant.primaryColor}
-                  onChange={(e) => setTenant({ ...tenant, primaryColor: e.target.value })}
+                  aria-label="Selector de color primario"
+                  value={
+                    /^#[0-9a-fA-F]{6}$/.test(tenant.primaryColor)
+                      ? tenant.primaryColor
+                      : "#1d734c"
+                  }
+                  onChange={(e) => {
+                    setTenant({ ...tenant, primaryColor: e.target.value });
+                    if (isError) {
+                      setMsg("");
+                      setIsError(false);
+                    }
+                  }}
                   className="h-10 w-12 cursor-pointer rounded-xl border border-app-input bg-white p-1"
                 />
                 <input
+                  id="business-color"
                   type="text"
+                  required
+                  pattern={HEX_COLOR_HTML_PATTERN}
+                  aria-invalid={Boolean(businessErrors.primaryColor) || undefined}
                   value={tenant.primaryColor}
-                  onChange={(e) => setTenant({ ...tenant, primaryColor: e.target.value })}
-                  className={`${inputClass} font-mono text-[13px]`}
+                  onChange={(e) => {
+                    setTenant({ ...tenant, primaryColor: e.target.value });
+                    if (isError) {
+                      setMsg("");
+                      setIsError(false);
+                    }
+                  }}
+                  className={`${inputClass} font-mono text-[13px] ${
+                    businessErrors.primaryColor
+                      ? "!border-red-500 focus:!border-red-600 focus:!ring-red-600/15"
+                      : ""
+                  }`}
                 />
               </div>
+              {businessErrors.primaryColor && (
+                <p role="alert" className="mt-1.5 text-[12px] font-medium text-red-700">
+                  {businessErrors.primaryColor}
+                </p>
+              )}
             </div>
           </div>
         </div>

@@ -1,7 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractSubdomain } from "./lib/subdomain";
 
+const SESSION_COOKIE_NAME = "agenteia_session";
+const NO_STORE_CACHE_CONTROL = "private, no-store, no-cache, must-revalidate, max-age=0";
+
 const domainCache = new Map<string, { slug: string | null; expiresAt: number }>();
+
+function isProtectedPath(pathname: string): boolean {
+  return (
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname === "/superadmin" ||
+    pathname.startsWith("/superadmin/")
+  );
+}
+
+function withNoStore(res: NextResponse): NextResponse {
+  res.headers.set("Cache-Control", NO_STORE_CACHE_CONTROL);
+  res.headers.set("Pragma", "no-cache");
+  return res;
+}
+
+function redirectToLogin(request: NextRequest): NextResponse {
+  const loginUrl = request.nextUrl.clone();
+  loginUrl.pathname = "/login";
+  loginUrl.search = "";
+  return withNoStore(NextResponse.redirect(loginUrl));
+}
 
 async function resolveCustomDomainSlug(
   request: NextRequest,
@@ -55,6 +80,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const hasSessionCookie = Boolean(request.cookies.get(SESSION_COOKIE_NAME)?.value);
+  if (isProtectedPath(pathname) && !hasSessionCookie) {
+    return redirectToLogin(request);
+  }
+
   const host = request.headers.get("host");
   const hostWithoutPort = (host || "").toLowerCase().split(":")[0];
   let tenantSlug = extractSubdomain(host);
@@ -74,15 +104,20 @@ export async function middleware(request: NextRequest) {
     }
 
     if (pathname === "/admin" || pathname === "/panel") {
+      if (!hasSessionCookie) {
+        return redirectToLogin(request);
+      }
       const url = request.nextUrl.clone();
       url.pathname = `/dashboard/${tenantSlug}`;
-      return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+      return withNoStore(NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
     }
 
-    return NextResponse.next({ request: { headers: requestHeaders } });
+    const res = NextResponse.next({ request: { headers: requestHeaders } });
+    return isProtectedPath(pathname) ? withNoStore(res) : res;
   }
 
-  return NextResponse.next();
+  const res = NextResponse.next();
+  return isProtectedPath(pathname) ? withNoStore(res) : res;
 }
 
 export const config = {

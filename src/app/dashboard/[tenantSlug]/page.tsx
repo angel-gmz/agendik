@@ -17,6 +17,10 @@ import {
   StatusBadge,
   btnPrimary,
 } from "@/components/ui/brevo";
+import {
+  formatAppointmentStatus,
+  getAppointmentStatusTone,
+} from "@/lib/appointment-status";
 
 interface OverviewData {
   tenant: {
@@ -68,6 +72,7 @@ interface OverviewData {
   }>;
   recentAppointments: Array<{
     id: string;
+    contactName?: string | null;
     startsAt: string;
     status: string;
     contact: { name: string | null; email: string | null };
@@ -408,7 +413,7 @@ export default function DashboardOverviewPage() {
                       {a.service.name}
                     </div>
                     <div className="mt-0.5 text-[13px] text-app-muted">
-                      {a.contact.name || "Cliente"} ·{" "}
+                      {a.contactName || a.contact.name || "Cliente"} ·{" "}
                       <span className="tabular-nums">
                         {new Date(a.startsAt).toLocaleString("es-MX", {
                           dateStyle: "medium",
@@ -417,7 +422,9 @@ export default function DashboardOverviewPage() {
                       </span>
                     </div>
                   </div>
-                  <StatusBadge tone="active">{a.status}</StatusBadge>
+                  <StatusBadge tone={getAppointmentStatusTone(a.status)}>
+                    {formatAppointmentStatus(a.status)}
+                  </StatusBadge>
                 </div>
               ))}
             </div>

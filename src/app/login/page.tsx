@@ -8,6 +8,7 @@ import { AtendikLogo } from "@/components/AtendikLogo";
 import { CalloutBanner, btnPrimary, inputClass, labelClass } from "@/components/ui/brevo";
 
 export default function LoginPage() {
+  const showDevDemoCredentials = process.env.NODE_ENV !== "production";
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -60,8 +61,11 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className={labelClass}>Correo</label>
+            <label htmlFor="login-email" className={labelClass}>
+              Correo
+            </label>
             <input
+              id="login-email"
               type="email"
               required
               autoComplete="email"
@@ -73,7 +77,9 @@ export default function LoginPage() {
           </div>
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <label className="text-[13px] font-medium text-app-ink">Contraseña</label>
+              <label htmlFor="login-password" className="text-[13px] font-medium text-app-ink">
+                Contraseña
+              </label>
               <Link
                 href="/forgot-password"
                 className="text-[13px] font-medium text-brand-700 hover:underline"
@@ -83,6 +89,7 @@ export default function LoginPage() {
             </div>
             <div className="relative">
               <input
+                id="login-password"
                 type={showPassword ? "text" : "password"}
                 required
                 autoComplete="current-password"
@@ -114,22 +121,24 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-6 rounded-xl bg-brand-50 px-4 py-3.5 text-[13px] text-app-secondary">
-          <div className="font-semibold text-app-ink">Cuenta demo de clínica</div>
-          <div className="mt-1 flex items-center justify-between gap-2">
-            <span className="font-mono text-[12px]">admin@agenteia.local / admin1234</span>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail("admin@agenteia.local");
-                setPassword("admin1234");
-              }}
-              className="shrink-0 font-medium text-brand-700 underline underline-offset-2"
-            >
-              Autocompletar
-            </button>
+        {showDevDemoCredentials && (
+          <div className="mt-6 rounded-xl bg-brand-50 px-4 py-3.5 text-[13px] text-app-secondary">
+            <div className="font-semibold text-app-ink">Cuenta demo de clínica</div>
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <span className="font-mono text-[12px]">admin@agenteia.local / admin1234</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail("admin@agenteia.local");
+                  setPassword("admin1234");
+                }}
+                className="shrink-0 font-medium text-brand-700 underline underline-offset-2"
+              >
+                Autocompletar
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         <p className="mt-6 text-center text-[14px] text-app-secondary">
           ¿Nuevo en Atendik?{" "}

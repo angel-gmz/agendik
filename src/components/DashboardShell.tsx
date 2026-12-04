@@ -27,6 +27,7 @@ import {
 import DashboardSupportWidget from "./DashboardSupportWidget";
 import { AtendikMark } from "./AtendikLogo";
 import { CalloutBanner, btnPrimary, btnSecondary, inputClass, labelClass } from "./ui/brevo";
+import { formatPlanName } from "@/lib/billing/labels";
 
 function toWorkspaceSlug(val: string) {
   return val
@@ -43,6 +44,7 @@ interface TenantSummary {
   name: string;
   slug: string;
   planCode: string;
+  planName?: string;
 }
 
 type DomainKey = "home" | "conversations" | "agenda" | "contacts" | "assistant" | "settings";
@@ -106,6 +108,7 @@ export default function DashboardShell({
   const [newWsSlug, setNewWsSlug] = useState("");
   const [newWsError, setNewWsError] = useState("");
   const [creatingWs, setCreatingWs] = useState(false);
+  const [sessionRevoked, setSessionRevoked] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
 
   const base = `/dashboard/${currentTenant.slug}`;
@@ -403,9 +406,45 @@ export default function DashboardShell({
     };
   }, [accountMenuOpen]);
 
+  useEffect(() => {
+    let active = true;
+    async function verifySession() {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        if (active && res.status === 401) {
+          setSessionRevoked(true);
+          window.location.replace("/login");
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    }
+    function handlePageShow(event: PageTransitionEvent) {
+      if (event.persisted) {
+        verifySession();
+      }
+    }
+    function handlePopState() {
+      verifySession();
+    }
+    window.addEventListener("pageshow", handlePageShow);
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", handlePageShow);
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
+
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    setAccountMenuOpen(false);
+    setMobileMenuOpen(false);
+    setSessionRevoked(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST", cache: "no-store" });
+    } finally {
+      window.location.href = "/login";
+    }
   }
 
   async function handleCreateWorkspace(e: React.FormEvent) {
@@ -507,6 +546,10 @@ export default function DashboardShell({
       : []),
   ];
 
+  if (sessionRevoked) {
+    return <div className="min-h-screen bg-white" />;
+  }
+
   return (
     <div className="flex min-h-screen bg-app-bg text-app-ink">
       {/* Leftmost Icon Rail — sticky full-viewport height so Settings & Avatar are ALWAYS visible */}
@@ -581,7 +624,7 @@ export default function DashboardShell({
                   </div>
                   <div className="truncate text-[12px] text-app-muted">{userEmail}</div>
                   <div className="mt-1.5 inline-flex rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-medium text-brand-700">
-                    Plan {currentTenant.planCode}
+                    Plan {currentTenant.planName || formatPlanName(currentTenant.planCode)}
                   </div>
                 </div>
 

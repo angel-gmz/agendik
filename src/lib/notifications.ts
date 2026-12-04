@@ -281,12 +281,13 @@ export async function processDueAppointmentReminders() {
 
       const reminderTemplateName = process.env.WHATSAPP_REMINDER_TEMPLATE_NAME?.trim();
       const reminderTemplateLang = process.env.WHATSAPP_REMINDER_TEMPLATE_LANG?.trim() || "es_MX";
+      const attendeeName = appt.contactName || appt.contact.name || "cliente";
 
       await dispatchTenantNotification({
         tenantId: rule.tenantId,
         type: NotificationType.REMINDER,
         subject: `Recordatorio de cita — ${rule.tenant.name}`,
-        body: `Hola ${appt.contact.name || "cliente"}, te recordamos tu cita de "${appt.service.name}" el ${dateStr}. Si necesitas reprogramar o cancelar, escríbenos por el chat.`,
+        body: `Hola ${attendeeName}, te recordamos tu cita de "${appt.service.name}" el ${dateStr}. Si necesitas reprogramar o cancelar, escríbenos por el chat.`,
         extraEmail: appt.contact.email,
         extraWhatsapp: appt.contact.phone || appt.contact.whatsappId,
         ...(reminderTemplateName
@@ -295,7 +296,7 @@ export async function processDueAppointmentReminders() {
                 name: reminderTemplateName,
                 languageCode: reminderTemplateLang,
                 bodyParams: [
-                  appt.contact.name || "cliente",
+                  attendeeName,
                   appt.service.name,
                   dateStr,
                   rule.tenant.name,

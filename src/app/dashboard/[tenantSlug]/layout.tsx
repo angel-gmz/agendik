@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUserWithTenants, requireTenantAccess } from "@/lib/auth";
 import DashboardShell from "@/components/DashboardShell";
 
+export const dynamic = "force-dynamic";
+
 export default async function DashboardLayout({
   children,
   params,
@@ -27,6 +29,7 @@ export default async function DashboardLayout({
     name: m.tenant.name,
     slug: m.tenant.slug,
     planCode: m.tenant.plan.code,
+    planName: m.tenant.plan.name,
   }));
 
   if (!userTenants.some((t) => t.id === access.tenant.id)) {
@@ -35,6 +38,7 @@ export default async function DashboardLayout({
       name: access.tenant.name,
       slug: access.tenant.slug,
       planCode: access.tenant.plan.code,
+      planName: access.tenant.plan.name,
     });
   }
 
@@ -50,6 +54,7 @@ export default async function DashboardLayout({
           name: access.tenant.name,
           slug: access.tenant.slug,
           planCode: access.tenant.plan.code,
+          planName: access.tenant.plan.name,
         }}
         userTenants={userTenants}
         userName={user.name}

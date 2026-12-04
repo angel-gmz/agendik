@@ -21,6 +21,13 @@ import {
   btnPrimary,
   btnSecondary,
 } from "@/components/ui/brevo";
+import {
+  formatBillingEventType,
+  formatBillingProvider,
+  formatBillingStatus,
+  formatPlanName,
+  getBillingStatusTone,
+} from "@/lib/billing/labels";
 
 interface PlanItem {
   id: string;
@@ -391,6 +398,9 @@ export default function BillingPage() {
       : process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
   const statusBadge = getStatusBadge(data.subscription);
+  const plansByCode = Object.fromEntries(
+    data.plans.map((p) => [p.code.toUpperCase(), p.name])
+  );
 
   const meters = [
     {
@@ -747,11 +757,17 @@ export default function BillingPage() {
                 ) : (
                   data.events.map((ev) => (
                     <tr key={ev.id} className="hover:bg-app-raised/50">
-                      <td className="px-5 py-4 font-medium text-app-ink">{ev.eventType}</td>
+                      <td className="px-5 py-4 font-medium text-app-ink">
+                        {formatBillingEventType(ev.eventType)}
+                      </td>
                       <td className="px-5 py-4 text-[13px] text-app-secondary">
                         <div className="flex items-center gap-2">
-                          {ev.planCode && <StatusBadge tone="neutral">{ev.planCode}</StatusBadge>}
-                          <span>{ev.provider}</span>
+                          {ev.planCode && (
+                            <StatusBadge tone="neutral">
+                              {formatPlanName(ev.planCode, plansByCode)}
+                            </StatusBadge>
+                          )}
+                          <span>{formatBillingProvider(ev.provider)}</span>
                         </div>
                       </td>
                       <td className="px-5 py-4 text-right font-medium tabular-nums text-app-ink">
@@ -760,18 +776,8 @@ export default function BillingPage() {
                           : "$0"}
                       </td>
                       <td className="px-5 py-4">
-                        <StatusBadge
-                          tone={
-                            ev.status === "PROCESSED" ||
-                            ev.status === "AUTHORIZED" ||
-                            ev.status === "ACTIVE"
-                              ? "active"
-                              : ev.status === "PENDING"
-                              ? "warning"
-                              : "neutral"
-                          }
-                        >
-                          {ev.status}
+                        <StatusBadge tone={getBillingStatusTone(ev.status)}>
+                          {formatBillingStatus(ev.status, ev.eventType)}
                         </StatusBadge>
                       </td>
                       <td className="px-5 py-4 text-right tabular-nums text-app-muted">

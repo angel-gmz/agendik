@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { LifeBuoy } from "lucide-react";
 import ChatWidgetClient from "./ChatWidgetClient";
+import { formatPlanName } from "@/lib/billing/labels";
 
 export default function DashboardSupportWidget({
   supportTenantSlug,
@@ -14,7 +15,7 @@ export default function DashboardSupportWidget({
   onClose,
 }: {
   supportTenantSlug: string;
-  currentTenant: { name: string; slug: string; planCode: string };
+  currentTenant: { name: string; slug: string; planCode: string; planName?: string };
   userName?: string | null;
   userEmail: string;
   isOpen: boolean;
@@ -36,7 +37,9 @@ export default function DashboardSupportWidget({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  const senderName = `${userName?.trim() || "Cliente"} (${currentTenant.name} · ${currentTenant.planCode})`;
+  const senderName = `${userName?.trim() || "Cliente"} (${currentTenant.name} · ${
+    currentTenant.planName || formatPlanName(currentTenant.planCode)
+  })`;
 
   return (
     <>

@@ -426,6 +426,7 @@ model Appointment {
   contactId          String
   serviceId          String
   conversationId     String?
+  contactName        String?
   startsAt           DateTime
   endsAt             DateTime
   status             AppointmentStatus @default(CONFIRMED)
