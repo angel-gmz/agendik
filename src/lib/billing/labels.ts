@@ -19,7 +19,12 @@ export const BILLING_EVENT_LABELS: Record<string, string> = {
   SUBSCRIPTION_AUTHORIZED: "Suscripción activada",
   SUBSCRIPTION_CANCEL_SCHEDULED: "Cancelación programada",
   SUBSCRIPTION_CANCELLED: "Suscripción cancelada",
+  SUBSCRIPTION_REACTIVATED: "Renovación reactivada",
   PLAN_UPDATED_DIRECT: "Cambio de plan aplicado",
+  PLAN_UPGRADED: "Plan mejorado (prorrateado)",
+  PLAN_DOWNGRADE_SCHEDULED: "Cambio de plan programado",
+  PLAN_DOWNGRADE_CANCELLED: "Cambio programado cancelado",
+  PLAN_CHANGED_IN_TRIAL: "Plan cambiado en periodo de prueba",
   STRIPE_CHECKOUT_COMPLETED: "Checkout completado en Stripe",
   STRIPE_SUBSCRIPTION_ACTIVE: "Suscripción activa",
   STRIPE_SUBSCRIPTION_TRIALING: "Suscripción en prueba",
@@ -75,9 +80,13 @@ const NON_PAYMENT_PROCESSED_EVENTS = new Set([
   "MP_CANCELED",
   "SUBSCRIPTION_CANCEL_SCHEDULED",
   "SUBSCRIPTION_CANCELLED",
+  "SUBSCRIPTION_REACTIVATED",
   "STRIPE_SUBSCRIPTION_CANCELED",
   "STRIPE_SUBSCRIPTION_UPDATED",
   "PLAN_UPDATED_DIRECT",
+  "PLAN_DOWNGRADE_SCHEDULED",
+  "PLAN_DOWNGRADE_CANCELLED",
+  "PLAN_CHANGED_IN_TRIAL",
 ]);
 
 export function formatBillingStatus(status: string, eventType?: string): string {

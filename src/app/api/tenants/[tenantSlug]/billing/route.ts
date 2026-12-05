@@ -19,7 +19,13 @@ export async function GET(
   try {
     const { tenantSlug } = await context.params;
     const accessResult = await requireTenantAccess(tenantSlug);
-    let tenant = accessResult.tenant;
+    let tenant = await prisma.tenant.findUnique({
+      where: { id: accessResult.tenant.id },
+      include: { plan: true, pendingPlan: true, agentConfig: true },
+    });
+    if (!tenant) {
+      return NextResponse.json({ error: "Tenant no encontrado" }, { status: 404 });
+    }
 
     let syncResult: ReconcileCheckoutsResult = {
       synced: false,
@@ -33,7 +39,7 @@ export async function GET(
       if (syncResult.synced) {
         const refreshed = await prisma.tenant.findUnique({
           where: { id: tenant.id },
-          include: { plan: true, agentConfig: true },
+          include: { plan: true, pendingPlan: true, agentConfig: true },
         });
         if (refreshed) {
           tenant = refreshed;
@@ -69,12 +75,24 @@ export async function GET(
           : null,
       subscription: {
         status: tenant.subscriptionStatus,
+        hasStripeSubscription: Boolean(tenant.stripeSubscriptionId),
         stripeCustomerId: tenant.stripeCustomerId,
         stripeSubscriptionId: tenant.stripeSubscriptionId,
         billingEmail: tenant.billingEmail || tenant.mpPayerEmail || tenant.email,
         cancelAtPeriodEnd: tenant.cancelAtPeriodEnd,
         currentPeriodEnd: tenant.currentPeriodEnd,
         trialEndsAt: tenant.trialEndsAt,
+        pendingPlan: tenant.pendingPlan
+          ? {
+              id: tenant.pendingPlan.id,
+              code: tenant.pendingPlan.code,
+              name: tenant.pendingPlan.name,
+              priceMonthlyCents: tenant.pendingPlan.priceMonthlyCents,
+              currency: tenant.pendingPlan.currency,
+            }
+          : null,
+        pendingPlanEffectiveAt: tenant.pendingPlanEffectiveAt,
+        stripeScheduleId: tenant.stripeScheduleId,
         ...access,
       },
       currentPlan: tenant.plan,

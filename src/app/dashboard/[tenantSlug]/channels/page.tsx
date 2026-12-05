@@ -375,6 +375,24 @@ export default function ChannelsPage() {
     }
   }
 
+  async function clearCustomDomain() {
+    setMsg("");
+    setErrMsg("");
+    const res = await fetch(`/api/tenants/${tenantSlug}/channels`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "custom_domain", customDomain: "" }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setCustomDomain("");
+      setMsg("Dominio personalizado eliminado.");
+      loadData();
+    } else {
+      setErrMsg(data.error || "Error eliminando dominio personalizado.");
+    }
+  }
+
   async function saveChannel(ch: ChannelRow, newToken?: string) {
     setMsg("");
     setErrMsg("");
@@ -595,13 +613,29 @@ export default function ChannelsPage() {
                 Crea un registro DNS <code className="font-mono">CNAME</code> apuntando a{" "}
                 <code className="font-mono">atendik.com</code>
               </p>
-              <button
-                type="submit"
-                disabled={planCode !== "ENTERPRISE"}
-                className={btnPrimary}
-              >
-                Guardar dominio
-              </button>
+              {planCode !== "ENTERPRISE" && customDomain && (
+                <p className="text-[12px] text-amber-800">
+                  Tu dominio personalizado está inactivo porque tu plan actual no es Enterprise.
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="submit"
+                  disabled={planCode !== "ENTERPRISE"}
+                  className={btnPrimary}
+                >
+                  Guardar dominio
+                </button>
+                {planCode !== "ENTERPRISE" && customDomain && (
+                  <button
+                    type="button"
+                    onClick={clearCustomDomain}
+                    className={btnDangerGhost}
+                  >
+                    Quitar dominio
+                  </button>
+                )}
+              </div>
             </form>
           </div>
         </div>

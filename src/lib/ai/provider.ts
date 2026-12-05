@@ -49,9 +49,13 @@ export interface ResolvedAiRuntime {
   usingByok: boolean;
 }
 
-export function resolveAiRuntime(config: AgentConfig | null): ResolvedAiRuntime {
-  const byokKey = decryptSecret(config?.byokApiKeyEncrypted);
-  const usingByok = Boolean(byokKey);
+export function resolveAiRuntime(
+  config: AgentConfig | null,
+  options?: { allowByok?: boolean }
+): ResolvedAiRuntime {
+  const allowByok = options?.allowByok ?? true;
+  const byokKey = allowByok ? decryptSecret(config?.byokApiKeyEncrypted) : null;
+  const usingByok = Boolean(allowByok && byokKey);
 
   // Non-BYOK tenants always run on the platform-managed provider & model
   const provider: AiProvider = usingByok

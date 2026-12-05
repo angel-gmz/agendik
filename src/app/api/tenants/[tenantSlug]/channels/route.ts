@@ -119,17 +119,18 @@ export async function PUT(
     }
 
     if (body.kind === "custom_domain") {
-      if (tenant.plan.code !== "ENTERPRISE") {
-        return NextResponse.json(
-          { error: "Los dominios personalizados requieren el plan Enterprise." },
-          { status: 403 }
-        );
-      }
       const raw = String(body.customDomain || "")
         .trim()
         .toLowerCase()
         .replace(/^https?:\/\//, "")
         .replace(/\/.*$/, "");
+
+      if (raw && tenant.plan.code !== "ENTERPRISE") {
+        return NextResponse.json(
+          { error: "Los dominios personalizados requieren el plan Red y Agencias (Enterprise)." },
+          { status: 403 }
+        );
+      }
 
       if (raw && !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(raw)) {
         return NextResponse.json({ error: "Formato de dominio inválido" }, { status: 400 });

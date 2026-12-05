@@ -33,6 +33,15 @@ async function main() {
       `ALTER TABLE "Tenant" ADD COLUMN IF NOT EXISTS "cancelAtPeriodEnd" BOOLEAN NOT NULL DEFAULT false;`
     );
     await prisma.$executeRawUnsafe(
+      `ALTER TABLE "Tenant" ADD COLUMN IF NOT EXISTS "pendingPlanId" TEXT;`
+    );
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "Tenant" ADD COLUMN IF NOT EXISTS "pendingPlanEffectiveAt" TIMESTAMP(3);`
+    );
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "Tenant" ADD COLUMN IF NOT EXISTS "stripeScheduleId" TEXT;`
+    );
+    await prisma.$executeRawUnsafe(
       `CREATE UNIQUE INDEX IF NOT EXISTS "Tenant_stripeCustomerId_key" ON "Tenant"("stripeCustomerId");`
     );
     await prisma.$executeRawUnsafe(

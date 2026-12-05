@@ -224,6 +224,7 @@ export async function processIncomingMessage(
   const tenant = await prisma.tenant.findUnique({
     where: { id: input.tenantId },
     include: {
+      plan: true,
       agentConfig: true,
       services: { where: { isActive: true } },
     },
@@ -368,7 +369,9 @@ export async function processIncomingMessage(
     };
   }
 
-  const runtime = resolveAiRuntime(tenant.agentConfig);
+  const runtime = resolveAiRuntime(tenant.agentConfig, {
+    allowByok: tenant.plan.allowByok,
+  });
 
   // If no live API key configured, use local simulator
   if (!runtime.isLive || !runtime.languageModel) {

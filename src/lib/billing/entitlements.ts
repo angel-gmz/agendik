@@ -1,5 +1,7 @@
 import { ChannelType, Plan, SubscriptionStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { decryptSecret } from "../crypto";
+import { getTenantUsageSummary } from "../usage";
 
 export interface EntitlementCheck {
   allowed: boolean;
@@ -157,4 +159,83 @@ export async function getTenantResourceCounts(tenantId: string) {
   ]);
 
   return { activeChannels, knowledgeDocs, teamMembers };
+}
+
+export interface DowngradeResourceImpact {
+  activeChannels: number;
+  maxChannels: number;
+  excessChannels: number;
+  knowledgeDocs: number;
+  maxKnowledgeDocs: number;
+  excessKnowledgeDocs: number;
+  teamMembers: number;
+  maxTeamMembers: number;
+  excessTeamMembers: number;
+  monthlyMessagesUsed: number;
+  targetMessageLimit: number;
+  exceedsMonthlyMessages: boolean;
+  monthlyTokensUsed: number;
+  targetTokenLimit: number;
+  exceedsMonthlyTokens: boolean;
+  losesByok: boolean;
+  losesCustomDomain: boolean;
+  blockedByChannels: boolean;
+  blockReason: string | null;
+}
+
+export async function getDowngradeResourceImpact(
+  tenantId: string,
+  currentPlan: Plan,
+  targetPlan: Plan
+): Promise<DowngradeResourceImpact> {
+  const [counts, usage, tenantInfo] = await Promise.all([
+    getTenantResourceCounts(tenantId),
+    getTenantUsageSummary(tenantId),
+    prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: {
+        customDomain: true,
+        agentConfig: { select: { byokApiKeyEncrypted: true } },
+      },
+    }),
+  ]);
+
+  const excessChannels = Math.max(0, counts.activeChannels - targetPlan.maxChannels);
+  const excessKnowledgeDocs = Math.max(0, counts.knowledgeDocs - targetPlan.maxKnowledgeDocs);
+  const excessTeamMembers = Math.max(0, counts.teamMembers - targetPlan.maxTeamMembers);
+  const blockedByChannels = excessChannels > 0;
+
+  return {
+    activeChannels: counts.activeChannels,
+    maxChannels: targetPlan.maxChannels,
+    excessChannels,
+    knowledgeDocs: counts.knowledgeDocs,
+    maxKnowledgeDocs: targetPlan.maxKnowledgeDocs,
+    excessKnowledgeDocs,
+    teamMembers: counts.teamMembers,
+    maxTeamMembers: targetPlan.maxTeamMembers,
+    excessTeamMembers,
+    monthlyMessagesUsed: usage.messagesCount,
+    targetMessageLimit: targetPlan.monthlyMessageLimit,
+    exceedsMonthlyMessages: usage.messagesCount >= targetPlan.monthlyMessageLimit,
+    monthlyTokensUsed: usage.totalTokens,
+    targetTokenLimit: targetPlan.monthlyTokenLimit,
+    exceedsMonthlyTokens: usage.totalTokens >= targetPlan.monthlyTokenLimit,
+    losesByok: Boolean(
+      currentPlan.allowByok &&
+        !targetPlan.allowByok &&
+        decryptSecret(tenantInfo?.agentConfig?.byokApiKeyEncrypted)
+    ),
+    losesCustomDomain: Boolean(
+      currentPlan.code === "ENTERPRISE" &&
+        targetPlan.code !== "ENTERPRISE" &&
+        tenantInfo?.customDomain
+    ),
+    blockedByChannels,
+    blockReason: blockedByChannels
+      ? `Actualmente tienes ${counts.activeChannels} canales activos y el plan ${targetPlan.name} permite hasta ${targetPlan.maxChannels}. Desactiva ${excessChannels} ${
+          excessChannels === 1 ? "canal" : "canales"
+        } antes de cambiar a este plan.`
+      : null,
+  };
 }

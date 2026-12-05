@@ -6,6 +6,9 @@ import {
   cancelStripeSubscription,
   extractSubscriptionAmountAndCurrency,
   extractSubscriptionPeriodEnd,
+  extractSubscriptionScheduleId,
+  extractSubscriptionTrialEnd,
+  isSimulatedSubscriptionId,
   isStripeConfigured,
   mapStripeStatusToSubscriptionStatus,
   retrieveStripeCheckoutSession,
@@ -27,11 +30,6 @@ export interface ReconcileCheckoutsResult {
   pendingCheckout: PendingCheckoutInfo | null;
 }
 
-function isSimulatedSubscriptionId(id?: string | null): boolean {
-  if (!id) return false;
-  return id.startsWith("stripe_sim_") || id.startsWith("mp_sim_");
-}
-
 function parsePlanCode(value?: string | null): PlanCode | null {
   const upper = String(value || "").trim().toUpperCase();
   if (Object.values(PlanCode).includes(upper as PlanCode)) {
@@ -40,32 +38,39 @@ function parsePlanCode(value?: string | null): PlanCode | null {
   return null;
 }
 
+export async function resolvePlanByStripePriceId(priceId: string): Promise<Plan | null> {
+  const cleanPriceId = priceId.trim();
+  if (!cleanPriceId) return null;
+
+  const byPriceId = await prisma.plan.findFirst({
+    where: { stripePriceId: cleanPriceId },
+  });
+  if (byPriceId) return byPriceId;
+
+  for (const code of Object.values(PlanCode)) {
+    if (process.env[`STRIPE_PRICE_${code}`]?.trim() === cleanPriceId) {
+      const byEnvCode = await prisma.plan.findUnique({ where: { code } });
+      if (byEnvCode) return byEnvCode;
+    }
+  }
+
+  return null;
+}
+
 export async function resolvePlanForStripeSubscription(
   sub: Stripe.Subscription,
   fallbackPlanId?: string | null
 ): Promise<Plan | null> {
-  const metaPlanCode = parsePlanCode(sub.metadata?.planCode);
-  if (metaPlanCode) {
-    const byCode = await prisma.plan.findUnique({ where: { code: metaPlanCode } });
-    if (byCode) return byCode;
-  }
-
+  // 1. Always trust the actual Stripe Price ID on the subscription first
+  // (e.g. when a customer changes plan in the Stripe Billing Portal, metadata is not updated).
   const firstPrice = sub.items?.data?.[0]?.price;
   const priceId = firstPrice?.id;
   if (priceId) {
-    const byPriceId = await prisma.plan.findFirst({
-      where: { stripePriceId: priceId },
-    });
-    if (byPriceId) return byPriceId;
-
-    for (const code of Object.values(PlanCode)) {
-      if (process.env[`STRIPE_PRICE_${code}`]?.trim() === priceId) {
-        const byEnvCode = await prisma.plan.findUnique({ where: { code } });
-        if (byEnvCode) return byEnvCode;
-      }
-    }
+    const byPrice = await resolvePlanByStripePriceId(priceId);
+    if (byPrice) return byPrice;
   }
 
+  // 2. Product metadata fallback
   if (
     firstPrice?.product &&
     typeof firstPrice.product === "object" &&
@@ -77,6 +82,13 @@ export async function resolvePlanForStripeSubscription(
       const byProdCode = await prisma.plan.findUnique({ where: { code: prodPlanCode } });
       if (byProdCode) return byProdCode;
     }
+  }
+
+  // 3. Subscription metadata fallback (used for dynamic price_data checkouts)
+  const metaPlanCode = parsePlanCode(sub.metadata?.planCode);
+  if (metaPlanCode) {
+    const byCode = await prisma.plan.findUnique({ where: { code: metaPlanCode } });
+    if (byCode) return byCode;
   }
 
   if (fallbackPlanId) {
@@ -121,6 +133,8 @@ export async function applyStripeSubscriptionToTenant(params: {
     name: string;
     email: string | null;
     planId: string;
+    pendingPlanId?: string | null;
+    trialEndsAt?: Date | null;
     stripeCustomerId: string | null;
     stripeSubscriptionId: string | null;
     billingEmail: string | null;
@@ -152,11 +166,19 @@ export async function applyStripeSubscriptionToTenant(params: {
     params.eventType || `STRIPE_SUBSCRIPTION_${mappedStatus.toUpperCase()}`;
   const eventExternalId = params.externalEventId || subscription.id;
 
-  const isStaleSubscription =
-    tenant.subscriptionStatus === SubscriptionStatus.ACTIVE &&
+  const isLiveStatus =
+    mappedStatus === SubscriptionStatus.ACTIVE ||
+    mappedStatus === SubscriptionStatus.TRIALING;
+
+  const tenantHasLiveSub =
     Boolean(tenant.stripeSubscriptionId) &&
+    (tenant.subscriptionStatus === SubscriptionStatus.ACTIVE ||
+      tenant.subscriptionStatus === SubscriptionStatus.TRIALING);
+
+  const isStaleSubscription =
+    tenantHasLiveSub &&
     tenant.stripeSubscriptionId !== subscription.id &&
-    mappedStatus !== SubscriptionStatus.ACTIVE;
+    !isLiveStatus;
 
   if (isStaleSubscription) {
     const existingStaleEvent = await prisma.billingEvent.findFirst({
@@ -195,10 +217,10 @@ export async function applyStripeSubscriptionToTenant(params: {
   }
 
   const isNewlyActivatedSubscription =
-    mappedStatus === SubscriptionStatus.ACTIVE &&
+    isLiveStatus &&
     (tenant.stripeSubscriptionId !== subscription.id ||
       tenant.planId !== targetPlan.id ||
-      tenant.subscriptionStatus !== SubscriptionStatus.ACTIVE);
+      tenant.subscriptionStatus !== mappedStatus);
 
   const isNewlyCanceledSubscription =
     mappedStatus === SubscriptionStatus.CANCELED &&
@@ -223,20 +245,39 @@ export async function applyStripeSubscriptionToTenant(params: {
       ? subscription.customer
       : subscription.customer?.id || tenant.stripeCustomerId;
 
+  const trialEndFromSub = extractSubscriptionTrialEnd(subscription);
+  const scheduleId = extractSubscriptionScheduleId(subscription);
+
   const periodEnd =
     extractSubscriptionPeriodEnd(subscription) ||
-    (mappedStatus === SubscriptionStatus.ACTIVE
+    (mappedStatus === SubscriptionStatus.TRIALING && trialEndFromSub
+      ? trialEndFromSub
+      : mappedStatus === SubscriptionStatus.ACTIVE
       ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
       : null);
 
   const shouldUpdateTenant =
-    mappedStatus === SubscriptionStatus.ACTIVE ||
+    isLiveStatus ||
     tenant.stripeSubscriptionId === subscription.id ||
-    tenant.subscriptionStatus !== SubscriptionStatus.ACTIVE;
+    (tenant.subscriptionStatus !== SubscriptionStatus.ACTIVE &&
+      tenant.subscriptionStatus !== SubscriptionStatus.TRIALING);
 
   const cancelAtPeriodEnd = Boolean(
     subscription.cancel_at_period_end && mappedStatus !== SubscriptionStatus.CANCELED
   );
+
+  const shouldClearPending =
+    !scheduleId ||
+    mappedStatus === SubscriptionStatus.CANCELED ||
+    Boolean(tenant.pendingPlanId && tenant.pendingPlanId === targetPlan.id);
+
+  const trialEndsAtUpdate =
+    mappedStatus === SubscriptionStatus.TRIALING
+      ? { trialEndsAt: trialEndFromSub ?? tenant.trialEndsAt ?? null }
+      : mappedStatus === SubscriptionStatus.ACTIVE ||
+        mappedStatus === SubscriptionStatus.CANCELED
+      ? { trialEndsAt: null }
+      : {};
 
   if (shouldUpdateTenant) {
     await prisma.tenant.update({
@@ -251,12 +292,19 @@ export async function applyStripeSubscriptionToTenant(params: {
         currentPeriodEnd:
           mappedStatus === SubscriptionStatus.CANCELED ? null : periodEnd,
         cancelAtPeriodEnd,
-        ...(mappedStatus === SubscriptionStatus.ACTIVE ? { trialEndsAt: null } : {}),
+        ...(shouldClearPending
+          ? {
+              pendingPlanId: null,
+              pendingPlanEffectiveAt: null,
+              stripeScheduleId: null,
+            }
+          : { stripeScheduleId: scheduleId }),
+        ...trialEndsAtUpdate,
       },
     });
   }
 
-  if (mappedStatus === SubscriptionStatus.ACTIVE) {
+  if (isLiveStatus) {
     if (params.checkoutSessionId) {
       await prisma.billingEvent.updateMany({
         where: {
@@ -350,13 +398,26 @@ export async function applyStripeSubscriptionToTenant(params: {
             ""
           );
           if (willSendActivationEmail) {
-            await sendTransactionalEmail(
-              notifyEmail,
-              `Tu plan ${targetPlan.name} en Atendik ya está activo`,
-              `Hola,\n\nConfirmamos la activación de tu plan ${targetPlan.name} ($${(
-                targetPlan.priceMonthlyCents / 100
-              ).toLocaleString("es-MX")} ${targetPlan.currency}/mes) para "${tenant.name}".\n\nPuedes administrar tu facturación y métodos de pago aquí: ${appUrl}/dashboard/${tenant.slug}/billing`
-            );
+            if (mappedStatus === SubscriptionStatus.TRIALING && trialEndFromSub) {
+              const firstChargeDate = trialEndFromSub.toLocaleDateString("es-MX", {
+                dateStyle: "long",
+              });
+              await sendTransactionalEmail(
+                notifyEmail,
+                `Plan ${targetPlan.name} confirmado en prueba gratis — Atendik`,
+                `Hola,\n\nConfirmamos tu suscripción al plan ${targetPlan.name} ($${(
+                  targetPlan.priceMonthlyCents / 100
+                ).toLocaleString("es-MX")} ${targetPlan.currency}/mes) para "${tenant.name}".\n\nSigues en periodo de prueba sin costo y tu primer cobro se realizará el ${firstChargeDate}.\n\nAdministra tu suscripción aquí: ${appUrl}/dashboard/${tenant.slug}/billing`
+              );
+            } else {
+              await sendTransactionalEmail(
+                notifyEmail,
+                `Tu plan ${targetPlan.name} en Atendik ya está activo`,
+                `Hola,\n\nConfirmamos la activación de tu plan ${targetPlan.name} ($${(
+                  targetPlan.priceMonthlyCents / 100
+                ).toLocaleString("es-MX")} ${targetPlan.currency}/mes) para "${tenant.name}".\n\nPuedes administrar tu facturación y métodos de pago aquí: ${appUrl}/dashboard/${tenant.slug}/billing`
+              );
+            }
           } else if (willSendCancellationEmail) {
             await sendTransactionalEmail(
               notifyEmail,
@@ -408,6 +469,8 @@ async function syncCheckoutSessionForTenant(params: {
     name: string;
     email: string | null;
     planId: string;
+    pendingPlanId?: string | null;
+    trialEndsAt?: Date | null;
     stripeCustomerId: string | null;
     stripeSubscriptionId: string | null;
     billingEmail: string | null;
@@ -559,7 +622,9 @@ export async function reconcileTenantPendingCheckouts(
     if (
       options?.checkAlreadyProcessed &&
       !options.sessionId &&
-      tenant.subscriptionStatus === SubscriptionStatus.ACTIVE
+      (tenant.subscriptionStatus === SubscriptionStatus.ACTIVE ||
+        (tenant.subscriptionStatus === SubscriptionStatus.TRIALING &&
+          Boolean(tenant.stripeSubscriptionId)))
     ) {
       const recentProcessed = await prisma.billingEvent.findFirst({
         where: {
@@ -661,4 +726,81 @@ export async function reconcileTenantPendingCheckouts(
     activatedPlanName: null,
     pendingCheckout: null,
   };
+}
+
+export async function syncStripeScheduleToTenant(
+  schedule: Stripe.SubscriptionSchedule
+): Promise<void> {
+  const subscriptionId =
+    typeof schedule.subscription === "string"
+      ? schedule.subscription
+      : schedule.subscription?.id || null;
+  const customerId =
+    typeof schedule.customer === "string"
+      ? schedule.customer
+      : schedule.customer?.id || null;
+
+  const tenant =
+    (await prisma.tenant.findFirst({ where: { stripeScheduleId: schedule.id } })) ||
+    (subscriptionId
+      ? await prisma.tenant.findFirst({ where: { stripeSubscriptionId: subscriptionId } })
+      : null) ||
+    (customerId
+      ? await prisma.tenant.findFirst({ where: { stripeCustomerId: customerId } })
+      : null);
+
+  if (!tenant) {
+    return;
+  }
+
+  if (
+    schedule.status === "released" ||
+    schedule.status === "completed" ||
+    schedule.status === "canceled"
+  ) {
+    await prisma.tenant.update({
+      where: { id: tenant.id },
+      data: {
+        pendingPlanId: null,
+        pendingPlanEffectiveAt: null,
+        stripeScheduleId: null,
+      },
+    });
+    return;
+  }
+
+  if (schedule.status === "active") {
+    const nowUnix = Math.floor(Date.now() / 1000);
+    const nextPhase = schedule.phases?.find((phase) => phase.start_date > nowUnix) || null;
+    if (!nextPhase) {
+      await prisma.tenant.update({
+        where: { id: tenant.id },
+        data: {
+          pendingPlanId: null,
+          pendingPlanEffectiveAt: null,
+          stripeScheduleId: schedule.id,
+        },
+      });
+      return;
+    }
+
+    const rawPrice = nextPhase.items?.[0]?.price;
+    const priceId = typeof rawPrice === "string" ? rawPrice : rawPrice?.id || "";
+    let pendingPlan = priceId ? await resolvePlanByStripePriceId(priceId) : null;
+    if (!pendingPlan && nextPhase.metadata?.planCode) {
+      const code = parsePlanCode(nextPhase.metadata.planCode);
+      if (code) {
+        pendingPlan = await prisma.plan.findUnique({ where: { code } });
+      }
+    }
+
+    await prisma.tenant.update({
+      where: { id: tenant.id },
+      data: {
+        pendingPlanId: pendingPlan?.id ?? null,
+        pendingPlanEffectiveAt: new Date(nextPhase.start_date * 1000),
+        stripeScheduleId: schedule.id,
+      },
+    });
+  }
 }

@@ -1,14 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
+  AlertTriangle,
+  ArrowRight,
   Check,
   CreditCard,
   ExternalLink,
   Loader2,
   RefreshCw,
   ShieldCheck,
+  X,
   XCircle,
 } from "lucide-react";
 import {
@@ -78,12 +82,22 @@ interface BillingData {
   } | null;
   subscription: {
     status: string;
+    hasStripeSubscription: boolean;
     stripeCustomerId: string | null;
     stripeSubscriptionId: string | null;
     billingEmail: string | null;
     cancelAtPeriodEnd: boolean;
     currentPeriodEnd: string | null;
     trialEndsAt: string | null;
+    pendingPlan: {
+      id: string;
+      code: "FREE" | "PRO" | "ENTERPRISE";
+      name: string;
+      priceMonthlyCents: number;
+      currency: string;
+    } | null;
+    pendingPlanEffectiveAt: string | null;
+    stripeScheduleId: string | null;
     isTrialing: boolean;
     isTrialExpired: boolean;
     trialDaysRemaining: number | null;
@@ -106,6 +120,78 @@ interface BillingData {
 function formatPrice(cents: number, currency = "MXN") {
   if (cents === 0) return "Gratis";
   return `$${(cents / 100).toLocaleString("es-MX")} ${currency}/mes`;
+}
+
+function formatMoney(cents: number, currency = "MXN") {
+  const abs = Math.abs(cents) / 100;
+  const formatted = abs.toLocaleString("es-MX", {
+    minimumFractionDigits: abs % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+  return `${cents < 0 ? "-" : ""}$${formatted} ${currency}`;
+}
+
+interface PlanPreviewSummary {
+  id: string;
+  code: "FREE" | "PRO" | "ENTERPRISE";
+  name: string;
+  priceMonthlyCents: number;
+  currency: string;
+  maxChannels: number;
+  maxKnowledgeDocs: number;
+  maxTeamMembers: number;
+  monthlyMessageLimit: number;
+  monthlyTokenLimit: number;
+  allowByok: boolean;
+}
+
+interface DowngradeImpactInfo {
+  activeChannels: number;
+  maxChannels: number;
+  excessChannels: number;
+  knowledgeDocs: number;
+  maxKnowledgeDocs: number;
+  excessKnowledgeDocs: number;
+  teamMembers: number;
+  maxTeamMembers: number;
+  excessTeamMembers: number;
+  monthlyMessagesUsed: number;
+  targetMessageLimit: number;
+  exceedsMonthlyMessages: boolean;
+  monthlyTokensUsed: number;
+  targetTokenLimit: number;
+  exceedsMonthlyTokens: boolean;
+  losesByok: boolean;
+  losesCustomDomain: boolean;
+  blockedByChannels: boolean;
+  blockReason: string | null;
+}
+
+interface ChangePlanPreviewResponse {
+  action:
+    | "UPGRADE"
+    | "DOWNGRADE"
+    | "TRIAL_SWITCH"
+    | "CHECKOUT"
+    | "REACTIVATE"
+    | "PAST_DUE_BLOCKED";
+  currentPlan: PlanPreviewSummary;
+  targetPlan: PlanPreviewSummary;
+  prorationDate?: number;
+  creditCents?: number;
+  chargeCents?: number;
+  taxCents?: number;
+  immediateDueCents?: number;
+  recurringAmountCents?: number;
+  nextRenewalAt?: string | null;
+  effectiveAt?: string | null;
+  trialEndAt?: string | null;
+  trialTooShortForDeferral?: boolean;
+  currency?: string;
+  isEstimate?: boolean;
+  clearsPendingDowngrade?: boolean;
+  impact?: DowngradeImpactInfo;
+  error?: string;
 }
 
 function getStatusBadge(sub: BillingData["subscription"]): {
@@ -172,6 +258,11 @@ export default function BillingPage() {
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
   const [openingPortal, setOpeningPortal] = useState(false);
   const [canceling, setCanceling] = useState(false);
+  const [cancelingSchedule, setCancelingSchedule] = useState(false);
+  const [previewModal, setPreviewModal] = useState<ChangePlanPreviewResponse | null>(null);
+  const [confirmingPlanChange, setConfirmingPlanChange] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [modalRequiresPortal, setModalRequiresPortal] = useState(false);
   const [activeCheckout, setActiveCheckout] = useState<PendingCheckoutInfo | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [stripeReturnResolved, setStripeReturnResolved] = useState(false);
@@ -365,30 +456,111 @@ export default function BillingPage() {
   async function handleSelectPlan(planCode: string) {
     setBusyPlan(planCode);
     setFeedback(null);
+    setModalError(null);
+    setModalRequiresPortal(false);
     try {
-      const res = await fetch(`/api/tenants/${tenantSlug}/billing/checkout`, {
+      const res = await fetch(`/api/tenants/${tenantSlug}/billing/change-plan/preview`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planCode, billingEmail: billingEmail.trim() || undefined }),
+        body: JSON.stringify({ planCode }),
       });
       const json = await res.json();
       if (!res.ok) {
-        setFeedback({ type: "error", text: json.error || "No se pudo cambiar el plan." });
+        setFeedback({ type: "error", text: json.error || "No se pudo evaluar el cambio de plan." });
         return;
       }
 
-      if (json.mode === "STRIPE" && json.checkoutUrl) {
-        dismissedCheckoutIdRef.current = null;
-        window.location.href = json.checkoutUrl;
-        return;
-      }
-
-      setFeedback({ type: "ok", text: json.message || "Plan actualizado correctamente." });
-      await loadBilling();
+      setPreviewModal(json as ChangePlanPreviewResponse);
     } catch {
-      setFeedback({ type: "error", text: "Error de red procesando el cambio de plan." });
+      setFeedback({ type: "error", text: "Error de red preparando el cambio de plan." });
     } finally {
       setBusyPlan(null);
+    }
+  }
+
+  async function handleConfirmPlanChange() {
+    if (!previewModal) return;
+    setConfirmingPlanChange(true);
+    setModalError(null);
+    setModalRequiresPortal(false);
+    setFeedback(null);
+
+    try {
+      if (previewModal.action === "CHECKOUT") {
+        const res = await fetch(`/api/tenants/${tenantSlug}/billing/checkout`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            planCode: previewModal.targetPlan.code,
+            billingEmail: billingEmail.trim() || undefined,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setModalError(json.error || "No se pudo iniciar el checkout.");
+          return;
+        }
+        if (json.mode === "STRIPE" && json.checkoutUrl) {
+          dismissedCheckoutIdRef.current = null;
+          window.location.href = json.checkoutUrl;
+          return;
+        }
+        setPreviewModal(null);
+        setFeedback({ type: "ok", text: json.message || "Plan actualizado correctamente." });
+        await loadBilling();
+        return;
+      }
+
+      const res = await fetch(`/api/tenants/${tenantSlug}/billing/change-plan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          planCode: previewModal.targetPlan.code,
+          prorationDate: previewModal.prorationDate,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setModalError(json.error || "No se pudo completar el cambio de plan.");
+        if (json.requiresPaymentAction) {
+          setModalRequiresPortal(true);
+        }
+        return;
+      }
+
+      setPreviewModal(null);
+      setFeedback({ type: "ok", text: json.message || "Cambio de plan aplicado." });
+      await loadBilling();
+    } catch {
+      setModalError("Error de red procesando el cambio de plan.");
+    } finally {
+      setConfirmingPlanChange(false);
+    }
+  }
+
+  async function handleCancelScheduledDowngrade() {
+    setCancelingSchedule(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/tenants/${tenantSlug}/billing/change-plan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel_scheduled" }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setFeedback({
+          type: "error",
+          text: json.error || "No se pudo cancelar el cambio programado.",
+        });
+        return;
+      }
+      setFeedback({ type: "ok", text: json.message || "Cambio programado cancelado." });
+      await loadBilling();
+    } catch {
+      setFeedback({ type: "error", text: "Error de red cancelando el cambio programado." });
+    } finally {
+      setCancelingSchedule(false);
     }
   }
 
@@ -511,34 +683,54 @@ export default function BillingPage() {
         onChange={handleTabChange}
       />
 
-      {/* Trial / Expiration Banner */}
-      {data.subscription.isTrialing && !data.subscription.isTrialExpired && (
-        <CalloutBanner
-          tone="info"
-          title={
-            <>
-              Prueba gratis activa: te quedan{" "}
-              <span className="tabular-nums">
-                {data.subscription.trialDaysRemaining ?? 14}
-              </span>{" "}
-              días con acceso completo
-            </>
-          }
-        >
-          {data.subscription.trialEndsAt && (
-            <>
-              Finaliza el{" "}
-              <span className="font-medium text-app-ink">
-                {new Date(data.subscription.trialEndsAt).toLocaleDateString("es-MX", {
-                  dateStyle: "medium",
-                })}
-              </span>
-              .{" "}
-            </>
-          )}
-          Elige un plan antes de esa fecha para mantener activo a tu recepcionista.
-        </CalloutBanner>
-      )}
+      {/* Trial / Expiration / Pending Downgrade Banners */}
+      {data.subscription.isTrialing &&
+        !data.subscription.isTrialExpired &&
+        !data.subscription.hasStripeSubscription && (
+          <CalloutBanner
+            tone="info"
+            title={
+              <>
+                Prueba gratis activa: te quedan{" "}
+                <span className="tabular-nums">
+                  {data.subscription.trialDaysRemaining ?? 14}
+                </span>{" "}
+                días con acceso completo
+              </>
+            }
+          >
+            {data.subscription.trialEndsAt && (
+              <>
+                Finaliza el{" "}
+                <span className="font-medium text-app-ink">
+                  {new Date(data.subscription.trialEndsAt).toLocaleDateString("es-MX", {
+                    dateStyle: "medium",
+                  })}
+                </span>
+                .{" "}
+              </>
+            )}
+            Si eliges un plan ahora, no se te cobrará hoy: el primer cargo iniciará al terminar tu
+            prueba gratis (si faltan al menos 48 horas).
+          </CalloutBanner>
+        )}
+
+      {data.subscription.isTrialing &&
+        !data.subscription.isTrialExpired &&
+        data.subscription.hasStripeSubscription && (
+          <CalloutBanner
+            tone="success"
+            title={`Plan ${data.currentPlan.name} confirmado en periodo de prueba`}
+          >
+            Sigues en prueba gratis sin costo. Tu primer cobro automático se realizará{" "}
+            {data.subscription.trialEndsAt
+              ? `el ${new Date(data.subscription.trialEndsAt).toLocaleDateString("es-MX", {
+                  dateStyle: "long",
+                })}`
+              : "al finalizar el periodo de prueba"}
+            . Puedes cambiar de plan sin cargos antes de esa fecha.
+          </CalloutBanner>
+        )}
 
       {!data.subscription.hasActiveAccess && (
         <CalloutBanner
@@ -551,6 +743,39 @@ export default function BillingPage() {
         >
           Selecciona un plan para reactivar tu recepcionista con IA y seguir agendando citas en
           Google Calendar.
+        </CalloutBanner>
+      )}
+
+      {data.subscription.pendingPlan && (
+        <CalloutBanner
+          tone="warning"
+          title={`Cambio programado a ${data.subscription.pendingPlan.name}`}
+          action={
+            <button
+              type="button"
+              onClick={handleCancelScheduledDowngrade}
+              disabled={cancelingSchedule}
+              className={btnSecondary}
+            >
+              {cancelingSchedule ? "Cancelando..." : "Cancelar cambio programado"}
+            </button>
+          }
+        >
+          Seguirás usando <span className="font-medium text-app-ink">{data.currentPlan.name}</span>{" "}
+          hasta el{" "}
+          <span className="font-medium text-app-ink">
+            {data.subscription.pendingPlanEffectiveAt
+              ? new Date(data.subscription.pendingPlanEffectiveAt).toLocaleDateString("es-MX", {
+                  dateStyle: "long",
+                })
+              : "fin del periodo actual"}
+          </span>
+          . En esa fecha cambiará a{" "}
+          {formatPrice(
+            data.subscription.pendingPlan.priceMonthlyCents,
+            data.subscription.pendingPlan.currency
+          )}
+          .
         </CalloutBanner>
       )}
 
@@ -685,17 +910,20 @@ export default function BillingPage() {
                   </button>
                 )}
 
-                {data.subscription.status === "ACTIVE" && !data.subscription.cancelAtPeriodEnd && (
-                  <button
-                    type="button"
-                    onClick={handleCancelSubscription}
-                    disabled={canceling}
-                    className={btnDangerGhost}
-                  >
-                    <XCircle strokeWidth={1.6} className="h-4 w-4" />
-                    <span>{canceling ? "Cancelando" : "Cancelar suscripción"}</span>
-                  </button>
-                )}
+                {(data.subscription.status === "ACTIVE" ||
+                  (data.subscription.status === "TRIALING" &&
+                    data.subscription.hasStripeSubscription)) &&
+                  !data.subscription.cancelAtPeriodEnd && (
+                    <button
+                      type="button"
+                      onClick={handleCancelSubscription}
+                      disabled={canceling}
+                      className={btnDangerGhost}
+                    >
+                      <XCircle strokeWidth={1.6} className="h-4 w-4" />
+                      <span>{canceling ? "Cancelando" : "Cancelar suscripción"}</span>
+                    </button>
+                  )}
               </div>
             </div>
 
@@ -727,11 +955,23 @@ export default function BillingPage() {
           {/* Plans Catalog */}
           <div className="grid gap-6 lg:grid-cols-3">
             {data.plans.map((plan) => {
+              const hasLiveSubscription =
+                data.subscription.status === "ACTIVE" ||
+                (data.subscription.status === "TRIALING" &&
+                  data.subscription.hasStripeSubscription);
               const isCurrentActive =
                 plan.code === data.currentPlan.code &&
-                data.subscription.status === "ACTIVE" &&
+                hasLiveSubscription &&
                 !data.subscription.cancelAtPeriodEnd;
+              const isPendingTarget = data.subscription.pendingPlan?.code === plan.code;
+              const hasPendingDowngrade = Boolean(data.subscription.pendingPlan);
+              const isUpgrade = plan.priceMonthlyCents > data.currentPlan.priceMonthlyCents;
               const isPro = plan.code === "PRO";
+              const buttonDisabled =
+                busyPlan !== null ||
+                isPendingTarget ||
+                (isCurrentActive && !hasPendingDowngrade);
+
               return (
                 <div
                   key={plan.id}
@@ -743,7 +983,11 @@ export default function BillingPage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-[17px] font-semibold text-app-ink">{plan.name}</h3>
-                    {isPro && <StatusBadge tone="active">Más elegido</StatusBadge>}
+                    {isPendingTarget ? (
+                      <StatusBadge tone="warning">Programado</StatusBadge>
+                    ) : (
+                      isPro && <StatusBadge tone="active">Más elegido</StatusBadge>
+                    )}
                   </div>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-app-secondary">
                     {plan.description}
@@ -790,30 +1034,45 @@ export default function BillingPage() {
 
                   <button
                     type="button"
-                    disabled={isCurrentActive || busyPlan !== null}
-                    onClick={() => handleSelectPlan(plan.code)}
+                    disabled={buttonDisabled}
+                    onClick={() =>
+                      isCurrentActive && hasPendingDowngrade
+                        ? handleCancelScheduledDowngrade()
+                        : handleSelectPlan(plan.code)
+                    }
                     className={`mt-7 w-full ${
-                      isCurrentActive
+                      isCurrentActive && !hasPendingDowngrade
                         ? btnSecondary
                         : isPro
                         ? btnPrimary
                         : btnSecondary
                     }`}
                   >
-                    {busyPlan === plan.code ? (
+                    {busyPlan === plan.code || (isCurrentActive && cancelingSchedule) ? (
                       <>
                         <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />
                         <span>Procesando</span>
                       </>
+                    ) : isCurrentActive && hasPendingDowngrade ? (
+                      "Mantener este plan"
                     ) : isCurrentActive ? (
                       "Plan activo"
-                    ) : data.stripeConfigured ? (
+                    ) : isPendingTarget ? (
+                      "Cambio programado"
+                    ) : plan.code === data.currentPlan.code &&
+                      hasLiveSubscription &&
+                      data.subscription.cancelAtPeriodEnd ? (
+                      "Reactivar renovación"
+                    ) : hasLiveSubscription ? (
                       <>
                         <span>
-                          {data.subscription.status === "ACTIVE"
-                            ? `Cambiar a ${plan.name}`
-                            : "Suscribirme con Stripe"}
+                          {isUpgrade ? `Mejorar a ${plan.name}` : `Cambiar a ${plan.name}`}
                         </span>
+                        <ArrowRight strokeWidth={1.75} className="h-3.5 w-3.5" />
+                      </>
+                    ) : data.stripeConfigured ? (
+                      <>
+                        <span>Elegir {plan.name}</span>
                         <ExternalLink strokeWidth={1.75} className="h-3.5 w-3.5" />
                       </>
                     ) : (
@@ -917,6 +1176,373 @@ export default function BillingPage() {
               </tbody>
             </table>
           </TableShell>
+        </div>
+      )}
+      {previewModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="plan-change-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+        >
+          <div className="w-full max-w-lg rounded-2xl border border-app-border bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2
+                  id="plan-change-modal-title"
+                  className="text-[18px] font-semibold text-app-ink"
+                >
+                  {previewModal.action === "PAST_DUE_BLOCKED"
+                    ? "Pago vencido pendiente"
+                    : previewModal.action === "REACTIVATE"
+                    ? `Reactivar ${previewModal.targetPlan.name}`
+                    : previewModal.action === "UPGRADE"
+                    ? `Mejorar a ${previewModal.targetPlan.name}`
+                    : previewModal.action === "DOWNGRADE"
+                    ? `Programar cambio a ${previewModal.targetPlan.name}`
+                    : previewModal.action === "TRIAL_SWITCH"
+                    ? `Cambiar a ${previewModal.targetPlan.name} en prueba`
+                    : `Suscribirte a ${previewModal.targetPlan.name}`}
+                </h2>
+                <p className="mt-1 text-[13px] text-app-secondary">
+                  {previewModal.currentPlan.name} → {previewModal.targetPlan.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Cerrar modal"
+                disabled={confirmingPlanChange}
+                onClick={() => setPreviewModal(null)}
+                className="rounded-lg p-1.5 text-app-muted transition-colors hover:bg-app-raised hover:text-app-ink"
+              >
+                <X strokeWidth={1.75} className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              {previewModal.action === "PAST_DUE_BLOCKED" && (
+                <CalloutBanner tone="danger" title="Actualiza tu método de pago">
+                  {previewModal.error}
+                </CalloutBanner>
+              )}
+
+              {previewModal.action === "REACTIVATE" && (
+                <div className="space-y-2 rounded-xl border border-app-border bg-app-raised/40 p-4 text-[13px]">
+                  <div className="flex justify-between text-[15px] font-semibold text-app-ink">
+                    <span>Cobro hoy</span>
+                    <span className="tabular-nums">$0</span>
+                  </div>
+                  <p className="text-app-secondary">
+                    Se reactivará la renovación automática de tu plan{" "}
+                    <span className="font-medium text-app-ink">
+                      {previewModal.targetPlan.name}
+                    </span>{" "}
+                    (
+                    {formatPrice(
+                      previewModal.targetPlan.priceMonthlyCents,
+                      previewModal.targetPlan.currency
+                    )}
+                    )
+                    {previewModal.nextRenewalAt
+                      ? ` a partir del ${new Date(previewModal.nextRenewalAt).toLocaleDateString(
+                          "es-MX",
+                          { dateStyle: "long" }
+                        )}`
+                      : ""}
+                    .
+                  </p>
+                </div>
+              )}
+
+              {previewModal.action === "UPGRADE" && (
+                <div className="space-y-3 rounded-xl border border-app-border bg-app-raised/40 p-4 text-[13px]">
+                  <div className="flex justify-between text-app-secondary">
+                    <span>Crédito por días no usados ({previewModal.currentPlan.name})</span>
+                    <span className="font-medium tabular-nums text-emerald-700">
+                      {formatMoney(previewModal.creditCents ?? 0, previewModal.currency)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-app-secondary">
+                    <span>Cargo proporcional ({previewModal.targetPlan.name})</span>
+                    <span className="font-medium tabular-nums text-app-ink">
+                      {formatMoney(previewModal.chargeCents ?? 0, previewModal.currency)}
+                    </span>
+                  </div>
+                  {(previewModal.taxCents ?? 0) > 0 && (
+                    <div className="flex justify-between text-app-secondary">
+                      <span>Impuestos</span>
+                      <span className="font-medium tabular-nums text-app-ink">
+                        {formatMoney(previewModal.taxCents ?? 0, previewModal.currency)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between border-t border-app-divider pt-3 text-[15px] font-semibold text-app-ink">
+                    <span>
+                      {previewModal.isEstimate ? "Total estimado a cobrar hoy" : "Total a cobrar hoy"}
+                    </span>
+                    <span className="tabular-nums">
+                      {formatMoney(previewModal.immediateDueCents ?? 0, previewModal.currency)}
+                    </span>
+                  </div>
+                  <p className="text-[12px] text-app-muted">
+                    Tu próxima renovación será por{" "}
+                    {formatPrice(
+                      previewModal.targetPlan.priceMonthlyCents,
+                      previewModal.targetPlan.currency
+                    )}
+                    {previewModal.nextRenewalAt
+                      ? ` el ${new Date(previewModal.nextRenewalAt).toLocaleDateString("es-MX", {
+                          dateStyle: "medium",
+                        })}`
+                      : ""}
+                    . Tus nuevos límites se activan al instante.
+                  </p>
+                  {previewModal.clearsPendingDowngrade && (
+                    <p className="text-[12px] font-medium text-amber-800">
+                      Esto también cancelará el cambio de plan que tenías programado.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {previewModal.action === "DOWNGRADE" && (
+                <div className="space-y-3 rounded-xl border border-app-border bg-app-raised/40 p-4 text-[13px]">
+                  <div className="flex justify-between text-[15px] font-semibold text-app-ink">
+                    <span>Cobro hoy</span>
+                    <span className="tabular-nums">
+                      {formatMoney(0, previewModal.currency || previewModal.targetPlan.currency)}
+                    </span>
+                  </div>
+                  <p className="text-app-secondary">
+                    Tu cambio entrará en vigor al finalizar tu periodo actual (
+                    <span className="font-medium text-app-ink">
+                      {previewModal.effectiveAt
+                        ? new Date(previewModal.effectiveAt).toLocaleDateString("es-MX", {
+                            dateStyle: "long",
+                          })
+                        : "fin del ciclo"}
+                    </span>
+                    ). Hasta esa fecha seguirás usando{" "}
+                    <span className="font-medium text-app-ink">
+                      {previewModal.currentPlan.name}
+                    </span>
+                    .
+                  </p>
+                </div>
+              )}
+
+              {previewModal.action === "TRIAL_SWITCH" && (
+                <div className="space-y-2 rounded-xl border border-app-border bg-app-raised/40 p-4 text-[13px]">
+                  <div className="flex justify-between text-[15px] font-semibold text-app-ink">
+                    <span>Cobro hoy</span>
+                    <span className="tabular-nums">$0</span>
+                  </div>
+                  <p className="text-app-secondary">
+                    El cambio de funciones aplica de inmediato. Tu primer cobro por{" "}
+                    <span className="font-medium text-app-ink">
+                      {formatPrice(
+                        previewModal.targetPlan.priceMonthlyCents,
+                        previewModal.targetPlan.currency
+                      )}
+                    </span>{" "}
+                    seguirá realizándose{" "}
+                    {previewModal.effectiveAt
+                      ? `el ${new Date(previewModal.effectiveAt).toLocaleDateString("es-MX", {
+                          dateStyle: "long",
+                        })}`
+                      : "al finalizar tu periodo de prueba"}
+                    .
+                  </p>
+                </div>
+              )}
+
+              {previewModal.action === "CHECKOUT" && (
+                <div className="space-y-2 rounded-xl border border-app-border bg-app-raised/40 p-4 text-[13px]">
+                  <div className="flex justify-between text-[15px] font-semibold text-app-ink">
+                    <span>Cobro hoy</span>
+                    <span className="tabular-nums">
+                      {formatMoney(
+                        previewModal.immediateDueCents ?? 0,
+                        previewModal.targetPlan.currency
+                      )}
+                    </span>
+                  </div>
+                  {previewModal.trialEndAt ? (
+                    <p className="text-app-secondary">
+                      Conservas tus días restantes de prueba gratis. Tu primer cobro por{" "}
+                      <span className="font-medium text-app-ink">
+                        {formatPrice(
+                          previewModal.targetPlan.priceMonthlyCents,
+                          previewModal.targetPlan.currency
+                        )}
+                      </span>{" "}
+                      se hará el{" "}
+                      <span className="font-medium text-app-ink">
+                        {new Date(previewModal.trialEndAt).toLocaleDateString("es-MX", {
+                          dateStyle: "long",
+                        })}
+                      </span>
+                      .
+                    </p>
+                  ) : (
+                    <p className="text-app-secondary">
+                      {previewModal.trialTooShortForDeferral
+                        ? "Tu prueba termina en menos de 48 horas, por lo que Stripe iniciará el ciclo de facturación hoy."
+                        : `Se iniciará tu suscripción mensual por ${formatPrice(
+                            previewModal.targetPlan.priceMonthlyCents,
+                            previewModal.targetPlan.currency
+                          )}.`}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {previewModal.impact?.blockedByChannels && (
+                <CalloutBanner
+                  tone="danger"
+                  title="Desactiva canales antes de bajar de plan"
+                >
+                  <p>{previewModal.impact.blockReason}</p>
+                  <Link
+                    href={`/dashboard/${tenantSlug}/channels?tab=meta`}
+                    className="mt-2 inline-flex items-center gap-1 font-medium text-red-900 underline underline-offset-2"
+                  >
+                    <span>Ir a Canales para desactivar</span>
+                    <ArrowRight strokeWidth={1.75} className="h-3.5 w-3.5" />
+                  </Link>
+                </CalloutBanner>
+              )}
+
+              {previewModal.impact &&
+                !previewModal.impact.blockedByChannels &&
+                (previewModal.impact.excessKnowledgeDocs > 0 ||
+                  previewModal.impact.excessTeamMembers > 0 ||
+                  previewModal.impact.exceedsMonthlyMessages ||
+                  previewModal.impact.exceedsMonthlyTokens ||
+                  previewModal.impact.losesByok ||
+                  previewModal.impact.losesCustomDomain) && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-[13px] text-amber-950">
+                    <div className="flex items-center gap-2 font-semibold">
+                      <AlertTriangle strokeWidth={1.75} className="h-4 w-4 text-amber-700" />
+                      <span>Impacto en tus recursos al aplicar el plan</span>
+                    </div>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-[12px] text-amber-900">
+                      {previewModal.impact.excessKnowledgeDocs > 0 && (
+                        <li>
+                          Documentos: tienes {previewModal.impact.knowledgeDocs} (límite:{" "}
+                          {previewModal.impact.maxKnowledgeDocs}). Se conservarán, pero no podrás
+                          subir nuevos hasta liberar espacio.
+                        </li>
+                      )}
+                      {previewModal.impact.excessTeamMembers > 0 && (
+                        <li>
+                          Equipo: tienes {previewModal.impact.teamMembers} miembros (límite:{" "}
+                          {previewModal.impact.maxTeamMembers}). Todos conservan acceso, pero no
+                          podrás invitar nuevos.
+                        </li>
+                      )}
+                      {previewModal.impact.exceedsMonthlyMessages && (
+                        <li>
+                          Mensajes: llevas {previewModal.impact.monthlyMessagesUsed.toLocaleString("es-MX")}{" "}
+                          este mes (límite destino:{" "}
+                          {previewModal.impact.targetMessageLimit.toLocaleString("es-MX")}).
+                        </li>
+                      )}
+                      {previewModal.impact.exceedsMonthlyTokens && (
+                        <li>
+                          Tokens: llevas {previewModal.impact.monthlyTokensUsed.toLocaleString("es-MX")}{" "}
+                          este mes (límite destino:{" "}
+                          {previewModal.impact.targetTokenLimit.toLocaleString("es-MX")}).
+                        </li>
+                      )}
+                      {previewModal.impact.losesByok && (
+                        <li>
+                          API Key propia (BYOK): el agente volverá al motor administrado por Atendik
+                          (tu clave seguirá guardada por si vuelves a Pro).
+                        </li>
+                      )}
+                      {previewModal.impact.losesCustomDomain && (
+                        <li>
+                          Dominio personalizado: dejará de resolver mientras no estés en Red y
+                          Agencias.
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+
+              {modalError && (
+                <CalloutBanner tone="danger">
+                  <p>{modalError}</p>
+                  {modalRequiresPortal && (
+                    <button
+                      type="button"
+                      onClick={handleOpenPortal}
+                      disabled={openingPortal}
+                      className={`${btnSecondary} mt-2.5`}
+                    >
+                      Abrir portal de pagos de Stripe
+                    </button>
+                  )}
+                </CalloutBanner>
+              )}
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={confirmingPlanChange}
+                onClick={() => setPreviewModal(null)}
+                className={btnSecondary}
+              >
+                Cerrar
+              </button>
+
+              {previewModal.action === "PAST_DUE_BLOCKED" ? (
+                <button
+                  type="button"
+                  onClick={handleOpenPortal}
+                  disabled={openingPortal}
+                  className={btnPrimary}
+                >
+                  {openingPortal ? (
+                    <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <CreditCard strokeWidth={1.75} className="h-4 w-4" />
+                  )}
+                  <span>Ir al portal de Stripe</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={
+                    confirmingPlanChange || Boolean(previewModal.impact?.blockedByChannels)
+                  }
+                  onClick={handleConfirmPlanChange}
+                  className={btnPrimary}
+                >
+                  {confirmingPlanChange ? (
+                    <>
+                      <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />
+                      <span>Procesando</span>
+                    </>
+                  ) : previewModal.action === "REACTIVATE" ? (
+                    "Reactivar renovación"
+                  ) : previewModal.action === "UPGRADE" ? (
+                    "Confirmar y mejorar plan"
+                  ) : previewModal.action === "DOWNGRADE" ? (
+                    "Programar cambio"
+                  ) : previewModal.action === "TRIAL_SWITCH" ? (
+                    "Confirmar cambio en prueba"
+                  ) : data.stripeConfigured ? (
+                    "Continuar a Stripe"
+                  ) : (
+                    "Confirmar (Simulador)"
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -202,10 +202,16 @@ export async function ingestKnowledgeDocument(params: {
 
   try {
     const chunks = chunkText(params.rawContent);
-    const agentConfig = await prisma.agentConfig.findUnique({
-      where: { tenantId: params.tenantId },
+    const tenantConfig = await prisma.tenant.findUnique({
+      where: { id: params.tenantId },
+      select: {
+        agentConfig: true,
+        plan: { select: { allowByok: true } },
+      },
     });
-    const runtime = resolveAiRuntime(agentConfig);
+    const runtime = resolveAiRuntime(tenantConfig?.agentConfig ?? null, {
+      allowByok: Boolean(tenantConfig?.plan?.allowByok),
+    });
 
     for (let i = 0; i < chunks.length; i++) {
       const content = chunks[i];
@@ -271,11 +277,17 @@ export async function searchTenantKnowledge(
     .split(/[^a-záéíóúñ0-9]+/i)
     .filter((w) => w.length >= 3);
 
-  const [allFaqs, agentConfig] = await Promise.all([
+  const [allFaqs, tenantConfig] = await Promise.all([
     prisma.faqItem.findMany({
       where: { tenantId, isActive: true },
     }),
-    prisma.agentConfig.findUnique({ where: { tenantId } }),
+    prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: {
+        agentConfig: true,
+        plan: { select: { allowByok: true } },
+      },
+    }),
   ]);
 
   // Rank FAQs by keyword match
@@ -294,7 +306,9 @@ export async function searchTenantKnowledge(
     }));
 
   // Vector search if 1536-dim embedding model is available
-  const runtime = resolveAiRuntime(agentConfig);
+  const runtime = resolveAiRuntime(tenantConfig?.agentConfig ?? null, {
+    allowByok: Boolean(tenantConfig?.plan?.allowByok),
+  });
   const embeddingModel = resolveVectorEmbeddingModel(runtime);
   let chunks: Array<{ content: string; title: string }> = [];
 

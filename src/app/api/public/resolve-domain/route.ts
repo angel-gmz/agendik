@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { PlanCode } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(request: NextRequest) {
@@ -15,6 +16,7 @@ export async function GET(request: NextRequest) {
     where: {
       customDomain: host,
       isActive: true,
+      plan: { code: PlanCode.ENTERPRISE },
     },
     select: { slug: true },
   });

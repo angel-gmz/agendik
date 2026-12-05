@@ -118,7 +118,8 @@ model Plan {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
-  tenants Tenant[]
+  tenants        Tenant[]
+  pendingTenants Tenant[] @relation("TenantPendingPlan")
 }
 
 model Tenant {
@@ -141,14 +142,18 @@ model Tenant {
   billingEmail         String?
   stripeCustomerId     String?            @unique
   stripeSubscriptionId String?            @unique
-  cancelAtPeriodEnd    Boolean            @default(false)
-  subscriptionStatus   SubscriptionStatus @default(ACTIVE)
-  currentPeriodEnd   DateTime?
-  trialEndsAt        DateTime?
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  cancelAtPeriodEnd      Boolean            @default(false)
+  pendingPlanId          String?
+  pendingPlanEffectiveAt DateTime?
+  stripeScheduleId       String?
+  subscriptionStatus     SubscriptionStatus @default(ACTIVE)
+  currentPeriodEnd       DateTime?
+  trialEndsAt            DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
 
   plan                     Plan                      @relation(fields: [planId], references: [id])
+  pendingPlan              Plan?                     @relation("TenantPendingPlan", fields: [pendingPlanId], references: [id], onDelete: SetNull)
   memberships              TenantMembership[]
   agentConfig              AgentConfig?
   faqs                     FaqItem[]

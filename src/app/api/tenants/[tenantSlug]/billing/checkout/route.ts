@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { PlanCode, SubscriptionStatus } from "@prisma/client";
 import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getDowngradeResourceImpact } from "@/lib/billing/entitlements";
 import {
   cancelStripeSubscription,
   createStripeCheckoutSession,
   ensureStripeCustomer,
+  ensureStripePriceIdForPlan,
+  isSimulatedSubscriptionId,
   isStripeConfigured,
+  resolveCheckoutTrialEndUnix,
 } from "@/lib/billing/stripe";
 
 function resolveAppOrigin(request: NextRequest): string {
@@ -48,6 +52,31 @@ export async function POST(
       !tenant.cancelAtPeriodEnd
     ) {
       return NextResponse.json({ error: "Ya cuentas con este plan activo." }, { status: 400 });
+    }
+
+    const impact = await getDowngradeResourceImpact(tenant.id, tenant.plan, targetPlan);
+    if (impact.blockedByChannels) {
+      return NextResponse.json(
+        { error: impact.blockReason, code: "CHANNELS_EXCEED_LIMIT" },
+        { status: 409 }
+      );
+    }
+
+    const hasLiveStripeSubscription =
+      isStripeConfigured() &&
+      Boolean(tenant.stripeSubscriptionId) &&
+      !isSimulatedSubscriptionId(tenant.stripeSubscriptionId) &&
+      (tenant.subscriptionStatus === SubscriptionStatus.ACTIVE ||
+        tenant.subscriptionStatus === SubscriptionStatus.TRIALING);
+
+    if (hasLiveStripeSubscription) {
+      return NextResponse.json(
+        {
+          error:
+            "Ya cuentas con una suscripción activa en Stripe. Realiza el cambio desde el flujo de cambio de plan.",
+        },
+        { status: 400 }
+      );
     }
 
     // Free plan (only if priceMonthlyCents === 0)
@@ -107,6 +136,8 @@ export async function POST(
         existingCustomerId: tenant.stripeCustomerId,
         email: billingEmail,
       });
+      const resolvedPriceId = await ensureStripePriceIdForPlan(targetPlan);
+      const trialEndUnix = resolveCheckoutTrialEndUnix(tenant);
 
       const checkoutSession = await createStripeCheckoutSession({
         tenantId: tenant.id,
@@ -118,9 +149,10 @@ export async function POST(
         planDescription: targetPlan.description,
         amountCents: targetPlan.priceMonthlyCents,
         currency: targetPlan.currency,
-        stripePriceId: targetPlan.stripePriceId,
+        stripePriceId: resolvedPriceId,
         origin,
         previousSubscriptionId: tenant.stripeSubscriptionId || null,
+        trialEndUnix,
       });
 
       await prisma.billingEvent.create({
@@ -152,6 +184,11 @@ export async function POST(
     }
 
     // Local Simulator Mode (no STRIPE_SECRET_KEY configured)
+    const keepTrialInSimulator = Boolean(
+      tenant.subscriptionStatus === SubscriptionStatus.TRIALING &&
+        tenant.trialEndsAt &&
+        tenant.trialEndsAt.getTime() > Date.now()
+    );
     const nextMonth = new Date();
     nextMonth.setDate(nextMonth.getDate() + 30);
     const simId = `stripe_sim_${Date.now()}`;
@@ -163,9 +200,14 @@ export async function POST(
         billingEmail: billingEmail || tenant.billingEmail || tenant.email,
         stripeSubscriptionId: simId,
         cancelAtPeriodEnd: false,
-        subscriptionStatus: SubscriptionStatus.ACTIVE,
-        currentPeriodEnd: nextMonth,
-        trialEndsAt: null,
+        pendingPlanId: null,
+        pendingPlanEffectiveAt: null,
+        stripeScheduleId: null,
+        subscriptionStatus: keepTrialInSimulator
+          ? SubscriptionStatus.TRIALING
+          : SubscriptionStatus.ACTIVE,
+        currentPeriodEnd: keepTrialInSimulator ? tenant.trialEndsAt : nextMonth,
+        trialEndsAt: keepTrialInSimulator ? tenant.trialEndsAt : null,
       },
     });
 
@@ -176,10 +218,14 @@ export async function POST(
         eventType: "SUBSCRIPTION_AUTHORIZED",
         externalId: simId,
         planCode: targetPlan.code,
-        amountCents: targetPlan.priceMonthlyCents,
+        amountCents: keepTrialInSimulator ? 0 : targetPlan.priceMonthlyCents,
         currency: targetPlan.currency,
         status: "SIMULATED",
-        metadataJson: { note: "Upgrade simulado sin STRIPE_SECRET_KEY" },
+        metadataJson: {
+          note: keepTrialInSimulator
+            ? "Suscripción simulada respetando periodo de prueba"
+            : "Suscripción simulada sin STRIPE_SECRET_KEY",
+        },
       },
     });
 
@@ -187,7 +233,9 @@ export async function POST(
       ok: true,
       mode: "SIMULATOR",
       planCode: targetPlan.code,
-      message: `Plan actualizado a ${targetPlan.name} (modo simulador Stripe).`,
+      message: keepTrialInSimulator
+        ? `Plan ${targetPlan.name} confirmado en prueba gratis (simulador). El primer cobro inicia al finalizar la prueba.`
+        : `Plan actualizado a ${targetPlan.name} (modo simulador Stripe).`,
     });
   } catch (err) {
     if (err instanceof AuthError) {

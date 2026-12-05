@@ -5,7 +5,9 @@ import { prisma } from "@/lib/prisma";
 import {
   cancelStripeSubscription,
   extractSubscriptionPeriodEnd,
+  isSimulatedSubscriptionId,
   isStripeConfigured,
+  releaseStripeSubscriptionSchedule,
 } from "@/lib/billing/stripe";
 import { resolveTenantOwnerEmail } from "@/lib/billing/sync";
 import { sendTransactionalEmail } from "@/lib/notifications";
@@ -22,9 +24,16 @@ export async function POST(
 
     const isRealStripeSubscription =
       Boolean(tenant.stripeSubscriptionId) &&
-      !tenant.stripeSubscriptionId!.startsWith("stripe_sim_") &&
-      !tenant.stripeSubscriptionId!.startsWith("mp_sim_") &&
+      !isSimulatedSubscriptionId(tenant.stripeSubscriptionId) &&
       isStripeConfigured();
+
+    if (
+      isRealStripeSubscription &&
+      tenant.stripeScheduleId &&
+      !tenant.stripeScheduleId.startsWith("sim_sched_")
+    ) {
+      await releaseStripeSubscriptionSchedule(tenant.stripeScheduleId);
+    }
 
     if (isRealStripeSubscription && tenant.stripeSubscriptionId) {
       const updatedSub = await cancelStripeSubscription(tenant.stripeSubscriptionId, {
@@ -33,13 +42,20 @@ export async function POST(
 
       if (!immediate) {
         const periodEnd = extractSubscriptionPeriodEnd(updatedSub) || tenant.currentPeriodEnd;
+        const nextStatus =
+          tenant.subscriptionStatus === SubscriptionStatus.TRIALING
+            ? SubscriptionStatus.TRIALING
+            : SubscriptionStatus.ACTIVE;
 
         await prisma.tenant.update({
           where: { id: tenant.id },
           data: {
-            subscriptionStatus: SubscriptionStatus.ACTIVE,
+            subscriptionStatus: nextStatus,
             cancelAtPeriodEnd: true,
             currentPeriodEnd: periodEnd,
+            pendingPlanId: null,
+            pendingPlanEffectiveAt: null,
+            stripeScheduleId: null,
           },
         });
 
@@ -104,6 +120,9 @@ export async function POST(
         stripeSubscriptionId: null,
         mpPreapprovalId: null,
         cancelAtPeriodEnd: false,
+        pendingPlanId: null,
+        pendingPlanEffectiveAt: null,
+        stripeScheduleId: null,
         subscriptionStatus: SubscriptionStatus.CANCELED,
         currentPeriodEnd: null,
         trialEndsAt: null,

@@ -6,13 +6,17 @@ import {
   constructStripeWebhookEvent,
   extractInvoiceSubscriptionId,
   extractSubscriptionPeriodEnd,
+  extractSubscriptionScheduleId,
+  extractSubscriptionTrialEnd,
   isStripeConfigured,
+  mapStripeStatusToSubscriptionStatus,
   retrieveStripeSubscription,
 } from "@/lib/billing/stripe";
 import {
   applyStripeSubscriptionToTenant,
   resolvePlanForStripeSubscription,
   resolveTenantOwnerEmail,
+  syncStripeScheduleToTenant,
 } from "@/lib/billing/sync";
 import { sendTransactionalEmail } from "@/lib/notifications";
 
@@ -160,6 +164,15 @@ export async function POST(request: NextRequest) {
         break;
       }
 
+      case "subscription_schedule.updated":
+      case "subscription_schedule.released":
+      case "subscription_schedule.completed":
+      case "subscription_schedule.canceled": {
+        const schedule = event.data.object as Stripe.SubscriptionSchedule;
+        await syncStripeScheduleToTenant(schedule);
+        break;
+      }
+
       case "invoice.paid": {
         const invoice = event.data.object as Stripe.Invoice;
         const subscriptionId = extractInvoiceSubscriptionId(invoice);
@@ -180,16 +193,32 @@ export async function POST(request: NextRequest) {
             const resolved = await resolvePlanForStripeSubscription(sub, tenant.planId);
             if (resolved) targetPlan = resolved;
             const periodEnd = extractSubscriptionPeriodEnd(sub);
+            const mappedStatus = mapStripeStatusToSubscriptionStatus(sub.status);
+            const trialEndFromSub = extractSubscriptionTrialEnd(sub);
+            const scheduleId = extractSubscriptionScheduleId(sub);
+            const shouldClearPending =
+              !scheduleId ||
+              (tenant.pendingPlanId && tenant.pendingPlanId === targetPlan.id);
+
             await prisma.tenant.update({
               where: { id: tenant.id },
               data: {
                 planId: targetPlan.id,
                 stripeSubscriptionId: sub.id,
                 stripeCustomerId: customerId || tenant.stripeCustomerId,
-                subscriptionStatus: SubscriptionStatus.ACTIVE,
+                subscriptionStatus: mappedStatus,
                 cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
                 ...(periodEnd ? { currentPeriodEnd: periodEnd } : {}),
-                trialEndsAt: null,
+                ...(shouldClearPending
+                  ? {
+                      pendingPlanId: null,
+                      pendingPlanEffectiveAt: null,
+                      stripeScheduleId: null,
+                    }
+                  : {}),
+                ...(mappedStatus === SubscriptionStatus.TRIALING
+                  ? { trialEndsAt: trialEndFromSub ?? tenant.trialEndsAt ?? null }
+                  : { trialEndsAt: null }),
               },
             });
           } catch {
