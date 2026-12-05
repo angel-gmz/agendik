@@ -74,7 +74,7 @@ No. Atendik conversa en español natural usando la información exacta de tu cl�
 No. Eliges la plantilla de tu giro, subes tus servicios o PDFs y conectas tu Google Calendar en minutos. Antes de vincular WhatsApp puedes probar todo en el simulador incluido.
 
 ### ¿Qué pasa al terminar los 14 días de prueba gratis?
-No se solicita tarjeta al registrarte. Si decides continuar, eliges el plan (Consultorio, Clínica Pro o Red y Agencias) y pagas en MXN con Stripe. Puedes cambiar de plan o cancelar en cualquier momento.
+No se solicita tarjeta al registrarte. Si eliges un plan en MXN (Consultorio, Clínica Pro o Red y Agencias) durante la prueba con al menos 48 horas restantes, no se cobra hasta que termine tu prueba gratis. Los aumentos de plan (upgrades) se aplican de inmediato con prorrateo automático en Stripe, las disminuciones (downgrades) se programan para el fin del periodo actual y puedes cancelar la renovación en cualquier momento.
 
 ## Enlaces Oficiales
 

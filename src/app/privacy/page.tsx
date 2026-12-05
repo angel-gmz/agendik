@@ -32,7 +32,7 @@ export default function PrivacyPage() {
         <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-app-ink">
           Política de privacidad
         </h1>
-        <p className="mt-2 text-[13px] text-app-muted">Última actualización: Noviembre 2026</p>
+        <p className="mt-2 text-[13px] text-app-muted">Última actualización: Diciembre 2026</p>
 
         <div className="mt-8 space-y-6 text-[14px] leading-relaxed text-app-secondary">
           <section>
@@ -40,8 +40,10 @@ export default function PrivacyPage() {
             <p className="mt-2">
               Recopilamos únicamente los datos necesarios para operar cada workspace: correo y
               nombre de los administradores/asesores, configuración del negocio, documentos/FAQs
-              subidos y los datos de contacto proporcionados por visitantes finales al conversar o
-              agendar citas.
+              subidos, datos de contacto proporcionados por visitantes finales al conversar o agendar
+              citas, así como correo de facturación e historial de eventos de suscripción (plan
+              activo, cambios programados, fechas de renovación y enlaces a recibos/facturas de
+              Stripe).
             </p>
           </section>
 
@@ -51,15 +53,33 @@ export default function PrivacyPage() {
             </h2>
             <p className="mt-2">
               Los tokens de acceso de Google Calendar, Meta Cloud API y claves BYOK se almacenan
-              cifrados con AES-256-GCM. El acceso a Google Calendar se utiliza exclusivamente para
-              consultar disponibilidad (free/busy) y sincronizar citas agendadas por el negocio. Los
-              pagos de suscripciones son procesados directamente por Stripe; no almacenamos
-              datos de tarjetas bancarias.
+              cifrados con AES-256-GCM; si cambias a un plan sin BYOK, tu clave cifrada permanece
+              inactiva hasta que vuelvas a un plan compatible o decidas eliminarla desde la
+              configuración del agente. El acceso a Google Calendar se utiliza exclusivamente para
+              consultar disponibilidad (free/busy) y sincronizar citas agendadas por el negocio.
+            </p>
+            <p className="mt-2">
+              Los pagos, prorrateos, programaciones de cambio de plan y recibos fiscales de
+              suscripciones son gestionados directamente por Stripe. Atendik únicamente almacena
+              identificadores técnicos de referencia de Stripe y nunca almacena números ni datos
+              de tarjetas bancarias.
             </p>
           </section>
 
           <section>
-            <h2 className="text-[16px] font-semibold text-app-ink">3. Aislamiento y seguridad</h2>
+            <h2 className="text-[16px] font-semibold text-app-ink">
+              3. Retención ante cambios de plan o cancelación
+            </h2>
+            <p className="mt-2">
+              Disminuir de plan o cancelar la renovación automática de tu suscripción no elimina
+              automáticamente tus documentos de conocimiento, conversaciones, citas, canales
+              desactivados ni miembros del equipo. Conservas el control para eliminar recursos
+              específicos o solicitar la baja total de tu cuenta.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-[16px] font-semibold text-app-ink">4. Aislamiento y seguridad</h2>
             <p className="mt-2">
               Toda la información está aislada lógicamente por workspace (
               <span className="font-mono text-[13px] text-app-ink">tenantId</span>). Puedes
