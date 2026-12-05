@@ -26,3 +26,25 @@ export function getSiteUrl(): string {
 
 export const SITE_NAME = "Atendik";
 export const SITE_EMAIL = "soporte@atendik.com";
+export const SITE_LAST_UPDATED = "2026-12-05";
+export const SITE_LAST_UPDATED_LABEL = "Diciembre 2026";
+
+export function getSiteSameAsUrls(): string[] {
+  const raw = process.env.NEXT_PUBLIC_SITE_SAME_AS?.trim();
+  if (!raw) return [];
+  return raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => {
+      try {
+        const parsed = new URL(item);
+        return parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    });
+}
+
+export function getIndexNowKey(): string {
+  return process.env.INDEXNOW_KEY?.trim() || "atendik-indexnow-2026-key-8f4b2c9e1a7d";
+}

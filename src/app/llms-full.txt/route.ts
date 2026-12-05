@@ -78,10 +78,16 @@ No se solicita tarjeta al registrarte. Si eliges un plan en MXN (Consultorio, Cl
 
 ## Enlaces Oficiales
 
-- [Página principal](${baseUrl}/): Información general, funcionalidades, comparativa y precios.
+- [Página principal](${baseUrl}/): Información general, funcionalidades, comparativa y precios en MXN.
+- [Clínicas dentales](${baseUrl}/clinicas-dentales): Flujo dental, valoraciones, limpiezas y escalamiento de urgencias molares.
+- [Consultorios médicos](${baseUrl}/consultorios-medicos): Protocolo sin diagnósticos ni recetas, psicología y fisioterapia.
+- [Spas y estéticas](${baseUrl}/spas-y-esteticas): Captación en Instagram DM, WhatsApp y Messenger por duración de tratamiento.
+- [Comparativa en México](${baseUrl}/comparativa): Atendik vs WhatsApp manual, bots de menú rígido y agencias a medida.
+- [Guía práctica 2026](${baseUrl}/recursos/guia-recepcionista-ia-clinicas): Guía paso a paso para automatizar citas por WhatsApp y Google Calendar.
+- [Acerca de Atendik](${baseUrl}/nosotros): Arquitectura multi-tenant, cifrado AES-256-GCM y soporte en México.
 - [Chat demo de clínica](${baseUrl}/chat/clinica-demo): Demostración interactiva en vivo.
-- [Política de privacidad](${baseUrl}/privacy): Detalles de privacidad y cifrado.
-- [Términos de servicio](${baseUrl}/terms): Términos y condiciones del servicio.
+- [Política de privacidad](${baseUrl}/privacy): Detalles de privacidad, cifrado y retención de datos.
+- [Términos de servicio](${baseUrl}/terms): Términos de uso, prueba de 14 días, upgrades y downgrades.
 - [Resumen compacto llms.txt](${baseUrl}/llms.txt): Versión resumida para indexación rápida.
 
 ## Contacto

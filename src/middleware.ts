@@ -69,6 +69,24 @@ async function resolveCustomDomainSlug(
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const host = request.headers.get("host");
+  const hostWithoutPort = (host || "").toLowerCase().split(":")[0];
+  const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000")
+    .split(":")[0]
+    .toLowerCase();
+
+  if (
+    rootDomain &&
+    rootDomain !== "localhost" &&
+    !/^\d+\.\d+\.\d+\.\d+$/.test(rootDomain) &&
+    hostWithoutPort === `www.${rootDomain}`
+  ) {
+    const targetUrl = new URL(
+      `${pathname}${request.nextUrl.search}`,
+      `https://${rootDomain}`
+    );
+    return NextResponse.redirect(targetUrl, 301);
+  }
 
   // Skip static assets and internal Next routes
   if (
@@ -85,8 +103,6 @@ export async function middleware(request: NextRequest) {
     return redirectToLogin(request);
   }
 
-  const host = request.headers.get("host");
-  const hostWithoutPort = (host || "").toLowerCase().split(":")[0];
   let tenantSlug = extractSubdomain(host);
 
   if (!tenantSlug) {

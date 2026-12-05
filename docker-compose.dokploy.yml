@@ -21,6 +21,7 @@ services:
       args:
         NEXT_PUBLIC_ROOT_DOMAIN: ${NEXT_PUBLIC_ROOT_DOMAIN}
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+        NEXT_PUBLIC_SITE_SAME_AS: ${NEXT_PUBLIC_SITE_SAME_AS:-}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -69,6 +70,8 @@ services:
       UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL:-}
       UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN:-}
       SUPPORT_TENANT_SLUG: ${SUPPORT_TENANT_SLUG:-}
+      NEXT_PUBLIC_SITE_SAME_AS: ${NEXT_PUBLIC_SITE_SAME_AS:-}
+      INDEXNOW_KEY: ${INDEXNOW_KEY:-}
 
   reminders-cron:
     image: alpine:3.20

@@ -1,6 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
-import { AtendikMark } from "@/components/AtendikLogo";
+import { MarketingFooter, MarketingHeader } from "@/components/MarketingChrome";
 import {
   HeroCollageVisual,
   AppFrameShowcase,
@@ -8,7 +9,18 @@ import {
   OmnichannelDiagram,
   CounterRollStrip,
 } from "@/components/LandingInteractive";
-import { getSiteUrl, SITE_EMAIL, SITE_NAME } from "@/lib/site-url";
+import { getSiteUrl, SITE_LAST_UPDATED, SITE_NAME } from "@/lib/site-url";
+import {
+  buildFaqPageNode,
+  buildOrganizationNode,
+  buildWebPageNode,
+} from "@/lib/seo/structured-data";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 const CAPABILITIES = [
   {
@@ -101,8 +113,72 @@ const FAQS = [
   },
   {
     q: "¿Qué pasa al terminar los 14 días de prueba gratis?",
-    a: "Atendik no solicita tarjeta de crédito al registrarte. Al terminar los 14 días de prueba puedes elegir el plan que mejor se ajuste a tu clínica y pagar mensualmente en MXN mediante Stripe, o cambiar de plan y cancelar cuando quieras.",
+    a: "Atendik no solicita tarjeta de crédito al registrarte. Si confirmas un plan en Stripe mientras restan al menos 48 horas de prueba, no se realiza ningún cobro ese día y tu primer cargo inicia al terminar los 14 días; si faltan menos de 48 horas o ya expiró, el ciclo inicia al confirmar el pago.",
   },
+  {
+    q: "¿Cómo funcionan los cambios de plan y cancelaciones en Atendik?",
+    a: "Si subes a un plan superior (upgrade), el cambio aplica de inmediato con prorrateo automático en Stripe. Si bajas a un plan inferior (downgrade), el cambio se programa sin cargos hoy para el final de tu periodo pagado actual, y puedes cancelar la renovación en cualquier momento.",
+  },
+  {
+    q: "¿Qué especialidades de salud y estética atiende Atendik?",
+    a: "Atendik incluye plantillas listas y reglas de seguridad clínica para clínicas dentales, consultorios médicos generales y de especialidad, spas, clínicas estéticas, psicología y fisioterapia en México.",
+  },
+];
+
+const COMPARISON_ROWS = [
+  {
+    criterion: "Atención nocturna y fines de semana (24/7)",
+    atendik: "Respuesta en segundos",
+    manual: "Espera hasta el día hábil",
+    menuBot: "Menús rígidos",
+    agency: "Depende del setup",
+  },
+  {
+    criterion: "Disponibilidad real en Google Calendar",
+    atendik: "Lectura y reserva bidireccional",
+    manual: "Manual por recepción",
+    menuBot: "Solo captura leads",
+    agency: "Integración a la medida",
+  },
+  {
+    criterion: "Reglas médicas (sin diagnósticos ni recetas)",
+    atendik: "Incluidas + alerta de urgencia",
+    manual: "Criterio del personal",
+    menuBot: "Sin contexto clínico",
+    agency: "Requiere prompts propios",
+  },
+  {
+    criterion: "Relevo humano en el mismo chat",
+    atendik: "Inbox compartido en 1 clic",
+    manual: "Solo humano",
+    menuBot: "Desconectado",
+    agency: "Herramienta externa",
+  },
+  {
+    criterion: "Costo inicial (setup) y mensualidad en MXN",
+    atendik: "$0 setup · desde $499 MXN/mes",
+    manual: "Nómina de recepción",
+    menuBot: "Suscripción en USD",
+    agency: "$10,000+ MXN de setup",
+  },
+  {
+    criterion: "Tiempo de puesta en marcha",
+    atendik: "15 minutos autoservicio",
+    manual: "Contratación y capacitación",
+    menuBot: "Días de flujos",
+    agency: "2 a 6 semanas",
+  },
+];
+
+const PLAN_MATRIX_ROWS = [
+  { label: "Precio mensual en Stripe", consultorio: "$499 MXN", pro: "$799 MXN", enterprise: "$2,999 MXN" },
+  { label: "Mensajes de IA al mes", consultorio: "1,500", pro: "5,000", enterprise: "50,000" },
+  { label: "Canales activos simultáneos", consultorio: "Hasta 2", pro: "Hasta 4", enterprise: "Hasta 10" },
+  { label: "Documentos y FAQs (RAG)", consultorio: "15", pro: "50", enterprise: "500" },
+  { label: "Miembros de equipo en inbox", consultorio: "Hasta 2", pro: "Hasta 5", enterprise: "Hasta 25" },
+  { label: "Google Calendar en tiempo real", consultorio: "Incluido", pro: "Incluido", enterprise: "Incluido" },
+  { label: "API Key propia (BYOK OpenAI/Gemini)", consultorio: "No incluido", pro: "Incluido", enterprise: "Incluido" },
+  { label: "Dominio personalizado", consultorio: "No incluido", pro: "No incluido", enterprise: "Incluido" },
 ];
 
 function buildStructuredData() {
@@ -111,36 +187,7 @@ function buildStructuredData() {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "Organization",
-        "@id": `${baseUrl}/#organization`,
-        name: SITE_NAME,
-        url: baseUrl,
-        logo: {
-          "@type": "ImageObject",
-          url: `${baseUrl}/icon.svg`,
-        },
-        description:
-          "Atendik es una plataforma SaaS de recepcionista con IA para clínicas, consultorios y spas en México que responde dudas 24/7 y agenda citas reales en Google Calendar por WhatsApp, Instagram, Messenger y sitio web.",
-        email: SITE_EMAIL,
-        areaServed: {
-          "@type": "Country",
-          name: "Mexico",
-        },
-        contactPoint: {
-          "@type": "ContactPoint",
-          contactType: "customer support",
-          email: SITE_EMAIL,
-          availableLanguage: ["es-MX", "es"],
-        },
-        knowsAbout: [
-          "Recepcionista con IA para clínicas",
-          "Agendamiento de citas en Google Calendar por WhatsApp",
-          "Atención omnicanal en WhatsApp, Instagram y Messenger",
-          "Automatización para consultorios médicos, dentales y spas en México",
-          "Inbox compartido con relevo humano en 1 clic",
-        ],
-      },
+      buildOrganizationNode(baseUrl),
       {
         "@type": "WebSite",
         "@id": `${baseUrl}/#website`,
@@ -151,23 +198,15 @@ function buildStructuredData() {
           "@id": `${baseUrl}/#organization`,
         },
       },
-      {
-        "@type": "WebPage",
-        "@id": `${baseUrl}/#webpage`,
-        url: baseUrl,
-        name: "Atendik | Recepcionista con IA para clínicas, consultorios y spas en México",
-        isPartOf: {
-          "@id": `${baseUrl}/#website`,
-        },
-        about: {
-          "@id": `${baseUrl}/#software`,
-        },
-        inLanguage: "es-MX",
-        speakable: {
-          "@type": "SpeakableSpecification",
-          cssSelector: [".geo-speakable"],
-        },
-      },
+      buildWebPageNode({
+        baseUrl,
+        path: "/",
+        title: "Atendik | Recepcionista IA para clínicas y spas en México",
+        description:
+          "Responde dudas y agenda citas 24/7 en Google Calendar por WhatsApp, Instagram, Messenger y web. 14 días gratis sin tarjeta y planes desde $499 MXN/mes.",
+        dateModified: SITE_LAST_UPDATED,
+        speakableSelectors: [".geo-speakable"],
+      }),
       {
         "@type": "SoftwareApplication",
         "@id": `${baseUrl}/#software`,
@@ -176,6 +215,7 @@ function buildStructuredData() {
         operatingSystem: "Web",
         inLanguage: "es-MX",
         url: baseUrl,
+        screenshot: `${baseUrl}/opengraph-image`,
         description:
           "Recepcionista virtual con IA para clínicas, consultorios y spas en México. Responde precios, horarios y dudas 24/7 por WhatsApp, Instagram, Messenger y web, sincroniza disponibilidad real con Google Calendar y permite relevo humano en 1 clic.",
         publisher: {
@@ -223,18 +263,7 @@ function buildStructuredData() {
           },
         ],
       },
-      {
-        "@type": "FAQPage",
-        "@id": `${baseUrl}/#faq`,
-        mainEntity: FAQS.map((item) => ({
-          "@type": "Question",
-          name: item.q,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: item.a,
-          },
-        })),
-      },
+      buildFaqPageNode(`${baseUrl}/#faq`, FAQS),
     ],
   };
 }
@@ -256,52 +285,7 @@ export default function HomePage() {
       </a>
 
       {/* Header — clean Brevo white bar */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-app-divider bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-6 lg:px-10">
-          <Link href="#top" className="inline-flex items-center gap-2.5">
-            <AtendikMark variant="warm-green" shape="circle" className="h-7 w-7 shrink-0" />
-            <span className="text-[18px] font-semibold tracking-[-0.02em] text-app-ink">
-              Atendik
-            </span>
-          </Link>
-
-          <nav
-            aria-label="Navegación principal"
-            className="hidden items-center gap-8 text-[14px] font-medium text-app-secondary md:flex"
-          >
-            <a href="#producto" className="ts-link-draw hover:text-app-ink">
-              Producto
-            </a>
-            <a href="#como-funciona" className="ts-link-draw hover:text-app-ink">
-              Cómo funciona
-            </a>
-            <a href="#comparativa" className="ts-link-draw hover:text-app-ink">
-              Comparativa
-            </a>
-            <a href="#precios" className="ts-link-draw hover:text-app-ink">
-              Precios
-            </a>
-            <a href="#faq" className="ts-link-draw hover:text-app-ink">
-              Preguntas
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <Link
-              href="/login"
-              className="inline-flex h-9 items-center rounded-full px-3.5 text-[14px] font-medium text-app-ink transition-colors hover:bg-app-raised"
-            >
-              Iniciar sesión
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex h-10 items-center rounded-full bg-app-ink px-5 text-[14px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-app-inkHover active:scale-[0.98]"
-            >
-              Probar 14 días gratis
-            </Link>
-          </div>
-        </div>
-      </header>
+      <MarketingHeader onHomepage />
 
       <main id="contenido">
         {/* SCREEN 1: HERO */}
@@ -363,6 +347,70 @@ export default function HomePage() {
             {/* Right visual collage */}
             <div data-enter data-enter-delay="2" className="lg:col-span-7">
               <HeroCollageVisual />
+            </div>
+          </div>
+        </section>
+
+        {/* GEO ANSWER BLOCK: Self-contained summary & vertical links */}
+        <section
+          id="que-es-atendik"
+          className="border-t border-app-divider bg-white py-16 lg:py-20"
+        >
+          <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
+            <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+              <div className="lg:col-span-7">
+                <h2 className="text-2xl font-semibold tracking-[-0.02em] text-app-ink sm:text-3xl">
+                  ¿Qué es Atendik y cómo funciona?
+                </h2>
+                <p className="geo-speakable mt-4 text-[16px] leading-relaxed text-app-secondary">
+                  <strong className="font-semibold text-app-ink">Atendik</strong> es una plataforma
+                  SaaS en México que automatiza la recepción y agenda de clínicas, consultorios
+                  médicos y spas mediante un asistente de inteligencia artificial conectado a{" "}
+                  <strong className="font-semibold text-app-ink">WhatsApp Business</strong> (Meta
+                  Cloud API), <strong className="font-semibold text-app-ink">Instagram DM</strong>,{" "}
+                  <strong className="font-semibold text-app-ink">Facebook Messenger</strong>, chat
+                  web y <strong className="font-semibold text-app-ink">Google Calendar</strong> en
+                  tiempo real. Responde precios, horarios y políticas con base en los documentos de
+                  cada negocio, agenda o reprograma citas sin empalmes y escala urgencias clínicas
+                  al inbox humano en un clic. Ofrece 14 días de prueba gratis sin tarjeta y tres
+                  planes mensuales en pesos mexicanos vía Stripe desde $499 MXN hasta $2,999 MXN.
+                </p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:col-span-5">
+                {[
+                  {
+                    href: "/clinicas-dentales",
+                    title: "Clínicas dentales",
+                    desc: "Valoraciones, limpiezas, ortodoncia y urgencias molares.",
+                  },
+                  {
+                    href: "/consultorios-medicos",
+                    title: "Consultorios médicos",
+                    desc: "Reglas sin diagnósticos ni recetas y agenda por especialidad.",
+                  },
+                  {
+                    href: "/spas-y-esteticas",
+                    title: "Spas y estéticas",
+                    desc: "Cotización de tratamientos 24/7 por WhatsApp e Instagram.",
+                  },
+                  {
+                    href: "/recursos/guia-recepcionista-ia-clinicas",
+                    title: "Guía práctica 2026",
+                    desc: "Cómo automatizar citas por WhatsApp y Google Calendar.",
+                  },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="rounded-2xl border border-app-border bg-[#f8fbf9] p-4 transition-colors hover:border-brand-500/60 hover:bg-brand-50/40"
+                  >
+                    <div className="text-[14px] font-semibold text-app-ink">{item.title}</div>
+                    <p className="mt-1 text-[12px] leading-relaxed text-app-secondary">
+                      {item.desc}
+                    </p>
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -504,6 +552,48 @@ export default function HomePage() {
                 </ul>
               </div>
             </div>
+
+            {/* Semantic comparison table for AI & human scanning */}
+            <div className="mt-10 overflow-hidden rounded-2xl border border-app-border bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-app-divider px-6 py-4">
+                <h3 className="text-[16px] font-semibold text-app-ink">
+                  Comparativa rápida de soluciones para clínicas en México
+                </h3>
+                <Link
+                  href="/comparativa"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-700 hover:underline"
+                >
+                  <span>Ver análisis completo</span>
+                  <ArrowRight strokeWidth={1.75} className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] text-left text-[13px]">
+                  <thead className="border-b border-app-divider bg-[#f8fbf9] text-[12px] font-semibold text-app-secondary">
+                    <tr>
+                      <th className="px-5 py-3.5">Criterio</th>
+                      <th className="px-5 py-3.5 text-brand-700">Atendik</th>
+                      <th className="px-5 py-3.5">WhatsApp manual</th>
+                      <th className="px-5 py-3.5">Bot de menú rígido</th>
+                      <th className="px-5 py-3.5">Agencia a medida</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-app-divider text-app-secondary">
+                    {COMPARISON_ROWS.map((row) => (
+                      <tr key={row.criterion}>
+                        <th scope="row" className="px-5 py-3.5 font-medium text-app-ink">
+                          {row.criterion}
+                        </th>
+                        <td className="px-5 py-3.5 font-medium text-brand-800">{row.atendik}</td>
+                        <td className="px-5 py-3.5">{row.manual}</td>
+                        <td className="px-5 py-3.5">{row.menuBot}</td>
+                        <td className="px-5 py-3.5">{row.agency}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -572,6 +662,41 @@ export default function HomePage() {
                 </div>
               ))}
             </div>
+
+            {/* Semantic plan matrix table */}
+            <div className="mt-10 overflow-hidden rounded-2xl border border-app-border bg-white">
+              <div className="border-b border-app-divider px-6 py-4">
+                <h3 className="text-[16px] font-semibold text-app-ink">
+                  Matriz comparativa de planes en MXN
+                </h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[600px] text-left text-[13px]">
+                  <thead className="border-b border-app-divider bg-[#f8fbf9] text-[12px] font-semibold text-app-secondary">
+                    <tr>
+                      <th className="px-5 py-3.5">Capacidad incluida</th>
+                      <th className="px-5 py-3.5">Consultorio</th>
+                      <th className="px-5 py-3.5 text-brand-700">Clínica Pro</th>
+                      <th className="px-5 py-3.5">Red y Agencias</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-app-divider text-app-secondary">
+                    {PLAN_MATRIX_ROWS.map((row) => (
+                      <tr key={row.label}>
+                        <th scope="row" className="px-5 py-3 font-medium text-app-ink">
+                          {row.label}
+                        </th>
+                        <td className="px-5 py-3 tabular-nums">{row.consultorio}</td>
+                        <td className="px-5 py-3 font-medium tabular-nums text-app-ink">
+                          {row.pro}
+                        </td>
+                        <td className="px-5 py-3 tabular-nums">{row.enterprise}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -591,8 +716,10 @@ export default function HomePage() {
             <div className="divide-y divide-app-divider rounded-2xl border border-app-border bg-white lg:col-span-8">
               {FAQS.map((item) => (
                 <details key={item.q} className="group p-6 sm:px-7">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-app-ink sm:text-[16px]">
-                    <span>{item.q}</span>
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4">
+                    <h3 className="text-[15px] font-semibold text-app-ink sm:text-[16px]">
+                      {item.q}
+                    </h3>
                     <ChevronDown
                       strokeWidth={1.75}
                       className="h-4 w-4 shrink-0 text-app-muted transition-transform duration-150 group-open:rotate-180"
@@ -608,120 +735,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      {/* SCREEN 8: FOOTER */}
-      <footer className="bg-[#161a18] py-24 text-white">
-        <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
-          {/* Row 1: Closing CTA */}
-          <div className="flex flex-col justify-between gap-8 border-b border-white/10 pb-16 lg:flex-row lg:items-end">
-            <div className="max-w-2xl">
-              <h2 className="text-3xl font-semibold tracking-[-0.025em] text-white sm:text-5xl">
-                Activa tu recepcionista virtual hoy mismo
-              </h2>
-              <p className="mt-4 text-[16px] text-neutral-400">
-                14 días gratis con tus propios horarios y servicios. Sin tarjeta de crédito.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/register"
-                className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-500 px-6 text-[15px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-brand-600 active:scale-[0.98]"
-              >
-                <span>Probar 14 días gratis</span>
-                <ArrowRight strokeWidth={1.75} className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/chat/clinica-demo"
-                className="inline-flex h-12 items-center rounded-full border border-white/25 px-6 text-[15px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-white/10 active:scale-[0.98]"
-              >
-                Ver chat demo de clínica
-              </Link>
-            </div>
-          </div>
-
-          {/* Row 2: Footer columns */}
-          <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <Link href="#top" className="inline-flex items-center gap-2.5">
-                <AtendikMark variant="warm-green" shape="circle" className="h-7 w-7 shrink-0" />
-                <span className="text-[18px] font-semibold tracking-[-0.02em] text-white">
-                  Atendik
-                </span>
-              </Link>
-              <p className="mt-3 text-[13px] leading-relaxed text-neutral-400">
-                Recepcionista con IA y agenda en Google Calendar para clínicas, consultorios y spas
-                en México.
-              </p>
-            </div>
-
-            <div>
-              <div className="text-[13px] font-semibold text-white">Producto</div>
-              <ul className="mt-3 space-y-2.5 text-[13px] text-neutral-400">
-                <li>
-                  <a href="#producto" className="ts-link-draw hover:text-white">
-                    Inbox compartido
-                  </a>
-                </li>
-                <li>
-                  <a href="#como-funciona" className="ts-link-draw hover:text-white">
-                    Cómo funciona
-                  </a>
-                </li>
-                <li>
-                  <a href="#precios" className="ts-link-draw hover:text-white">
-                    Precios en MXN
-                  </a>
-                </li>
-                <li>
-                  <Link href="/chat/clinica-demo" className="ts-link-draw hover:text-white">
-                    Chat demo en vivo
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <div className="text-[13px] font-semibold text-white">Especialidades</div>
-              <ul className="mt-3 space-y-2.5 text-[13px] text-neutral-400">
-                <li>Clínicas dentales</li>
-                <li>Consultorios médicos</li>
-                <li>Spas y estéticas</li>
-                <li>Psicología y fisioterapia</li>
-              </ul>
-            </div>
-
-            <div>
-              <div className="text-[13px] font-semibold text-white">Acceso y legal</div>
-              <ul className="mt-3 space-y-2.5 text-[13px] text-neutral-400">
-                <li>
-                  <Link href="/login" className="ts-link-draw hover:text-white">
-                    Iniciar sesión
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/register" className="ts-link-draw hover:text-white">
-                    Crear cuenta gratis
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/terms" className="ts-link-draw hover:text-white">
-                    Términos de servicio
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/privacy" className="ts-link-draw hover:text-white">
-                    Política de privacidad
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-[13px] text-neutral-500">
-            <span>© {new Date().getFullYear()} Atendik</span>
-            <span className="font-mono text-[12px]">soporte@atendik.com</span>
-          </div>
-        </div>
-      </footer>
+      <MarketingFooter onHomepage />
     </div>
   );
 }

@@ -12,20 +12,24 @@ export function GET() {
 ## Producto
 
 - [Página principal](${baseUrl}/): Descripción completa de Atendik, inbox compartido con relevo humano en 1 clic, integraciones omnicanal, planes en MXN y preguntas frecuentes.
-- [Inbox compartido y flujo en vivo](${baseUrl}/#producto): Muestra cómo Atendik responde precios, escala urgencias médicas a recepción y confirma citas directamente en Google Calendar.
-- [Cómo funciona en 3 pasos](${baseUrl}/#como-funciona): Explica el onboarding autoservicio en minutos: elegir plantilla de salud, cargar precios o PDFs, probar en simulador y conectar canales.
-- [Comparativa frente a WhatsApp manual y bots de menú](${baseUrl}/#comparativa): Contrasta atención manual, bots rígidos y agencias de automatización frente a un recepcionista IA conectado al calendario real.
-- [Chat demo de clínica en vivo](${baseUrl}/chat/clinica-demo): Demostración interactiva de un agente de clínica atendiendo consultas y citas en tiempo real.
+- [Chat demo de clínica en vivo](${baseUrl}/chat/clinica-demo): Demostración interactiva de un agente de clínica dental atendiendo consultas y citas en tiempo real.
 
-## Planes y Precios (MXN)
+## Especialidades
 
-- [Precios de Atendik](${baseUrl}/#precios): Prueba gratis de 14 días sin tarjeta y tres planes mensuales en pesos mexicanos vía Stripe: Consultorio ($499 MXN/mes), Clínica Pro ($799 MXN/mes) y Red y Agencias ($2,999 MXN/mes).
-- [Preguntas frecuentes](${baseUrl}/#faq): Respuestas directas sobre seguridad médica, trato humano, configuración sin código, integraciones y facturación en MXN.
+- [Recepcionista IA para clínicas dentales](${baseUrl}/clinicas-dentales): Valoraciones, limpiezas, ortodoncia, agenda en Google Calendar y escalamiento de urgencias dentales.
+- [Recepcionista IA para consultorios médicos](${baseUrl}/consultorios-medicos): Atención administrativa para médicos, psicólogos y fisioterapeutas con abstención de diagnósticos y recetas.
+- [Recepcionista IA para spas y clínicas estéticas](${baseUrl}/spas-y-esteticas): Respuesta instantánea en Instagram DM, WhatsApp y Messenger por duración de tratamiento.
 
-## Legal
+## Recursos y Comparativa
 
-- [Política de privacidad](${baseUrl}/privacy): Detalla el manejo de datos, cifrado AES-256-GCM de credenciales, aislamiento por workspace y uso exclusivo de Google Calendar.
-- [Términos de servicio](${baseUrl}/terms): Condiciones de uso, cuotas mensuales por plan, suscripciones con Stripe y políticas de uso aceptable.
+- [Atendik vs alternativas en México](${baseUrl}/comparativa): Comparativa objetiva en MXN frente a WhatsApp manual, bots de menú rígido y agencias a medida.
+- [Guía práctica de recepcionista IA para clínicas (2026)](${baseUrl}/recursos/guia-recepcionista-ia-clinicas): Cómo conectar WhatsApp Business y Google Calendar con reglas de seguridad clínica.
+
+## Empresa y Legal
+
+- [Acerca de Atendik](${baseUrl}/nosotros): Propósito, aislamiento multi-tenant, cifrado AES-256-GCM y arquitectura de pagos en MXN vía Stripe.
+- [Política de privacidad](${baseUrl}/privacy): Detalla el manejo de datos, cifrado de credenciales, retención ante cambios de plan y Google Calendar.
+- [Términos de servicio](${baseUrl}/terms): Condiciones de uso, prueba gratis de 14 días, upgrades prorrateados, downgrades programados y cancelación.
 
 ## Key Facts
 

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { AtendikLogo } from "@/components/AtendikLogo";
+import { getSiteUrl } from "@/lib/site-url";
+import { buildBreadcrumbList } from "@/lib/seo/structured-data";
 
 export const metadata: Metadata = {
   title: "Política de privacidad",
@@ -13,8 +15,23 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPage() {
+  const baseUrl = getSiteUrl();
+  const breadcrumbData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildBreadcrumbList(baseUrl, [
+        { name: "Inicio", path: "/" },
+        { name: "Política de privacidad", path: "/privacy" },
+      ]),
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-[#f5faf7] px-4 py-12 text-app-ink">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData) }}
+      />
       <div className="mx-auto max-w-3xl rounded-2xl border border-app-border bg-white p-8 shadow-[0_4px_24px_rgba(27,27,27,0.04)] sm:p-10">
         <div className="mb-8 flex items-center justify-between gap-4 border-b border-app-divider pb-6">
           <Link href="/">

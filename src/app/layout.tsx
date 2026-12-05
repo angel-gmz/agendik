@@ -1,11 +1,5 @@
 import type { Metadata } from "next";
-import {
-  Inter,
-  JetBrains_Mono,
-  Funnel_Display,
-  Funnel_Sans,
-  DM_Mono,
-} from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { getSiteUrl, SITE_NAME } from "@/lib/site-url";
 import "./globals.css";
 
@@ -23,37 +17,16 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const funnelDisplay = Funnel_Display({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-const funnelSans = Funnel_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-landing",
-  display: "swap",
-});
-
-const dmMono = DM_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-dm-mono",
-  display: "swap",
-});
-
 const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Atendik | Recepcionista con IA para clínicas, consultorios y spas en México",
+    default: "Atendik | Recepcionista IA para clínicas y spas en México",
     template: "%s | Atendik",
   },
   description:
-    "Responde dudas frecuentes y agenda citas 24/7 en Google Calendar por WhatsApp, Instagram, Messenger y tu sitio web. Prueba 14 días gratis sin tarjeta y planes desde $499 MXN/mes.",
+    "Responde dudas y agenda citas 24/7 en Google Calendar por WhatsApp, Instagram, Messenger y web. 14 días gratis sin tarjeta y planes desde $499 MXN/mes.",
   keywords: [
     "recepcionista con IA",
     "chatbot WhatsApp clínicas México",
@@ -67,21 +40,18 @@ export const metadata: Metadata = {
   creator: SITE_NAME,
   publisher: SITE_NAME,
   category: "Software",
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     type: "website",
     locale: "es_MX",
     url: siteUrl,
     siteName: SITE_NAME,
-    title: "Atendik | Recepcionista con IA para clínicas, consultorios y spas en México",
+    title: "Atendik | Recepcionista IA para clínicas y spas en México",
     description:
       "Responde precios, horarios y dudas 24/7 y agenda citas reales en Google Calendar por WhatsApp, Instagram, Messenger y web. 14 días gratis sin tarjeta.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Atendik | Recepcionista con IA para clínicas y spas en México",
+    title: "Atendik | Recepcionista IA para clínicas y spas en México",
     description:
       "Agenda citas 24/7 en Google Calendar por WhatsApp, Instagram, Messenger y web. Planes desde $499 MXN/mes con Stripe.",
   },
@@ -107,7 +77,7 @@ export default function RootLayout({
     <html
       lang="es-MX"
       data-type="software"
-      className={`${inter.variable} ${jetbrainsMono.variable} ${funnelDisplay.variable} ${funnelSans.variable} ${dmMono.variable}`}
+      className={`${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-app-bg font-sans text-app-ink antialiased">{children}</body>
     </html>

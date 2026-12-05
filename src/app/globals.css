@@ -45,19 +45,6 @@ body {
   display: none;
 }
 
-/* tasteskill 2.5 landing font classes */
-.font-display-ts {
-  font-family: var(--font-display), var(--font-landing), ui-sans-serif, system-ui, sans-serif;
-}
-
-.font-body-ts {
-  font-family: var(--font-landing), ui-sans-serif, system-ui, sans-serif;
-}
-
-.font-mono-ts {
-  font-family: var(--font-dm-mono), ui-monospace, SFMono-Regular, monospace;
-}
-
 /* Hero entrance once on load */
 @keyframes ts-enter {
   from {

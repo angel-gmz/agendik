@@ -13,7 +13,8 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "stripe:sync-plans": "node ./prisma/sync-stripe-plans.mjs"
+    "stripe:sync-plans": "node ./prisma/sync-stripe-plans.mjs",
+    "seo:indexnow": "node ./scripts/ping-indexnow.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^1.2.0",
