@@ -93,8 +93,9 @@ export function filterAppointments<
     }
 
     if (normalizedQuery) {
+      const effectiveName = a.contactName?.trim() || a.contact.name || "";
       const haystack = normalizeSearchText(
-        `${a.contactName || ""} ${a.contact.name || ""} ${a.contact.email || ""} ${a.contact.phone || ""} ${a.service.name || ""}`
+        `${effectiveName} ${a.contact.email || ""} ${a.contact.phone || ""} ${a.service.name || ""}`
       );
       if (!haystack.includes(normalizedQuery)) {
         return false;

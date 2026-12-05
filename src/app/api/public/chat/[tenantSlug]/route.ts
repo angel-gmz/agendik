@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { processIncomingMessage } from "@/lib/ai/agent";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { publishInboxEvent } from "@/lib/realtime";
+import { snapshotMissingAppointmentNamesForContact } from "@/lib/scheduling/engine";
 import { ChannelType } from "@prisma/client";
 
 const messageSchema = z.object({
@@ -215,6 +216,14 @@ export async function PATCH(
     }
 
     if (Object.keys(contactUpdates).length > 0) {
+      if (contactUpdates.name && contactUpdates.name !== conv.contact.name) {
+        await snapshotMissingAppointmentNamesForContact(
+          tenant.id,
+          conv.contactId,
+          conv.contact.name
+        );
+      }
+
       const updatedContact = await prisma.contact.update({
         where: { id: conv.contactId },
         data: contactUpdates,

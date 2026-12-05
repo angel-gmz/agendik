@@ -32,7 +32,7 @@ services:
       - dokploy-network
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-agente_ia}?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-agente_ia}?schema=public&connection_limit=15&pool_timeout=15
       RUN_DB_PUSH: ${RUN_DB_PUSH:-true}
       NEXT_PUBLIC_ROOT_DOMAIN: ${NEXT_PUBLIC_ROOT_DOMAIN}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}

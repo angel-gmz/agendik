@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AuthError, requireTenantAccess } from "@/lib/auth";
+import { AuthError, requireTenantAccess, requireTenantContext } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import {
+  parseAppointmentListParams,
+  queryTenantAgendaMeta,
+  queryTenantAppointments,
+} from "@/lib/scheduling/appointments-query";
 import {
   bookAppointment,
   cancelAppointment,
@@ -10,42 +15,75 @@ import {
 import { isValidTimeRange, validateOptionalPhone } from "@/lib/validation";
 import { AppointmentStatus } from "@prisma/client";
 
+export const dynamic = "force-dynamic";
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "private, no-store, no-cache, must-revalidate, max-age=0",
+};
+
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ tenantSlug: string }> }
 ) {
   try {
     const { tenantSlug } = await context.params;
-    const { tenant } = await requireTenantAccess(tenantSlug);
+    const { tenant } = await requireTenantContext(tenantSlug);
+    const params = parseAppointmentListParams(request.nextUrl.searchParams);
 
-    const [appointments, services, availabilityRules, exceptions] = await Promise.all([
-      prisma.appointment.findMany({
-        where: { tenantId: tenant.id },
-        include: { contact: true, service: true },
-        orderBy: { startsAt: "asc" },
-        take: 200,
+    if (params.section === "appointments") {
+      const apptResult = await queryTenantAppointments({
+        tenantId: tenant.id,
+        timezone: tenant.timezone,
+        page: params.page,
+        pageSize: params.pageSize,
+        query: params.query,
+        status: params.status,
+        date: params.date,
+        sort: params.sort,
+      });
+
+      return NextResponse.json(
+        {
+          ...apptResult,
+          timezone: tenant.timezone,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    if (params.section === "meta") {
+      const meta = await queryTenantAgendaMeta(tenant.id);
+      return NextResponse.json(
+        {
+          ...meta,
+          timezone: tenant.timezone,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const [apptResult, meta] = await Promise.all([
+      queryTenantAppointments({
+        tenantId: tenant.id,
+        timezone: tenant.timezone,
+        page: params.page,
+        pageSize: params.pageSize,
+        query: params.query,
+        status: params.status,
+        date: params.date,
+        sort: params.sort,
       }),
-      prisma.service.findMany({
-        where: { tenantId: tenant.id },
-        orderBy: { createdAt: "asc" },
-      }),
-      prisma.availabilityRule.findMany({
-        where: { tenantId: tenant.id },
-        orderBy: { dayOfWeek: "asc" },
-      }),
-      prisma.availabilityException.findMany({
-        where: { tenantId: tenant.id },
-        orderBy: { date: "asc" },
-      }),
+      queryTenantAgendaMeta(tenant.id),
     ]);
 
-    return NextResponse.json({
-      appointments,
-      services,
-      availabilityRules,
-      exceptions,
-      timezone: tenant.timezone,
-    });
+    return NextResponse.json(
+      {
+        ...apptResult,
+        ...meta,
+        timezone: tenant.timezone,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (err) {
     if (err instanceof AuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

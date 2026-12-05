@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { snapshotMissingAppointmentNamesForContact } from "@/lib/scheduling/engine";
 import {
   validateOptionalEmail,
   validateOptionalPhone,
@@ -94,6 +95,19 @@ export async function PATCH(
           { status: 400 }
         );
       }
+    }
+
+    const existing = await prisma.contact.findFirst({
+      where: { id: contactId, tenantId: tenant.id },
+      select: { id: true, name: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ error: "Contacto no encontrado" }, { status: 404 });
+    }
+
+    if (body.name !== undefined && validatedName !== existing.name) {
+      await snapshotMissingAppointmentNamesForContact(tenant.id, contactId, existing.name);
     }
 
     const updated = await prisma.contact.updateMany({

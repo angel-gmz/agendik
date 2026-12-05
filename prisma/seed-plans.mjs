@@ -2,6 +2,16 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
+function isValidTimeRange(startTime, endTime) {
+  const hhmmRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
+  const startMatch = hhmmRegex.exec(String(startTime || "").trim());
+  const endMatch = hhmmRegex.exec(String(endTime || "").trim());
+  if (!startMatch || !endMatch) return false;
+  const startMin = Number(startMatch[1]) * 60 + Number(startMatch[2]);
+  const endMin = Number(endMatch[1]) * 60 + Number(endMatch[2]);
+  return startMin < endMin;
+}
+
 async function main() {
   const plans = [
     {
@@ -63,6 +73,37 @@ async function main() {
   console.log(
     "[seed-plans] Plans synchronized: Consultorio ($499), Clínica Pro ($799), Red y Agencias ($2,999 MXN)."
   );
+
+  const backfilledCount = await prisma.$executeRawUnsafe(`
+    UPDATE "Appointment" a
+    SET "contactName" = COALESCE(NULLIF(BTRIM(c."name"), ''), 'Cliente')
+    FROM "Contact" c
+    WHERE a."contactId" = c."id"
+      AND (a."contactName" IS NULL OR BTRIM(a."contactName") = '')
+  `);
+  if (backfilledCount > 0) {
+    console.log(`[seed-plans] Backfilled contactName on ${backfilledCount} legacy appointments.`);
+  }
+
+  const activeRules = await prisma.availabilityRule.findMany({
+    where: { isActive: true },
+    select: { id: true, tenantId: true, dayOfWeek: true, startTime: true, endTime: true },
+  });
+  let repairedRules = 0;
+  for (const rule of activeRules) {
+    if (!isValidTimeRange(rule.startTime, rule.endTime)) {
+      await prisma.availabilityRule.update({
+        where: { id: rule.id },
+        data: { startTime: "09:00", endTime: "18:00" },
+      });
+      repairedRules++;
+    }
+  }
+  if (repairedRules > 0) {
+    console.log(
+      `[seed-plans] Repaired ${repairedRules} invalid active availability rules to 09:00–18:00.`
+    );
+  }
 }
 
 main()

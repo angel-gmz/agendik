@@ -289,12 +289,14 @@ export function TablePagination({
   totalItems,
   page,
   pageSize,
+  pageSizeOptions = [10, 20, 50],
   onPageChange,
   onPageSizeChange,
 }: {
   totalItems: number;
   page: number;
   pageSize: number;
+  pageSizeOptions?: number[];
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
 }) {
@@ -312,7 +314,7 @@ export function TablePagination({
           onChange={(e) => onPageSizeChange(Number(e.target.value))}
           className="h-8 rounded-lg border border-app-input bg-white px-2 text-[13px] font-medium text-app-ink focus:border-brand-600 focus:outline-none"
         >
-          {[10, 20, 50].map((n) => (
+          {pageSizeOptions.map((n) => (
             <option key={n} value={n}>
               {n}
             </option>
@@ -345,18 +347,20 @@ export function TablePagination({
           disabled={safePage <= 1}
           onClick={() => onPageChange(safePage - 1)}
           aria-label="Página anterior"
-          className="ml-1 flex h-8 w-8 items-center justify-center rounded-full text-app-secondary transition-colors hover:bg-app-raised disabled:cursor-not-allowed disabled:opacity-40"
+          className="ml-1 inline-flex h-8 items-center gap-1 rounded-full border border-app-input bg-white px-2.5 text-[12px] font-medium text-app-ink transition-colors hover:bg-app-raised disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <ChevronLeft strokeWidth={1.75} className="h-4 w-4" />
+          <ChevronLeft strokeWidth={1.75} className="h-3.5 w-3.5" />
+          <span>Anterior</span>
         </button>
         <button
           type="button"
           disabled={safePage >= totalPages}
           onClick={() => onPageChange(safePage + 1)}
           aria-label="Página siguiente"
-          className="flex h-8 w-8 items-center justify-center rounded-full text-app-secondary transition-colors hover:bg-app-raised disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-8 items-center gap-1 rounded-full border border-app-input bg-white px-2.5 text-[12px] font-medium text-app-ink transition-colors hover:bg-app-raised disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <ChevronRight strokeWidth={1.75} className="h-4 w-4" />
+          <span>Siguiente</span>
+          <ChevronRight strokeWidth={1.75} className="h-3.5 w-3.5" />
         </button>
       </div>
     </div>

@@ -119,6 +119,9 @@ async function sendEmailRaw(to: string, subject: string, body: string): Promise<
       port,
       secure: port === 465,
       auth: { user, pass },
+      connectionTimeout: 8_000,
+      greetingTimeout: 8_000,
+      socketTimeout: 10_000,
     });
 
     await transporter.sendMail({

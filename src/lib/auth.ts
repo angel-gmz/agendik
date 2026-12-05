@@ -160,6 +160,59 @@ export async function requireTenantAccess(
   return { session, tenant, role: membership.role };
 }
 
+export async function requireTenantContext(
+  tenantSlug: string,
+  allowedRoles?: TenantRole[]
+) {
+  const session = await getSession();
+  if (!session) {
+    throw new AuthError("No autenticado", 401);
+  }
+
+  const tenant = await prisma.tenant.findUnique({
+    where: { slug: tenantSlug },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      timezone: true,
+      isActive: true,
+      memberships: {
+        where: { userId: session.userId },
+        select: { role: true },
+        take: 1,
+      },
+    },
+  });
+
+  if (!tenant) {
+    throw new AuthError("Tenant no encontrado", 404);
+  }
+
+  const leanTenant = {
+    id: tenant.id,
+    slug: tenant.slug,
+    name: tenant.name,
+    timezone: tenant.timezone,
+    isActive: tenant.isActive,
+  };
+
+  if (session.isSuperAdmin) {
+    return { session, tenant: leanTenant, role: "OWNER" as TenantRole };
+  }
+
+  const membership = tenant.memberships[0];
+  if (!membership) {
+    throw new AuthError("Sin acceso a este workspace", 403);
+  }
+
+  if (allowedRoles && !allowedRoles.includes(membership.role)) {
+    throw new AuthError("Permisos insuficientes", 403);
+  }
+
+  return { session, tenant: leanTenant, role: membership.role };
+}
+
 export class AuthError extends Error {
   status: number;
   constructor(message: string, status = 401) {

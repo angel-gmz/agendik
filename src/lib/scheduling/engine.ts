@@ -449,6 +449,22 @@ export function buildContactFillUpdate(
   return data;
 }
 
+export async function snapshotMissingAppointmentNamesForContact(
+  tenantId: string,
+  contactId: string,
+  previousName?: string | null
+): Promise<void> {
+  const fallback = previousName?.trim() || "Cliente";
+  await prisma.appointment.updateMany({
+    where: {
+      tenantId,
+      contactId,
+      OR: [{ contactName: null }, { contactName: "" }],
+    },
+    data: { contactName: fallback },
+  });
+}
+
 export const PAST_APPOINTMENT_ERROR =
   "No se puede agendar una cita en una fecha u hora pasada. Por favor elige un horario futuro.";
 
@@ -515,6 +531,13 @@ export async function bookAppointment(params: {
     ...params,
     contactPhone: validatedPhone || undefined,
   });
+  if (fillData.name) {
+    await snapshotMissingAppointmentNamesForContact(
+      params.tenantId,
+      existingContact.id,
+      existingContact.name
+    );
+  }
   const contact =
     Object.keys(fillData).length > 0
       ? await prisma.contact.update({

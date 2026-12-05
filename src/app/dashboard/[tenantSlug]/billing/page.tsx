@@ -120,7 +120,16 @@ function getStatusBadge(sub: BillingData["subscription"]): {
   if (sub.status === "CANCELED") {
     return { label: "Cancelada", tone: "neutral" };
   }
-  return { label: sub.status, tone: "warning" };
+  if (sub.status === "PAUSED") {
+    return { label: "Pausada", tone: "warning" };
+  }
+  if (sub.status === "PAST_DUE") {
+    return { label: "Pago vencido", tone: "danger" };
+  }
+  if (sub.status === "TRIALING") {
+    return { label: "En prueba", tone: "active" };
+  }
+  return { label: formatBillingStatus(sub.status), tone: "warning" };
 }
 
 export default function BillingPage() {

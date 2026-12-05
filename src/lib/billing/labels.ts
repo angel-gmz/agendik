@@ -93,6 +93,20 @@ export function formatBillingStatus(status: string, eventType?: string): string 
       return "Pausado";
     case "REFUNDED":
       return "Reembolsado";
+    case "SUPERSEDED":
+      return "Reemplazado";
+    case "EXPIRED":
+      return "Vencido";
+    case "IN_PROCESS":
+      return "En proceso";
+    case "PAST_DUE":
+      return "Pago vencido";
+    case "TRIALING":
+      return "En prueba";
+    case "RECYCLING":
+      return "En reintento";
+    case "WAITING_FOR_GATEWAY":
+      return "En espera";
     default:
       return status;
   }
@@ -108,12 +122,20 @@ export function getBillingStatusTone(
     case "APPROVED":
       return "active";
     case "PENDING":
+    case "IN_PROCESS":
+    case "RECYCLING":
+    case "WAITING_FOR_GATEWAY":
       return "warning";
     case "FAILED":
     case "REJECTED":
     case "CANCELLED":
     case "CANCELED":
+    case "EXPIRED":
+    case "PAST_DUE":
       return "danger";
+    case "SUPERSEDED":
+    case "IGNORED":
+    case "SIMULATED":
     default:
       return "neutral";
   }
