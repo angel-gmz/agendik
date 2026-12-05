@@ -12,7 +12,8 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "stripe:sync-plans": "node ./prisma/sync-stripe-plans.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^1.2.0",
