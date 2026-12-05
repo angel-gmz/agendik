@@ -17,8 +17,18 @@ export function formatPlanName(
 export const BILLING_EVENT_LABELS: Record<string, string> = {
   SUBSCRIPTION_CHECKOUT_CREATED: "Inicio de pago de suscripción",
   SUBSCRIPTION_AUTHORIZED: "Suscripción activada",
+  SUBSCRIPTION_CANCEL_SCHEDULED: "Cancelación programada",
   SUBSCRIPTION_CANCELLED: "Suscripción cancelada",
   PLAN_UPDATED_DIRECT: "Cambio de plan aplicado",
+  STRIPE_CHECKOUT_COMPLETED: "Checkout completado en Stripe",
+  STRIPE_SUBSCRIPTION_ACTIVE: "Suscripción activa",
+  STRIPE_SUBSCRIPTION_TRIALING: "Suscripción en prueba",
+  STRIPE_SUBSCRIPTION_UPDATED: "Suscripción actualizada",
+  STRIPE_SUBSCRIPTION_PAST_DUE: "Pago vencido",
+  STRIPE_SUBSCRIPTION_PAUSED: "Suscripción pausada",
+  STRIPE_SUBSCRIPTION_CANCELED: "Suscripción cancelada",
+  STRIPE_INVOICE_PAID: "Pago recurrente procesado",
+  STRIPE_INVOICE_PAYMENT_FAILED: "Cobro recurrente fallido",
   MP_AUTHORIZED: "Suscripción autorizada",
   MP_ACTIVE: "Suscripción activa",
   MP_PENDING: "Suscripción pendiente de pago",
@@ -45,6 +55,12 @@ export function formatBillingEventType(eventType: string): string {
   if (BILLING_EVENT_LABELS[upper]) {
     return BILLING_EVENT_LABELS[upper];
   }
+  if (upper.startsWith("STRIPE_INVOICE_")) {
+    return "Movimiento de factura";
+  }
+  if (upper.startsWith("STRIPE_")) {
+    return "Actualización de suscripción";
+  }
   if (upper.startsWith("MP_PAYMENT_")) {
     return "Movimiento de pago";
   }
@@ -57,7 +73,10 @@ export function formatBillingEventType(eventType: string): string {
 const NON_PAYMENT_PROCESSED_EVENTS = new Set([
   "MP_CANCELLED",
   "MP_CANCELED",
+  "SUBSCRIPTION_CANCEL_SCHEDULED",
   "SUBSCRIPTION_CANCELLED",
+  "STRIPE_SUBSCRIPTION_CANCELED",
+  "STRIPE_SUBSCRIPTION_UPDATED",
   "PLAN_UPDATED_DIRECT",
 ]);
 
@@ -143,6 +162,7 @@ export function getBillingStatusTone(
 
 export function formatBillingProvider(provider?: string | null): string {
   const upper = String(provider || "").trim().toUpperCase();
+  if (upper === "STRIPE") return "Stripe";
   if (upper === "MERCADOPAGO") return "Mercado Pago";
   if (upper === "SIMULATOR") return "Simulador";
   return provider || "—";

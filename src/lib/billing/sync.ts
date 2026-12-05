@@ -1,18 +1,21 @@
-import { PlanCode, SubscriptionStatus, TenantRole } from "@prisma/client";
+import Stripe from "stripe";
+import { Plan, PlanCode, SubscriptionStatus, TenantRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sendTransactionalEmail } from "@/lib/notifications";
 import {
-  cancelMpSubscription,
-  isMercadoPagoConfigured,
-  mapMpStatusToSubscriptionStatus,
-  MpPreapprovalResponse,
-  searchMpSubscriptionsByPlan,
-} from "@/lib/billing/mercadopago";
+  cancelStripeSubscription,
+  extractSubscriptionAmountAndCurrency,
+  extractSubscriptionPeriodEnd,
+  isStripeConfigured,
+  mapStripeStatusToSubscriptionStatus,
+  retrieveStripeCheckoutSession,
+  retrieveStripeSubscription,
+} from "@/lib/billing/stripe";
 
 export interface PendingCheckoutInfo {
   planCode: PlanCode;
   planName: string;
-  preapprovalPlanId: string;
+  checkoutSessionId: string;
   checkoutUrl: string | null;
   createdAt: string;
 }
@@ -24,16 +27,103 @@ export interface ReconcileCheckoutsResult {
   pendingCheckout: PendingCheckoutInfo | null;
 }
 
-export async function applyMpPreapprovalToTenant(params: {
-  preapproval: MpPreapprovalResponse;
+function isSimulatedSubscriptionId(id?: string | null): boolean {
+  if (!id) return false;
+  return id.startsWith("stripe_sim_") || id.startsWith("mp_sim_");
+}
+
+function parsePlanCode(value?: string | null): PlanCode | null {
+  const upper = String(value || "").trim().toUpperCase();
+  if (Object.values(PlanCode).includes(upper as PlanCode)) {
+    return upper as PlanCode;
+  }
+  return null;
+}
+
+export async function resolvePlanForStripeSubscription(
+  sub: Stripe.Subscription,
+  fallbackPlanId?: string | null
+): Promise<Plan | null> {
+  const metaPlanCode = parsePlanCode(sub.metadata?.planCode);
+  if (metaPlanCode) {
+    const byCode = await prisma.plan.findUnique({ where: { code: metaPlanCode } });
+    if (byCode) return byCode;
+  }
+
+  const firstPrice = sub.items?.data?.[0]?.price;
+  const priceId = firstPrice?.id;
+  if (priceId) {
+    const byPriceId = await prisma.plan.findFirst({
+      where: { stripePriceId: priceId },
+    });
+    if (byPriceId) return byPriceId;
+
+    for (const code of Object.values(PlanCode)) {
+      if (process.env[`STRIPE_PRICE_${code}`]?.trim() === priceId) {
+        const byEnvCode = await prisma.plan.findUnique({ where: { code } });
+        if (byEnvCode) return byEnvCode;
+      }
+    }
+  }
+
+  if (
+    firstPrice?.product &&
+    typeof firstPrice.product === "object" &&
+    "metadata" in firstPrice.product &&
+    firstPrice.product.metadata
+  ) {
+    const prodPlanCode = parsePlanCode(firstPrice.product.metadata.planCode);
+    if (prodPlanCode) {
+      const byProdCode = await prisma.plan.findUnique({ where: { code: prodPlanCode } });
+      if (byProdCode) return byProdCode;
+    }
+  }
+
+  if (fallbackPlanId) {
+    return prisma.plan.findUnique({ where: { id: fallbackPlanId } });
+  }
+
+  return null;
+}
+
+export async function resolveTenantOwnerEmail(params: {
+  tenantId: string;
+  candidateEmails?: Array<string | null | undefined>;
+}): Promise<string | null> {
+  for (const email of params.candidateEmails || []) {
+    const clean = email?.trim();
+    if (clean && !clean.endsWith(".local")) {
+      return clean;
+    }
+  }
+
+  const owner = await prisma.tenantMembership.findFirst({
+    where: { tenantId: params.tenantId, role: TenantRole.OWNER },
+    include: { user: { select: { email: true } } },
+  });
+  if (owner?.user?.email && !owner.user.email.endsWith(".local")) {
+    return owner.user.email;
+  }
+
+  for (const email of params.candidateEmails || []) {
+    const clean = email?.trim();
+    if (clean) return clean;
+  }
+
+  return owner?.user?.email || null;
+}
+
+export async function applyStripeSubscriptionToTenant(params: {
+  subscription: Stripe.Subscription;
   tenant: {
     id: string;
     slug: string;
     name: string;
     email: string | null;
     planId: string;
-    mpPreapprovalId: string | null;
-    mpPayerEmail: string | null;
+    stripeCustomerId: string | null;
+    stripeSubscriptionId: string | null;
+    billingEmail: string | null;
     subscriptionStatus: SubscriptionStatus;
   };
   targetPlan: {
@@ -44,33 +134,35 @@ export async function applyMpPreapprovalToTenant(params: {
     currency: string;
   };
   source: "WEBHOOK" | "SYNC";
-  topic?: string;
+  eventType?: string;
   externalEventId?: string;
-  authorizedPaymentStatus?: string | null;
-  previousPreapprovalIdHint?: string | null;
+  checkoutSessionId?: string | null;
+  customerEmail?: string | null;
+  previousSubscriptionIdHint?: string | null;
 }): Promise<
   | { updated: false; ignored: "stale_subscription" }
   | { updated: true; mappedStatus: SubscriptionStatus; planCode: PlanCode; planName: string }
 > {
-  const { preapproval, tenant, targetPlan } = params;
-  const mappedStatus = mapMpStatusToSubscriptionStatus(preapproval.status);
+  const { subscription, tenant, targetPlan } = params;
+  const mappedStatus = mapStripeStatusToSubscriptionStatus(subscription.status);
+  const { amountCents, currency } = extractSubscriptionAmountAndCurrency(subscription);
+  const resolvedAmountCents = amountCents > 0 ? amountCents : targetPlan.priceMonthlyCents;
+  const resolvedCurrency = currency || targetPlan.currency;
   const eventType =
-    params.topic === "subscription_authorized_payment"
-      ? `MP_PAYMENT_${(params.authorizedPaymentStatus || preapproval.status).toUpperCase()}`
-      : `MP_${preapproval.status.toUpperCase()}`;
-  const eventExternalId = params.externalEventId || preapproval.id;
+    params.eventType || `STRIPE_SUBSCRIPTION_${mappedStatus.toUpperCase()}`;
+  const eventExternalId = params.externalEventId || subscription.id;
 
   const isStaleSubscription =
     tenant.subscriptionStatus === SubscriptionStatus.ACTIVE &&
-    Boolean(tenant.mpPreapprovalId) &&
-    tenant.mpPreapprovalId !== preapproval.id &&
-    tenant.mpPreapprovalId !== preapproval.preapproval_plan_id &&
+    Boolean(tenant.stripeSubscriptionId) &&
+    tenant.stripeSubscriptionId !== subscription.id &&
     mappedStatus !== SubscriptionStatus.ACTIVE;
 
   if (isStaleSubscription) {
     const existingStaleEvent = await prisma.billingEvent.findFirst({
       where: {
         tenantId: tenant.id,
+        provider: "STRIPE",
         eventType,
         externalId: eventExternalId,
       },
@@ -79,34 +171,32 @@ export async function applyMpPreapprovalToTenant(params: {
       await prisma.billingEvent.create({
         data: {
           tenantId: tenant.id,
-          provider: "MERCADOPAGO",
+          provider: "STRIPE",
           eventType,
           externalId: eventExternalId,
           planCode: targetPlan.code,
-          amountCents: Math.round((preapproval.auto_recurring?.transaction_amount ?? 0) * 100),
-          currency: preapproval.auto_recurring?.currency_id || targetPlan.currency,
+          amountCents: resolvedAmountCents,
+          currency: resolvedCurrency,
           status: "IGNORED",
           metadataJson: {
             source: params.source,
-            topic: params.topic || null,
-            preapprovalId: preapproval.id,
-            rawStatus: preapproval.status,
-            authorizedPaymentStatus: params.authorizedPaymentStatus || null,
+            subscriptionId: subscription.id,
+            checkoutSessionId: params.checkoutSessionId || null,
+            rawStatus: subscription.status,
             ignoredReason: "stale_subscription",
           },
         },
       });
     }
     console.info(
-      `[mp-sync] ignored stale subscription=${preapproval.id} status=${preapproval.status} currentActive=${tenant.mpPreapprovalId}`
+      `[stripe-sync] ignored stale subscription=${subscription.id} status=${subscription.status} currentActive=${tenant.stripeSubscriptionId}`
     );
     return { updated: false, ignored: "stale_subscription" };
   }
 
-  // Collect any previous active Mercado Pago subscription IDs to cancel after upgrade
   const isNewlyActivatedSubscription =
     mappedStatus === SubscriptionStatus.ACTIVE &&
-    (tenant.mpPreapprovalId !== preapproval.id ||
+    (tenant.stripeSubscriptionId !== subscription.id ||
       tenant.planId !== targetPlan.id ||
       tenant.subscriptionStatus !== SubscriptionStatus.ACTIVE);
 
@@ -117,83 +207,63 @@ export async function applyMpPreapprovalToTenant(params: {
   const oldIds = new Set<string>();
   const addOldIdCandidate = (candidate?: string | null) => {
     if (!candidate) return;
-    if (candidate.startsWith("mp_sim_")) return;
-    if (candidate === preapproval.id) return;
-    if (preapproval.preapproval_plan_id && candidate === preapproval.preapproval_plan_id) return;
+    if (isSimulatedSubscriptionId(candidate)) return;
+    if (candidate === subscription.id) return;
     oldIds.add(candidate);
   };
 
   if (isNewlyActivatedSubscription) {
-    addOldIdCandidate(params.previousPreapprovalIdHint);
-    addOldIdCandidate(tenant.mpPreapprovalId);
-
-    if (
-      oldIds.size === 0 ||
-      (preapproval.preapproval_plan_id &&
-        tenant.mpPreapprovalId === preapproval.preapproval_plan_id)
-    ) {
-      const priorEvents = await prisma.billingEvent.findMany({
-        where: {
-          tenantId: tenant.id,
-          status: "PROCESSED",
-          eventType: { in: ["MP_AUTHORIZED", "MP_CANCELLED", "SUBSCRIPTION_CANCELLED"] },
-        },
-        orderBy: { createdAt: "desc" },
-        take: 20,
-      });
-
-      const alreadyCancelledIds = new Set<string>();
-      for (const ev of priorEvents) {
-        if (ev.eventType === "MP_CANCELLED" || ev.eventType === "SUBSCRIPTION_CANCELLED") {
-          if (ev.externalId) alreadyCancelledIds.add(ev.externalId);
-          const meta = ev.metadataJson as { preapprovalId?: string | null } | null;
-          if (meta?.preapprovalId) alreadyCancelledIds.add(meta.preapprovalId);
-        }
-      }
-
-      for (const ev of priorEvents) {
-        if (ev.eventType !== "MP_AUTHORIZED") continue;
-        const meta = ev.metadataJson as { preapprovalId?: string | null } | null;
-        const candidateId = meta?.preapprovalId;
-        if (!candidateId || alreadyCancelledIds.has(candidateId)) continue;
-        addOldIdCandidate(candidateId);
-        if (oldIds.size > 0) break;
-      }
-    }
+    addOldIdCandidate(params.previousSubscriptionIdHint);
+    addOldIdCandidate(subscription.metadata?.previousSubscriptionId);
+    addOldIdCandidate(tenant.stripeSubscriptionId);
   }
 
-  const nextPeriodEnd = preapproval.next_payment_date
-    ? new Date(preapproval.next_payment_date)
-    : mappedStatus === SubscriptionStatus.ACTIVE
-    ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-    : null;
+  const customerId =
+    typeof subscription.customer === "string"
+      ? subscription.customer
+      : subscription.customer?.id || tenant.stripeCustomerId;
+
+  const periodEnd =
+    extractSubscriptionPeriodEnd(subscription) ||
+    (mappedStatus === SubscriptionStatus.ACTIVE
+      ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      : null);
 
   const shouldUpdateTenant =
     mappedStatus === SubscriptionStatus.ACTIVE ||
-    tenant.mpPreapprovalId === preapproval.id ||
+    tenant.stripeSubscriptionId === subscription.id ||
     tenant.subscriptionStatus !== SubscriptionStatus.ACTIVE;
+
+  const cancelAtPeriodEnd = Boolean(
+    subscription.cancel_at_period_end && mappedStatus !== SubscriptionStatus.CANCELED
+  );
 
   if (shouldUpdateTenant) {
     await prisma.tenant.update({
       where: { id: tenant.id },
       data: {
         planId: targetPlan.id,
-        mpPreapprovalId: preapproval.id,
-        mpPayerEmail: preapproval.payer_email || tenant.mpPayerEmail,
+        stripeCustomerId: customerId || tenant.stripeCustomerId,
+        stripeSubscriptionId:
+          mappedStatus === SubscriptionStatus.CANCELED ? null : subscription.id,
+        billingEmail: params.customerEmail?.trim() || tenant.billingEmail,
         subscriptionStatus: mappedStatus,
-        currentPeriodEnd: nextPeriodEnd,
+        currentPeriodEnd:
+          mappedStatus === SubscriptionStatus.CANCELED ? null : periodEnd,
+        cancelAtPeriodEnd,
         ...(mappedStatus === SubscriptionStatus.ACTIVE ? { trialEndsAt: null } : {}),
       },
     });
   }
 
   if (mappedStatus === SubscriptionStatus.ACTIVE) {
-    if (preapproval.preapproval_plan_id) {
+    if (params.checkoutSessionId) {
       await prisma.billingEvent.updateMany({
         where: {
           tenantId: tenant.id,
+          provider: "STRIPE",
           eventType: "SUBSCRIPTION_CHECKOUT_CREATED",
-          externalId: preapproval.preapproval_plan_id,
+          externalId: params.checkoutSessionId,
           status: "PENDING",
         },
         data: { status: "PROCESSED" },
@@ -202,6 +272,7 @@ export async function applyMpPreapprovalToTenant(params: {
     await prisma.billingEvent.updateMany({
       where: {
         tenantId: tenant.id,
+        provider: "STRIPE",
         eventType: "SUBSCRIPTION_CHECKOUT_CREATED",
         status: "PENDING",
       },
@@ -212,6 +283,7 @@ export async function applyMpPreapprovalToTenant(params: {
   const existingEvent = await prisma.billingEvent.findFirst({
     where: {
       tenantId: tenant.id,
+      provider: "STRIPE",
       eventType,
       externalId: eventExternalId,
     },
@@ -220,21 +292,22 @@ export async function applyMpPreapprovalToTenant(params: {
   if (!existingEvent) {
     let activationEmailAlreadySent = false;
     if (isNewlyActivatedSubscription) {
-      const recentMpEvents = await prisma.billingEvent.findMany({
+      const recentStripeEvents = await prisma.billingEvent.findMany({
         where: {
           tenantId: tenant.id,
+          provider: "STRIPE",
           status: "PROCESSED",
-          eventType: { startsWith: "MP_" },
+          eventType: { startsWith: "STRIPE_" },
         },
         orderBy: { createdAt: "desc" },
         take: 10,
       });
-      for (const ev of recentMpEvents) {
+      for (const ev of recentStripeEvents) {
         const meta = ev.metadataJson as {
-          preapprovalId?: string | null;
+          subscriptionId?: string | null;
           activationEmailSent?: boolean;
         } | null;
-        if (meta?.preapprovalId === preapproval.id && meta?.activationEmailSent === true) {
+        if (meta?.subscriptionId === subscription.id && meta?.activationEmailSent === true) {
           activationEmailAlreadySent = true;
           break;
         }
@@ -247,37 +320,29 @@ export async function applyMpPreapprovalToTenant(params: {
     await prisma.billingEvent.create({
       data: {
         tenantId: tenant.id,
-        provider: "MERCADOPAGO",
+        provider: "STRIPE",
         eventType,
         externalId: eventExternalId,
         planCode: targetPlan.code,
-        amountCents: Math.round((preapproval.auto_recurring?.transaction_amount ?? 0) * 100),
-        currency: preapproval.auto_recurring?.currency_id || targetPlan.currency,
+        amountCents: resolvedAmountCents,
+        currency: resolvedCurrency,
         status: "PROCESSED",
         metadataJson: {
           source: params.source,
-          topic: params.topic || null,
-          preapprovalId: preapproval.id,
-          preapprovalPlanId: preapproval.preapproval_plan_id || null,
-          rawStatus: preapproval.status,
-          authorizedPaymentStatus: params.authorizedPaymentStatus || null,
+          subscriptionId: subscription.id,
+          checkoutSessionId: params.checkoutSessionId || null,
+          rawStatus: subscription.status,
+          cancelAtPeriodEnd,
           activationEmailSent: willSendActivationEmail,
         },
       },
     });
 
-    // Notify tenant owner by email on subscription activation or cancellation (non-blocking)
     if (willSendActivationEmail || willSendCancellationEmail) {
-      let notifyEmail = preapproval.payer_email || tenant.mpPayerEmail || tenant.email || "";
-      if (!notifyEmail || notifyEmail.endsWith(".local")) {
-        const owner = await prisma.tenantMembership.findFirst({
-          where: { tenantId: tenant.id, role: TenantRole.OWNER },
-          include: { user: { select: { email: true } } },
-        });
-        if (owner?.user?.email) {
-          notifyEmail = owner.user.email;
-        }
-      }
+      const notifyEmail = await resolveTenantOwnerEmail({
+        tenantId: tenant.id,
+        candidateEmails: [params.customerEmail, tenant.billingEmail, tenant.email],
+      });
       if (notifyEmail) {
         try {
           const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(
@@ -290,7 +355,7 @@ export async function applyMpPreapprovalToTenant(params: {
               `Tu plan ${targetPlan.name} en Atendik ya está activo`,
               `Hola,\n\nConfirmamos la activación de tu plan ${targetPlan.name} ($${(
                 targetPlan.priceMonthlyCents / 100
-              ).toLocaleString("es-MX")} ${targetPlan.currency}/mes) para "${tenant.name}".\n\nPuedes administrar tu facturación aquí: ${appUrl}/dashboard/${tenant.slug}/billing`
+              ).toLocaleString("es-MX")} ${targetPlan.currency}/mes) para "${tenant.name}".\n\nPuedes administrar tu facturación y métodos de pago aquí: ${appUrl}/dashboard/${tenant.slug}/billing`
             );
           } else if (willSendCancellationEmail) {
             await sendTransactionalEmail(
@@ -309,11 +374,13 @@ export async function applyMpPreapprovalToTenant(params: {
   if (isNewlyActivatedSubscription && oldIds.size > 0) {
     for (const oldId of oldIds) {
       try {
-        await cancelMpSubscription(oldId);
-        console.info(`[mp-sync] cancelled previous subscription=${oldId} for tenant=${tenant.slug}`);
+        await cancelStripeSubscription(oldId, { immediate: true });
+        console.info(
+          `[stripe-sync] cancelled previous subscription=${oldId} for tenant=${tenant.slug}`
+        );
       } catch (err) {
         console.warn(
-          `[mp-sync] could not cancel previous id=${oldId} for tenant=${tenant.slug}: ${
+          `[stripe-sync] could not cancel previous id=${oldId} for tenant=${tenant.slug}: ${
             err instanceof Error ? err.message : String(err)
           }`
         );
@@ -322,7 +389,7 @@ export async function applyMpPreapprovalToTenant(params: {
   }
 
   console.info(
-    `[mp-sync] applied source=${params.source} tenant=${tenant.slug} plan=${targetPlan.code} mpStatus=${preapproval.status} mapped=${mappedStatus}`
+    `[stripe-sync] applied source=${params.source} tenant=${tenant.slug} plan=${targetPlan.code} stripeStatus=${subscription.status} mapped=${mappedStatus}`
   );
 
   return {
@@ -333,14 +400,81 @@ export async function applyMpPreapprovalToTenant(params: {
   };
 }
 
+async function syncCheckoutSessionForTenant(params: {
+  session: Stripe.Checkout.Session;
+  tenant: {
+    id: string;
+    slug: string;
+    name: string;
+    email: string | null;
+    planId: string;
+    stripeCustomerId: string | null;
+    stripeSubscriptionId: string | null;
+    billingEmail: string | null;
+    subscriptionStatus: SubscriptionStatus;
+  };
+  fallbackPlanCode?: PlanCode | null;
+  previousSubscriptionIdHint?: string | null;
+}): Promise<{ synced: boolean; planCode: PlanCode | null; planName: string | null }> {
+  const { session, tenant } = params;
+  if (session.metadata?.tenantId && session.metadata.tenantId !== tenant.id) {
+    return { synced: false, planCode: null, planName: null };
+  }
+  if (session.status !== "complete" || !session.subscription) {
+    return { synced: false, planCode: null, planName: null };
+  }
+
+  const subscription =
+    typeof session.subscription === "string"
+      ? await retrieveStripeSubscription(session.subscription)
+      : session.subscription;
+
+  const targetPlan =
+    (await resolvePlanForStripeSubscription(subscription)) ||
+    (parsePlanCode(session.metadata?.planCode)
+      ? await prisma.plan.findUnique({
+          where: { code: parsePlanCode(session.metadata?.planCode)! },
+        })
+      : null) ||
+    (params.fallbackPlanCode
+      ? await prisma.plan.findUnique({ where: { code: params.fallbackPlanCode } })
+      : null);
+
+  if (!targetPlan) {
+    return { synced: false, planCode: null, planName: null };
+  }
+
+  const customerEmail =
+    session.customer_details?.email || session.customer_email || tenant.billingEmail || null;
+
+  await applyStripeSubscriptionToTenant({
+    subscription,
+    tenant,
+    targetPlan,
+    source: "SYNC",
+    eventType: "STRIPE_CHECKOUT_COMPLETED",
+    externalEventId: session.id,
+    checkoutSessionId: session.id,
+    customerEmail,
+    previousSubscriptionIdHint:
+      params.previousSubscriptionIdHint || session.metadata?.previousSubscriptionId || null,
+  });
+
+  return {
+    synced: true,
+    planCode: targetPlan.code,
+    planName: targetPlan.name,
+  };
+}
+
 export async function reconcileTenantPendingCheckouts(
   tenantId: string,
   options?: {
     checkAlreadyProcessed?: boolean;
-    checkoutPlanId?: string | null;
+    sessionId?: string | null;
   }
 ): Promise<ReconcileCheckoutsResult> {
-  if (!isMercadoPagoConfigured()) {
+  if (!isStripeConfigured()) {
     return {
       synced: false,
       activatedPlanCode: null,
@@ -362,37 +496,60 @@ export async function reconcileTenantPendingCheckouts(
     };
   }
 
-  if (options?.checkAlreadyProcessed && options.checkoutPlanId) {
-    const processedCheckout = await prisma.billingEvent.findFirst({
-      where: {
-        tenantId,
-        eventType: "SUBSCRIPTION_CHECKOUT_CREATED",
-        externalId: options.checkoutPlanId,
-        status: "PROCESSED",
-      },
-      orderBy: { createdAt: "desc" },
-    });
-    if (processedCheckout) {
-      const targetPlan = processedCheckout.planCode
-        ? await prisma.plan.findUnique({ where: { code: processedCheckout.planCode } })
-        : null;
-      const resolvedPlan = targetPlan || tenant.plan;
-      return {
-        synced: true,
-        activatedPlanCode: resolvedPlan.code,
-        activatedPlanName: resolvedPlan.name,
-        pendingCheckout: null,
-      };
+  if (options?.sessionId) {
+    if (options.checkAlreadyProcessed) {
+      const processedCheckout = await prisma.billingEvent.findFirst({
+        where: {
+          tenantId,
+          provider: "STRIPE",
+          eventType: "SUBSCRIPTION_CHECKOUT_CREATED",
+          externalId: options.sessionId,
+          status: "PROCESSED",
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      if (processedCheckout) {
+        const targetPlan = processedCheckout.planCode
+          ? await prisma.plan.findUnique({ where: { code: processedCheckout.planCode } })
+          : null;
+        const resolvedPlan = targetPlan || tenant.plan;
+        return {
+          synced: true,
+          activatedPlanCode: resolvedPlan.code,
+          activatedPlanName: resolvedPlan.name,
+          pendingCheckout: null,
+        };
+      }
+    }
+
+    try {
+      const session = await retrieveStripeCheckoutSession(options.sessionId);
+      const syncResult = await syncCheckoutSessionForTenant({ session, tenant });
+      if (syncResult.synced) {
+        return {
+          synced: true,
+          activatedPlanCode: syncResult.planCode,
+          activatedPlanName: syncResult.planName,
+          pendingCheckout: null,
+        };
+      }
+    } catch (err) {
+      console.warn(
+        `[stripe-sync] retrieveStripeCheckoutSession failed sessionId=${options.sessionId}: ${
+          err instanceof Error ? err.message : String(err)
+        }`
+      );
     }
   }
 
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const pendingEvents = await prisma.billingEvent.findMany({
     where: {
       tenantId,
+      provider: "STRIPE",
       eventType: "SUBSCRIPTION_CHECKOUT_CREATED",
       status: "PENDING",
-      createdAt: { gte: sevenDaysAgo },
+      createdAt: { gte: oneDayAgo },
     },
     orderBy: { createdAt: "desc" },
     take: 5,
@@ -401,12 +558,13 @@ export async function reconcileTenantPendingCheckouts(
   if (pendingEvents.length === 0) {
     if (
       options?.checkAlreadyProcessed &&
-      !options.checkoutPlanId &&
+      !options.sessionId &&
       tenant.subscriptionStatus === SubscriptionStatus.ACTIVE
     ) {
       const recentProcessed = await prisma.billingEvent.findFirst({
         where: {
           tenantId,
+          provider: "STRIPE",
           eventType: "SUBSCRIPTION_CHECKOUT_CREATED",
           status: "PROCESSED",
           createdAt: { gte: new Date(Date.now() - 30 * 60 * 1000) },
@@ -432,62 +590,55 @@ export async function reconcileTenantPendingCheckouts(
   }
 
   for (const ev of pendingEvents) {
-    if (!ev.externalId || !ev.planCode) continue;
+    if (!ev.externalId) continue;
 
-    let results: MpPreapprovalResponse[] = [];
     try {
-      results = await searchMpSubscriptionsByPlan(ev.externalId);
+      const session = await retrieveStripeCheckoutSession(ev.externalId);
+      if (session.status === "complete" && session.subscription) {
+        const meta = ev.metadataJson as { previousSubscriptionId?: string | null } | null;
+        const syncResult = await syncCheckoutSessionForTenant({
+          session,
+          tenant,
+          fallbackPlanCode: ev.planCode,
+          previousSubscriptionIdHint: meta?.previousSubscriptionId || null,
+        });
+        if (syncResult.synced) {
+          return {
+            synced: true,
+            activatedPlanCode: syncResult.planCode,
+            activatedPlanName: syncResult.planName,
+            pendingCheckout: null,
+          };
+        }
+      } else if (session.status === "expired") {
+        await prisma.billingEvent.update({
+          where: { id: ev.id },
+          data: { status: "EXPIRED" },
+        });
+      }
     } catch (err) {
       console.warn(
-        `[mp-sync] searchMpSubscriptionsByPlan failed planId=${ev.externalId}: ${
+        `[stripe-sync] retrieve session failed id=${ev.externalId}: ${
           err instanceof Error ? err.message : String(err)
         }`
       );
-      continue;
     }
-
-    const authorizedList = results
-      .filter((r) => r.status?.toLowerCase() === "authorized")
-      .sort((a, b) => {
-        const tA = a.date_created ? Date.parse(a.date_created) : 0;
-        const tB = b.date_created ? Date.parse(b.date_created) : 0;
-        return tB - tA;
-      });
-
-    const match = authorizedList[0];
-    if (!match) continue;
-
-    const targetPlan = await prisma.plan.findUnique({ where: { code: ev.planCode } });
-    if (!targetPlan) continue;
-
-    const meta = ev.metadataJson as { previousPreapprovalId?: string | null } | null;
-    await applyMpPreapprovalToTenant({
-      preapproval: match,
-      tenant,
-      targetPlan,
-      source: "SYNC",
-      externalEventId: match.id,
-      previousPreapprovalIdHint: meta?.previousPreapprovalId ?? null,
-    });
-
-    return {
-      synced: true,
-      activatedPlanCode: targetPlan.code,
-      activatedPlanName: targetPlan.name,
-      pendingCheckout: null,
-    };
   }
 
-  const latest = pendingEvents[0];
-  const thirtyMinutesAgo = Date.now() - 30 * 60 * 1000;
-  if (
-    latest &&
-    latest.externalId &&
-    latest.planCode &&
-    latest.createdAt.getTime() >= thirtyMinutesAgo
-  ) {
-    const plan = await prisma.plan.findUnique({ where: { code: latest.planCode } });
-    const meta = latest.metadataJson as { initPoint?: string | null } | null;
+  const latestOpen = await prisma.billingEvent.findFirst({
+    where: {
+      tenantId,
+      provider: "STRIPE",
+      eventType: "SUBSCRIPTION_CHECKOUT_CREATED",
+      status: "PENDING",
+      createdAt: { gte: new Date(Date.now() - 30 * 60 * 1000) },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (latestOpen && latestOpen.externalId && latestOpen.planCode) {
+    const plan = await prisma.plan.findUnique({ where: { code: latestOpen.planCode } });
+    const meta = latestOpen.metadataJson as { checkoutUrl?: string | null } | null;
     if (plan) {
       return {
         synced: false,
@@ -496,9 +647,9 @@ export async function reconcileTenantPendingCheckouts(
         pendingCheckout: {
           planCode: plan.code,
           planName: plan.name,
-          preapprovalPlanId: latest.externalId,
-          checkoutUrl: meta?.initPoint ?? null,
-          createdAt: latest.createdAt.toISOString(),
+          checkoutSessionId: latestOpen.externalId,
+          checkoutUrl: meta?.checkoutUrl ?? null,
+          createdAt: latestOpen.createdAt.toISOString(),
         },
       };
     }

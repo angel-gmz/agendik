@@ -6,7 +6,7 @@ import {
   getSubscriptionAccessStatus,
   getTenantResourceCounts,
 } from "@/lib/billing/entitlements";
-import { isMercadoPagoConfigured } from "@/lib/billing/mercadopago";
+import { isStripeConfigured } from "@/lib/billing/stripe";
 import {
   reconcileTenantPendingCheckouts,
   type ReconcileCheckoutsResult,
@@ -61,7 +61,7 @@ export async function GET(
     const access = getSubscriptionAccessStatus(tenant);
 
     return NextResponse.json({
-      mpConfigured: isMercadoPagoConfigured(),
+      stripeConfigured: isStripeConfigured(),
       pendingCheckout: syncResult.pendingCheckout,
       justActivatedPlan:
         syncResult.synced && syncResult.activatedPlanCode && syncResult.activatedPlanName
@@ -69,8 +69,10 @@ export async function GET(
           : null,
       subscription: {
         status: tenant.subscriptionStatus,
-        mpPreapprovalId: tenant.mpPreapprovalId,
-        mpPayerEmail: tenant.mpPayerEmail,
+        stripeCustomerId: tenant.stripeCustomerId,
+        stripeSubscriptionId: tenant.stripeSubscriptionId,
+        billingEmail: tenant.billingEmail || tenant.mpPayerEmail || tenant.email,
+        cancelAtPeriodEnd: tenant.cancelAtPeriodEnd,
         currentPeriodEnd: tenant.currentPeriodEnd,
         trialEndsAt: tenant.trialEndsAt,
         ...access,

@@ -728,7 +728,7 @@ const PROOF_FIGURES = [
   { target: 24, suffix: "/7", label: "Atención continua en WhatsApp, redes y web" },
   { target: 14, suffix: " días", label: "Prueba gratis con acceso completo sin tarjeta" },
   { target: 4, suffix: " canales", label: "WhatsApp, Instagram, Messenger y widget web" },
-  { target: 499, prefix: "$", suffix: " MXN", label: "Planes mensuales en pesos con Mercado Pago" },
+  { target: 499, prefix: "$", suffix: " MXN", label: "Planes mensuales en pesos con Stripe" },
 ];
 
 export function CounterRollStrip() {

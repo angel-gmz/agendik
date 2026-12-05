@@ -6,7 +6,7 @@ import { AtendikLogo } from "@/components/AtendikLogo";
 export const metadata: Metadata = {
   title: "Política de privacidad",
   description:
-    "Conoce cómo Atendik protege los datos de tu clínica o spa, cifra integraciones con AES-256-GCM y utiliza Google Calendar y Mercado Pago.",
+    "Conoce cómo Atendik protege los datos de tu clínica o spa, cifra integraciones con AES-256-GCM y utiliza Google Calendar y Stripe.",
   alternates: {
     canonical: "/privacy",
   },
@@ -47,13 +47,13 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-[16px] font-semibold text-app-ink">
-              2. Integraciones de terceros (Google Calendar, Meta y Mercado Pago)
+              2. Integraciones de terceros (Google Calendar, Meta y Stripe)
             </h2>
             <p className="mt-2">
               Los tokens de acceso de Google Calendar, Meta Cloud API y claves BYOK se almacenan
               cifrados con AES-256-GCM. El acceso a Google Calendar se utiliza exclusivamente para
               consultar disponibilidad (free/busy) y sincronizar citas agendadas por el negocio. Los
-              pagos de suscripciones son procesados directamente por Mercado Pago; no almacenamos
+              pagos de suscripciones son procesados directamente por Stripe; no almacenamos
               datos de tarjetas bancarias.
             </p>
           </section>

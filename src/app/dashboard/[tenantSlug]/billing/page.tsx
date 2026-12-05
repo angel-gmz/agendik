@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   Check,
+  CreditCard,
   ExternalLink,
   Loader2,
   RefreshCw,
@@ -53,19 +54,23 @@ interface BillingEventItem {
   amountCents: number;
   currency: string;
   status: string;
+  metadataJson?: {
+    hostedInvoiceUrl?: string | null;
+    invoicePdf?: string | null;
+  } | null;
   createdAt: string;
 }
 
 interface PendingCheckoutInfo {
   planCode: "FREE" | "PRO" | "ENTERPRISE";
   planName: string;
-  preapprovalPlanId: string;
+  checkoutSessionId: string;
   checkoutUrl: string | null;
   createdAt: string;
 }
 
 interface BillingData {
-  mpConfigured: boolean;
+  stripeConfigured: boolean;
   pendingCheckout: PendingCheckoutInfo | null;
   justActivatedPlan: {
     code: "FREE" | "PRO" | "ENTERPRISE";
@@ -73,8 +78,10 @@ interface BillingData {
   } | null;
   subscription: {
     status: string;
-    mpPreapprovalId: string | null;
-    mpPayerEmail: string | null;
+    stripeCustomerId: string | null;
+    stripeSubscriptionId: string | null;
+    billingEmail: string | null;
+    cancelAtPeriodEnd: boolean;
     currentPeriodEnd: string | null;
     trialEndsAt: string | null;
     isTrialing: boolean;
@@ -114,6 +121,9 @@ function getStatusBadge(sub: BillingData["subscription"]): {
   if (sub.isTrialExpired) {
     return { label: "Prueba finalizada", tone: "danger" };
   }
+  if (sub.status === "ACTIVE" && sub.cancelAtPeriodEnd) {
+    return { label: "Cancelación programada", tone: "warning" };
+  }
   if (sub.status === "ACTIVE") {
     return { label: "Activa", tone: "active" };
   }
@@ -136,7 +146,10 @@ export default function BillingPage() {
   const { tenantSlug } = useParams<{ tenantSlug: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const mpReturned = searchParams.get("mp_status") === "returned";
+  const stripeStatus = searchParams.get("stripe_status");
+  const stripeSessionId = searchParams.get("session_id");
+  const stripeReturnedSuccess = stripeStatus === "success";
+  const stripeReturnedCanceled = stripeStatus === "canceled";
   const tabParam = searchParams.get("tab");
   const resolvedTab: "overview" | "history" = tabParam === "history" ? "history" : "overview";
 
@@ -152,44 +165,70 @@ export default function BillingPage() {
     params.set("tab", nextTab);
     router.replace(`/dashboard/${tenantSlug}/billing?${params.toString()}`, { scroll: false });
   }
+
   const [data, setData] = useState<BillingData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [payerEmail, setPayerEmail] = useState("");
+  const [billingEmail, setBillingEmail] = useState("");
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
+  const [openingPortal, setOpeningPortal] = useState(false);
   const [canceling, setCanceling] = useState(false);
   const [activeCheckout, setActiveCheckout] = useState<PendingCheckoutInfo | null>(null);
   const [syncing, setSyncing] = useState(false);
-  const [mpReturnResolved, setMpReturnResolved] = useState(false);
+  const [stripeReturnResolved, setStripeReturnResolved] = useState(false);
   const dismissedCheckoutIdRef = useRef<string | null>(null);
-  const activeCheckoutPlanIdRef = useRef<string | null>(null);
-  activeCheckoutPlanIdRef.current = activeCheckout?.preapprovalPlanId ?? null;
+  const activeCheckoutSessionIdRef = useRef<string | null>(null);
+  activeCheckoutSessionIdRef.current = activeCheckout?.checkoutSessionId ?? null;
+
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(
-    mpReturned
+    stripeReturnedSuccess
       ? {
           type: "ok",
-          text: "Regresaste de Mercado Pago. Verificando el estado de tu suscripción automáticamente...",
+          text: "Regresaste de Stripe. Confirmando el estado de tu suscripción...",
+        }
+      : stripeReturnedCanceled
+      ? {
+          type: "error",
+          text: "El proceso de pago en Stripe fue cancelado. No se realizó ningún cargo.",
         }
       : null
   );
+
+  const clearStripeQueryParams = useCallback(() => {
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.delete("stripe_status");
+    nextParams.delete("session_id");
+    nextParams.delete("plan");
+    const qs = nextParams.toString();
+    router.replace(
+      qs ? `/dashboard/${tenantSlug}/billing?${qs}` : `/dashboard/${tenantSlug}/billing`,
+      { scroll: false }
+    );
+  }, [router, searchParams, tenantSlug]);
+
+  useEffect(() => {
+    if (stripeReturnedCanceled) {
+      clearStripeQueryParams();
+    }
+  }, [stripeReturnedCanceled, clearStripeQueryParams]);
 
   const loadBilling = useCallback(async () => {
     const res = await fetch(`/api/tenants/${tenantSlug}/billing`);
     if (res.ok) {
       const json: BillingData = await res.json();
       setData(json);
-      if (json.subscription.mpPayerEmail) {
-        setPayerEmail((prev) => prev || json.subscription.mpPayerEmail || "");
+      if (json.subscription.billingEmail) {
+        setBillingEmail((prev) => prev || json.subscription.billingEmail || "");
       }
       if (json.justActivatedPlan) {
         setActiveCheckout(null);
-        setMpReturnResolved(true);
+        setStripeReturnResolved(true);
         setFeedback({
           type: "ok",
           text: `¡Pago confirmado! Tu plan ${json.justActivatedPlan.name} ya está activo.`,
         });
       } else if (
         json.pendingCheckout &&
-        dismissedCheckoutIdRef.current !== json.pendingCheckout.preapprovalPlanId
+        dismissedCheckoutIdRef.current !== json.pendingCheckout.checkoutSessionId
       ) {
         setActiveCheckout(json.pendingCheckout);
       } else if (!json.pendingCheckout) {
@@ -204,7 +243,7 @@ export default function BillingPage() {
   }, [loadBilling]);
 
   const checkPendingSync = useCallback(
-    async (manual = false) => {
+    async (manual = false, explicitSessionId?: string | null) => {
       if (manual) {
         setSyncing(true);
       }
@@ -213,7 +252,11 @@ export default function BillingPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            preapprovalPlanId: activeCheckoutPlanIdRef.current || undefined,
+            sessionId:
+              explicitSessionId ||
+              stripeSessionId ||
+              activeCheckoutSessionIdRef.current ||
+              undefined,
           }),
         });
         if (!res.ok) {
@@ -221,7 +264,7 @@ export default function BillingPage() {
             const errJson = await res.json().catch(() => ({}));
             setFeedback({
               type: "error",
-              text: errJson.error || "No se pudo verificar el estado en Mercado Pago.",
+              text: errJson.error || "No se pudo verificar el estado en Stripe.",
             });
           }
           return false;
@@ -229,17 +272,10 @@ export default function BillingPage() {
         const json = await res.json();
         if (json.synced) {
           setActiveCheckout(null);
-          setMpReturnResolved(true);
+          setStripeReturnResolved(true);
           await loadBilling();
-          if (mpReturned) {
-            const nextParams = new URLSearchParams(searchParams.toString());
-            nextParams.delete("mp_status");
-            nextParams.delete("plan");
-            const qs = nextParams.toString();
-            router.replace(
-              qs ? `/dashboard/${tenantSlug}/billing?${qs}` : `/dashboard/${tenantSlug}/billing`,
-              { scroll: false }
-            );
+          if (stripeReturnedSuccess) {
+            clearStripeQueryParams();
           }
           setFeedback({
             type: "ok",
@@ -247,14 +283,14 @@ export default function BillingPage() {
           });
           return true;
         }
-        if (!json.pendingCheckout && activeCheckoutPlanIdRef.current) {
+        if (!json.pendingCheckout && activeCheckoutSessionIdRef.current) {
           setActiveCheckout(null);
           await loadBilling();
         }
         if (manual) {
           setFeedback({
             type: "ok",
-            text: "Mercado Pago aún no reporta el pago como autorizado. Si acabas de pagar por QR, espera unos segundos y vuelve a intentar.",
+            text: "Stripe aún no reporta el pago como completado. Si acabas de pagar, espera unos segundos y vuelve a intentar.",
           });
         }
         return false;
@@ -262,7 +298,7 @@ export default function BillingPage() {
         if (manual) {
           setFeedback({
             type: "error",
-            text: "Error de red verificando tu suscripción con Mercado Pago.",
+            text: "Error de red verificando tu suscripción con Stripe.",
           });
         }
         return false;
@@ -272,11 +308,11 @@ export default function BillingPage() {
         }
       }
     },
-    [tenantSlug, loadBilling, mpReturned, router, searchParams]
+    [tenantSlug, loadBilling, stripeReturnedSuccess, stripeSessionId, clearStripeQueryParams]
   );
 
   useEffect(() => {
-    const shouldPoll = Boolean(activeCheckout) || (mpReturned && !mpReturnResolved);
+    const shouldPoll = Boolean(activeCheckout) || (stripeReturnedSuccess && !stripeReturnResolved);
     if (!shouldPoll) return;
 
     let cancelled = false;
@@ -292,7 +328,7 @@ export default function BillingPage() {
       }
       inFlight = true;
       try {
-        const synced = await checkPendingSync(false);
+        const synced = await checkPendingSync(false, stripeSessionId);
         if (synced) {
           clearInterval(intervalId);
         }
@@ -302,7 +338,7 @@ export default function BillingPage() {
     };
 
     const intervalId = setInterval(runSync, 4000);
-    if (mpReturned && !mpReturnResolved) {
+    if (stripeReturnedSuccess && !stripeReturnResolved) {
       void runSync();
     }
 
@@ -324,7 +360,7 @@ export default function BillingPage() {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [activeCheckout, mpReturned, mpReturnResolved, checkPendingSync]);
+  }, [activeCheckout, stripeReturnedSuccess, stripeReturnResolved, stripeSessionId, checkPendingSync]);
 
   async function handleSelectPlan(planCode: string) {
     setBusyPlan(planCode);
@@ -333,7 +369,7 @@ export default function BillingPage() {
       const res = await fetch(`/api/tenants/${tenantSlug}/billing/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planCode, payerEmail: payerEmail.trim() || undefined }),
+        body: JSON.stringify({ planCode, billingEmail: billingEmail.trim() || undefined }),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -341,20 +377,9 @@ export default function BillingPage() {
         return;
       }
 
-      if (json.mode === "MERCADOPAGO" && json.checkoutUrl) {
+      if (json.mode === "STRIPE" && json.checkoutUrl) {
         dismissedCheckoutIdRef.current = null;
-        setActiveCheckout({
-          planCode: (json.planCode || planCode) as PendingCheckoutInfo["planCode"],
-          planName: json.planName || planCode,
-          preapprovalPlanId: json.preapprovalPlanId || json.preapprovalId,
-          checkoutUrl: json.checkoutUrl,
-          createdAt: new Date().toISOString(),
-        });
-
-        const win = window.open(json.checkoutUrl, "_blank", "noopener,noreferrer");
-        if (!win) {
-          window.location.href = json.checkoutUrl;
-        }
+        window.location.href = json.checkoutUrl;
         return;
       }
 
@@ -367,10 +392,36 @@ export default function BillingPage() {
     }
   }
 
+  async function handleOpenPortal() {
+    setOpeningPortal(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/tenants/${tenantSlug}/billing/portal`, {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.url) {
+        setFeedback({
+          type: "error",
+          text: json.error || "No se pudo abrir el portal de pagos de Stripe.",
+        });
+        return;
+      }
+      window.location.href = json.url;
+    } catch {
+      setFeedback({
+        type: "error",
+        text: "Error de red abriendo el portal de pagos.",
+      });
+    } finally {
+      setOpeningPortal(false);
+    }
+  }
+
   async function handleCancelSubscription() {
     if (
       !confirm(
-        "¿Seguro que deseas cancelar tu suscripción? Podrás reactivar cualquier plan cuando quieras."
+        "¿Seguro que deseas cancelar la renovación automática de tu suscripción? Conservarás el acceso hasta el final del periodo pagado."
       )
     ) {
       return;
@@ -442,11 +493,11 @@ export default function BillingPage() {
     <div className="space-y-6">
       <PageHeader
         title="Plan y facturación"
-        subtitle="Administra tu prueba o suscripción con Mercado Pago y revisa tus cuotas mensuales"
+        subtitle="Administra tu prueba o suscripción con Stripe y revisa tus cuotas mensuales"
         action={
           <StatusBadge tone="neutral">
             <ShieldCheck strokeWidth={1.75} className="h-3.5 w-3.5 text-brand-600" />
-            <span>Pagos en MXN con Mercado Pago</span>
+            <span>Pagos seguros con Stripe</span>
           </StatusBadge>
         }
       />
@@ -503,13 +554,27 @@ export default function BillingPage() {
         </CalloutBanner>
       )}
 
-      {!data.mpConfigured && (
-        <CalloutBanner tone="warning" title="Modo simulador de Mercado Pago activo">
-          No se detectó <code className="font-mono">MP_ACCESS_TOKEN</code> en{" "}
+      {data.subscription.status === "ACTIVE" && data.subscription.cancelAtPeriodEnd && (
+        <CalloutBanner tone="warning" title="Renovación automática cancelada">
+          Tu plan {data.currentPlan.name} seguirá activo
+          {data.subscription.currentPeriodEnd
+            ? ` hasta el ${new Date(data.subscription.currentPeriodEnd).toLocaleDateString(
+                "es-MX",
+                { dateStyle: "long" }
+              )}`
+            : " hasta el fin del periodo actual"}
+          . Puedes reactivar la renovación o cambiar tu tarjeta desde el portal de pagos.
+        </CalloutBanner>
+      )}
+
+      {!data.stripeConfigured && (
+        <CalloutBanner tone="warning" title="Modo simulador de Stripe activo">
+          No se detectó <code className="font-mono">STRIPE_SECRET_KEY</code> en{" "}
           <code className="font-mono">.env</code>. Los cambios de plan se aplican en local para
           pruebas. Para cobrar en producción, configura{" "}
-          <code className="font-mono">MP_ACCESS_TOKEN</code> y apunta el webhook a{" "}
-          <code className="font-mono font-medium">{appUrl}/api/webhooks/mercadopago</code>.
+          <code className="font-mono">STRIPE_SECRET_KEY</code>,{" "}
+          <code className="font-mono">STRIPE_WEBHOOK_SECRET</code> y apunta el webhook a{" "}
+          <code className="font-mono font-medium">{appUrl}/api/webhooks/stripe</code>.
         </CalloutBanner>
       )}
 
@@ -519,9 +584,8 @@ export default function BillingPage() {
           title={`Esperando confirmación de pago para ${activeCheckout.planName}`}
         >
           <p>
-            Si pagaste escaneando el código QR desde tu celular, Mercado Pago puede quedarse en esa
-            pantalla aunque el cobro ya se haya completado. Verificamos automáticamente cada pocos
-            segundos.
+            Si completaste el checkout en Stripe o en otra pestaña, verificamos automáticamente cada
+            pocos segundos para activar tu plan.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
             <button
@@ -540,18 +604,16 @@ export default function BillingPage() {
             {activeCheckout.checkoutUrl && (
               <a
                 href={activeCheckout.checkoutUrl}
-                target="_blank"
-                rel="noopener noreferrer"
                 className={btnSecondary}
               >
-                <span>Abrir pago de nuevo</span>
+                <span>Continuar pago en Stripe</span>
                 <ExternalLink strokeWidth={1.75} className="h-3.5 w-3.5" />
               </a>
             )}
             <button
               type="button"
               onClick={() => {
-                dismissedCheckoutIdRef.current = activeCheckout.preapprovalPlanId;
+                dismissedCheckoutIdRef.current = activeCheckout.checkoutSessionId;
                 setActiveCheckout(null);
               }}
               className="inline-flex h-9 items-center justify-center rounded-full px-3 text-[13px] font-medium text-app-secondary transition-colors hover:bg-white/70 hover:text-app-ink"
@@ -592,7 +654,9 @@ export default function BillingPage() {
                     ...(data.subscription.currentPeriodEnd
                       ? [
                           {
-                            label: "Próxima renovación",
+                            label: data.subscription.cancelAtPeriodEnd
+                              ? "Acceso activo hasta"
+                              : "Próxima renovación",
                             value: new Date(data.subscription.currentPeriodEnd).toLocaleDateString(
                               "es-MX",
                               { dateStyle: "medium" }
@@ -604,17 +668,35 @@ export default function BillingPage() {
                 />
               </div>
 
-              {data.subscription.status === "ACTIVE" && (
-                <button
-                  type="button"
-                  onClick={handleCancelSubscription}
-                  disabled={canceling}
-                  className={btnDangerGhost}
-                >
-                  <XCircle strokeWidth={1.6} className="h-4 w-4" />
-                  <span>{canceling ? "Cancelando" : "Cancelar suscripción"}</span>
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2.5">
+                {data.stripeConfigured && data.subscription.stripeCustomerId && (
+                  <button
+                    type="button"
+                    onClick={handleOpenPortal}
+                    disabled={openingPortal}
+                    className={btnSecondary}
+                  >
+                    {openingPortal ? (
+                      <Loader2 strokeWidth={1.6} className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <CreditCard strokeWidth={1.6} className="h-4 w-4" />
+                    )}
+                    <span>Administrar pagos y facturas</span>
+                  </button>
+                )}
+
+                {data.subscription.status === "ACTIVE" && !data.subscription.cancelAtPeriodEnd && (
+                  <button
+                    type="button"
+                    onClick={handleCancelSubscription}
+                    disabled={canceling}
+                    className={btnDangerGhost}
+                  >
+                    <XCircle strokeWidth={1.6} className="h-4 w-4" />
+                    <span>{canceling ? "Cancelando" : "Cancelar suscripción"}</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid gap-6 pt-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -646,7 +728,9 @@ export default function BillingPage() {
           <div className="grid gap-6 lg:grid-cols-3">
             {data.plans.map((plan) => {
               const isCurrentActive =
-                plan.code === data.currentPlan.code && data.subscription.status === "ACTIVE";
+                plan.code === data.currentPlan.code &&
+                data.subscription.status === "ACTIVE" &&
+                !data.subscription.cancelAtPeriodEnd;
               const isPro = plan.code === "PRO";
               return (
                 <div
@@ -723,12 +807,12 @@ export default function BillingPage() {
                       </>
                     ) : isCurrentActive ? (
                       "Plan activo"
-                    ) : data.mpConfigured ? (
+                    ) : data.stripeConfigured ? (
                       <>
                         <span>
                           {data.subscription.status === "ACTIVE"
                             ? `Cambiar a ${plan.name}`
-                            : "Suscribirme con Mercado Pago"}
+                            : "Suscribirme con Stripe"}
                         </span>
                         <ExternalLink strokeWidth={1.75} className="h-3.5 w-3.5" />
                       </>
@@ -753,47 +837,82 @@ export default function BillingPage() {
                   <th className="px-5 py-3.5 font-semibold">Plan y proveedor</th>
                   <th className="px-5 py-3.5 text-right font-semibold">Monto</th>
                   <th className="px-5 py-3.5 font-semibold">Estado</th>
+                  <th className="px-5 py-3.5 font-semibold">Factura</th>
                   <th className="px-5 py-3.5 text-right font-semibold">Fecha</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-app-divider">
                 {data.events.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-5 py-12 text-center text-[14px] text-app-muted">
+                    <td colSpan={6} className="px-5 py-12 text-center text-[14px] text-app-muted">
                       No hay movimientos de facturación registrados
                     </td>
                   </tr>
                 ) : (
-                  data.events.map((ev) => (
-                    <tr key={ev.id} className="hover:bg-app-raised/50">
-                      <td className="px-5 py-4 font-medium text-app-ink">
-                        {formatBillingEventType(ev.eventType)}
-                      </td>
-                      <td className="px-5 py-4 text-[13px] text-app-secondary">
-                        <div className="flex items-center gap-2">
-                          {ev.planCode && (
-                            <StatusBadge tone="neutral">
-                              {formatPlanName(ev.planCode, plansByCode)}
-                            </StatusBadge>
+                  data.events.map((ev) => {
+                    const hostedInvoiceUrl = ev.metadataJson?.hostedInvoiceUrl || null;
+                    const invoicePdf = ev.metadataJson?.invoicePdf || null;
+                    return (
+                      <tr key={ev.id} className="hover:bg-app-raised/50">
+                        <td className="px-5 py-4 font-medium text-app-ink">
+                          {formatBillingEventType(ev.eventType)}
+                        </td>
+                        <td className="px-5 py-4 text-[13px] text-app-secondary">
+                          <div className="flex items-center gap-2">
+                            {ev.planCode && (
+                              <StatusBadge tone="neutral">
+                                {formatPlanName(ev.planCode, plansByCode)}
+                              </StatusBadge>
+                            )}
+                            <span>{formatBillingProvider(ev.provider)}</span>
+                          </div>
+                        </td>
+                        <td className="px-5 py-4 text-right font-medium tabular-nums text-app-ink">
+                          {ev.amountCents > 0
+                            ? `$${(ev.amountCents / 100).toLocaleString("es-MX")} ${ev.currency}`
+                            : "$0"}
+                        </td>
+                        <td className="px-5 py-4">
+                          <StatusBadge tone={getBillingStatusTone(ev.status)}>
+                            {formatBillingStatus(ev.status, ev.eventType)}
+                          </StatusBadge>
+                        </td>
+                        <td className="px-5 py-4 text-[13px]">
+                          {hostedInvoiceUrl || invoicePdf ? (
+                            <div className="flex items-center gap-3">
+                              {hostedInvoiceUrl && (
+                                <a
+                                  href={hostedInvoiceUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 font-medium text-brand-600 hover:underline"
+                                >
+                                  <span>Ver recibo</span>
+                                  <ExternalLink strokeWidth={1.75} className="h-3 w-3" />
+                                </a>
+                              )}
+                              {invoicePdf && (
+                                <a
+                                  href={invoicePdf}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 font-medium text-app-secondary hover:text-app-ink hover:underline"
+                                >
+                                  <span>PDF</span>
+                                  <ExternalLink strokeWidth={1.75} className="h-3 w-3" />
+                                </a>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-app-muted">—</span>
                           )}
-                          <span>{formatBillingProvider(ev.provider)}</span>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4 text-right font-medium tabular-nums text-app-ink">
-                        {ev.amountCents > 0
-                          ? `$${(ev.amountCents / 100).toLocaleString("es-MX")} ${ev.currency}`
-                          : "$0"}
-                      </td>
-                      <td className="px-5 py-4">
-                        <StatusBadge tone={getBillingStatusTone(ev.status)}>
-                          {formatBillingStatus(ev.status, ev.eventType)}
-                        </StatusBadge>
-                      </td>
-                      <td className="px-5 py-4 text-right tabular-nums text-app-muted">
-                        {new Date(ev.createdAt).toLocaleDateString("es-MX")}
-                      </td>
-                    </tr>
-                  ))
+                        </td>
+                        <td className="px-5 py-4 text-right tabular-nums text-app-muted">
+                          {new Date(ev.createdAt).toLocaleDateString("es-MX")}
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>

@@ -25,7 +25,7 @@ const CAPABILITIES = [
   },
   {
     title: "Cobro en MXN y llave propia",
-    desc: "Suscripciones transparentes con Mercado Pago en pesos mexicanos y opción de conectar tu API Key de OpenAI o Gemini.",
+    desc: "Suscripciones transparentes con Stripe en pesos mexicanos y opción de conectar tu API Key de OpenAI o Gemini.",
   },
 ];
 
@@ -89,7 +89,7 @@ const FAQS = [
   },
   {
     q: "¿Cuánto cuesta Atendik y qué incluye cada plan?",
-    a: "Atendik ofrece 14 días de prueba gratis sin tarjeta de crédito y tres planes mensuales en pesos mexicanos con Mercado Pago: Consultorio ($499 MXN/mes, 1,500 mensajes y 2 canales), Clínica Pro ($799 MXN/mes, 5,000 mensajes, 4 canales y hasta 5 recepcionistas) y Red y Agencias ($2,999 MXN/mes, 50,000 mensajes, 10 canales y dominio personalizado).",
+    a: "Atendik ofrece 14 días de prueba gratis sin tarjeta de crédito y tres planes mensuales en pesos mexicanos con Stripe: Consultorio ($499 MXN/mes, 1,500 mensajes y 2 canales), Clínica Pro ($799 MXN/mes, 5,000 mensajes, 4 canales y hasta 5 recepcionistas) y Red y Agencias ($2,999 MXN/mes, 50,000 mensajes, 10 canales y dominio personalizado).",
   },
   {
     q: "¿Mis pacientes van a sentir que hablan con un bot rígido de menús?",
@@ -101,7 +101,7 @@ const FAQS = [
   },
   {
     q: "¿Qué pasa al terminar los 14 días de prueba gratis?",
-    a: "Atendik no solicita tarjeta de crédito al registrarte. Al terminar los 14 días de prueba puedes elegir el plan que mejor se ajuste a tu clínica y pagar mensualmente en MXN mediante Mercado Pago, o cambiar de plan y cancelar cuando quieras.",
+    a: "Atendik no solicita tarjeta de crédito al registrarte. Al terminar los 14 días de prueba puedes elegir el plan que mejor se ajuste a tu clínica y pagar mensualmente en MXN mediante Stripe, o cambiar de plan y cancelar cuando quieras.",
   },
 ];
 
@@ -188,7 +188,7 @@ function buildStructuredData() {
           "Reglas estrictas para salud sin diagnósticos ni recetas médicas",
           "Entrenamiento con precios, FAQs y documentos PDF propios",
           "Opción BYOK para conectar API Key propia de OpenAI o Google Gemini",
-          "Prueba gratis de 14 días sin tarjeta y cobro en MXN con Mercado Pago",
+          "Prueba gratis de 14 días sin tarjeta y cobro en MXN con Stripe",
         ],
         offers: [
           {
@@ -356,7 +356,7 @@ export default function HomePage() {
               <p className="mt-6 text-[13px] text-app-muted">
                 Desde{" "}
                 <span className="font-semibold tabular-nums text-app-ink">$499 MXN/mes</span> con
-                Mercado Pago · Plantillas listas para dental, médico y spa
+                Stripe · Plantillas listas para dental, médico y spa
               </p>
             </div>
 
@@ -491,7 +491,7 @@ export default function HomePage() {
                     "Agenda, reprograma y cancela directo en tu Google Calendar real",
                     "Conversa de forma natural con tus propios precios y PDFs",
                     "Tu recepción toma el control del chat en 1 clic cuando hace falta",
-                    "Prueba gratis 14 días y planes claros en MXN con Mercado Pago",
+                    "Prueba gratis 14 días y planes claros en MXN con Stripe",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check
@@ -512,7 +512,7 @@ export default function HomePage() {
           <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
             <div className="max-w-2xl">
               <span className="inline-flex items-center rounded-full bg-brand-50 px-3.5 py-1 text-[12px] font-medium text-brand-700">
-                14 días de prueba gratis · Pagos en pesos mexicanos con Mercado Pago
+                14 días de prueba gratis · Pagos en pesos mexicanos con Stripe
               </span>
               <h2 className="mt-4 text-3xl font-semibold tracking-[-0.025em] text-app-ink sm:text-4xl">
                 Planes claros en MXN para cada etapa

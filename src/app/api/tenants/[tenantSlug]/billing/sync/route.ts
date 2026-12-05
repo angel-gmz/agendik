@@ -10,14 +10,14 @@ export async function POST(
     const { tenantSlug } = await context.params;
     const { tenant } = await requireTenantAccess(tenantSlug, ["OWNER", "ADMIN"]);
     const body = await request.json().catch(() => ({}));
-    const checkoutPlanId =
-      typeof body?.preapprovalPlanId === "string" && body.preapprovalPlanId.trim()
-        ? body.preapprovalPlanId.trim()
+    const sessionId =
+      typeof body?.sessionId === "string" && body.sessionId.trim()
+        ? body.sessionId.trim()
         : null;
 
     const result = await reconcileTenantPendingCheckouts(tenant.id, {
       checkAlreadyProcessed: true,
-      checkoutPlanId,
+      sessionId,
     });
 
     return NextResponse.json({

@@ -6,7 +6,7 @@ import { AtendikLogo } from "@/components/AtendikLogo";
 export const metadata: Metadata = {
   title: "Términos de servicio",
   description:
-    "Términos y condiciones de uso de Atendik: planes en MXN (Consultorio, Clínica Pro y Red y Agencias), facturación con Mercado Pago y uso aceptable.",
+    "Términos y condiciones de uso de Atendik: planes en MXN (Consultorio, Clínica Pro y Red y Agencias), facturación con Stripe y uso aceptable.",
   alternates: {
     canonical: "/terms",
   },
@@ -61,7 +61,7 @@ export default function TermsPage() {
             <p className="mt-2">
               El uso de la plataforma está sujeto a los límites mensuales del plan contratado
               (Consultorio, Clínica Pro o Red y Agencias). Las suscripciones de pago se procesan de
-              forma recurrente mediante Mercado Pago y pueden cancelarse en cualquier momento desde
+              forma recurrente mediante Stripe y pueden cancelarse en cualquier momento desde
               el panel de facturación.
             </p>
           </section>

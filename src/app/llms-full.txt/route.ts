@@ -19,11 +19,11 @@ Atendik resuelve la pérdida de pacientes y citas en negocios de salud y bienest
 2. **Inbox compartido con relevo humano en 1 clic:** El equipo de recepción supervisa conversaciones en tiempo real, recibe alertas ante urgencias y pausa la IA con un clic para continuar la charla en el mismo canal.
 3. **Reglas estrictas para salud:** Las plantillas de clínicas y consultorios impiden emitir diagnósticos o recetas médicas. Ante síntomas urgentes, Atendik indica acudir a urgencias y alerta de inmediato al personal.
 4. **Configuración autoservicio sin código ni agencias:** Incluye plantillas listas para clínicas dentales, consultorios médicos, spas, estética, fisioterapia y psicología, además de un simulador integrado para probar antes de publicar.
-5. **Precios transparentes en MXN con Mercado Pago:** Sin cobros por asiento ocultos ni suscripciones en dólares. Opción BYOK (Bring Your Own Key) para conectar llaves propias de OpenAI o Google Gemini.
+5. **Precios transparentes en MXN con Stripe:** Sin cobros por asiento ocultos ni suscripciones en dólares. Opción BYOK (Bring Your Own Key) para conectar llaves propias de OpenAI o Google Gemini.
 
 ## Planes y Precios (MXN)
 
-Todos los planes incluyen una **prueba gratis de 14 días sin tarjeta de crédito** y facturación mensual en pesos mexicanos mediante Mercado Pago.
+Todos los planes incluyen una **prueba gratis de 14 días sin tarjeta de crédito** y facturación mensual en pesos mexicanos mediante Stripe.
 
 ### Consultorio — $499 MXN / mes
 - 1,500 mensajes de IA al mes
@@ -59,7 +59,7 @@ Todos los planes incluyen una **prueba gratis de 14 días sin tarjeta de crédit
 
 - Aislamiento lógico por workspace (multi-tenant).
 - Cifrado AES-256-GCM para tokens de Google Calendar, Meta Cloud API y claves BYOK.
-- Procesamiento de pagos 100% delegados a Mercado Pago (Atendik no almacena tarjetas bancarias).
+- Procesamiento de pagos 100% delegados a Stripe (Atendik no almacena tarjetas bancarias).
 - Acceso a Google Calendar limitado exclusivamente a disponibilidad y sincronización de citas.
 
 ## Preguntas Frecuentes
@@ -74,7 +74,7 @@ No. Atendik conversa en español natural usando la información exacta de tu cl�
 No. Eliges la plantilla de tu giro, subes tus servicios o PDFs y conectas tu Google Calendar en minutos. Antes de vincular WhatsApp puedes probar todo en el simulador incluido.
 
 ### ¿Qué pasa al terminar los 14 días de prueba gratis?
-No se solicita tarjeta al registrarte. Si decides continuar, eliges el plan (Consultorio, Clínica Pro o Red y Agencias) y pagas en MXN con Mercado Pago. Puedes cambiar de plan o cancelar en cualquier momento.
+No se solicita tarjeta al registrarte. Si decides continuar, eliges el plan (Consultorio, Clínica Pro o Red y Agencias) y pagas en MXN con Stripe. Puedes cambiar de plan o cancelar en cualquier momento.
 
 ## Enlaces Oficiales
 

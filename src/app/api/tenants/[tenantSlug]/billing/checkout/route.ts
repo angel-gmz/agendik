@@ -3,10 +3,22 @@ import { PlanCode, SubscriptionStatus } from "@prisma/client";
 import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
-  cancelMpSubscription,
-  createMpSubscriptionPlan,
-  isMercadoPagoConfigured,
-} from "@/lib/billing/mercadopago";
+  cancelStripeSubscription,
+  createStripeCheckoutSession,
+  ensureStripeCustomer,
+  isStripeConfigured,
+} from "@/lib/billing/stripe";
+
+function resolveAppOrigin(request: NextRequest): string {
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const rawOrigin =
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    `${forwardedProto || request.nextUrl.protocol.replace(":", "")}://${
+      forwardedHost || request.nextUrl.host
+    }`;
+  return rawOrigin.replace(/\/+$/, "");
+}
 
 export async function POST(
   request: NextRequest,
@@ -17,7 +29,9 @@ export async function POST(
     const { session, tenant } = await requireTenantAccess(tenantSlug, ["OWNER", "ADMIN"]);
     const body = await request.json();
     const targetCode = String(body.planCode || "").toUpperCase() as PlanCode;
-    const payerEmail = String(body.payerEmail || tenant.email || session.email || "").trim();
+    const billingEmail = String(
+      body.billingEmail || body.payerEmail || tenant.billingEmail || tenant.email || session.email || ""
+    ).trim();
 
     if (!Object.values(PlanCode).includes(targetCode)) {
       return NextResponse.json({ error: "Plan inválido" }, { status: 400 });
@@ -28,17 +42,26 @@ export async function POST(
       return NextResponse.json({ error: "Plan no encontrado" }, { status: 404 });
     }
 
-    if (tenant.plan.code === targetPlan.code && tenant.subscriptionStatus === SubscriptionStatus.ACTIVE) {
+    if (
+      tenant.plan.code === targetPlan.code &&
+      tenant.subscriptionStatus === SubscriptionStatus.ACTIVE &&
+      !tenant.cancelAtPeriodEnd
+    ) {
       return NextResponse.json({ error: "Ya cuentas con este plan activo." }, { status: 400 });
     }
 
     // Free plan (only if priceMonthlyCents === 0)
     if (targetPlan.priceMonthlyCents === 0) {
-      if (tenant.mpPreapprovalId && isMercadoPagoConfigured()) {
+      if (
+        tenant.stripeSubscriptionId &&
+        !tenant.stripeSubscriptionId.startsWith("stripe_sim_") &&
+        !tenant.stripeSubscriptionId.startsWith("mp_sim_") &&
+        isStripeConfigured()
+      ) {
         try {
-          await cancelMpSubscription(tenant.mpPreapprovalId);
+          await cancelStripeSubscription(tenant.stripeSubscriptionId, { immediate: true });
         } catch {
-          // Proceed even if already cancelled on MP
+          // Proceed even if already cancelled on Stripe
         }
       }
 
@@ -46,7 +69,8 @@ export async function POST(
         where: { id: tenant.id },
         data: {
           planId: targetPlan.id,
-          mpPreapprovalId: null,
+          stripeSubscriptionId: null,
+          cancelAtPeriodEnd: false,
           subscriptionStatus: SubscriptionStatus.ACTIVE,
           currentPeriodEnd: null,
           trialEndsAt: null,
@@ -56,7 +80,7 @@ export async function POST(
       await prisma.billingEvent.create({
         data: {
           tenantId: tenant.id,
-          provider: isMercadoPagoConfigured() ? "MERCADOPAGO" : "SIMULATOR",
+          provider: isStripeConfigured() ? "STRIPE" : "SIMULATOR",
           eventType: "PLAN_UPDATED_DIRECT",
           planCode: targetPlan.code,
           amountCents: 0,
@@ -73,69 +97,72 @@ export async function POST(
       });
     }
 
-    // Paid plan: Live Mercado Pago (preapproval_plan without payer_email) or Local Simulator
-    if (isMercadoPagoConfigured()) {
-      const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-      const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-      const rawOrigin =
-        process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-        `${forwardedProto || request.nextUrl.protocol.replace(":", "")}://${
-          forwardedHost || request.nextUrl.host
-        }`;
-      const origin = rawOrigin.replace(/\/+$/, "");
-      const backUrl = `${origin}/dashboard/${tenant.slug}/billing?mp_status=returned&plan=${targetPlan.code}`;
-
-      const mpPlan = await createMpSubscriptionPlan({
+    // Paid plan: Live Stripe Checkout or Local Simulator
+    if (isStripeConfigured()) {
+      const origin = resolveAppOrigin(request);
+      const customerId = await ensureStripeCustomer({
         tenantId: tenant.id,
         tenantSlug: tenant.slug,
         tenantName: tenant.name,
+        existingCustomerId: tenant.stripeCustomerId,
+        email: billingEmail,
+      });
+
+      const checkoutSession = await createStripeCheckoutSession({
+        tenantId: tenant.id,
+        tenantSlug: tenant.slug,
+        tenantName: tenant.name,
+        customerId,
         planCode: targetPlan.code,
         planName: targetPlan.name,
+        planDescription: targetPlan.description,
         amountCents: targetPlan.priceMonthlyCents,
         currency: targetPlan.currency,
-        backUrl,
+        stripePriceId: targetPlan.stripePriceId,
+        origin,
+        previousSubscriptionId: tenant.stripeSubscriptionId || null,
       });
 
       await prisma.billingEvent.create({
         data: {
           tenantId: tenant.id,
-          provider: "MERCADOPAGO",
+          provider: "STRIPE",
           eventType: "SUBSCRIPTION_CHECKOUT_CREATED",
-          externalId: mpPlan.id,
+          externalId: checkoutSession.id,
           planCode: targetPlan.code,
           amountCents: targetPlan.priceMonthlyCents,
           currency: targetPlan.currency,
           status: "PENDING",
           metadataJson: {
-            initPoint: mpPlan.init_point || null,
-            preapprovalPlanId: mpPlan.id,
-            previousPreapprovalId: tenant.mpPreapprovalId || null,
+            checkoutUrl: checkoutSession.url || null,
+            checkoutSessionId: checkoutSession.id,
+            previousSubscriptionId: tenant.stripeSubscriptionId || null,
           },
         },
       });
 
       return NextResponse.json({
         ok: true,
-        mode: "MERCADOPAGO",
-        preapprovalId: mpPlan.id,
-        preapprovalPlanId: mpPlan.id,
+        mode: "STRIPE",
+        checkoutSessionId: checkoutSession.id,
         planCode: targetPlan.code,
         planName: targetPlan.name,
-        checkoutUrl: mpPlan.init_point,
+        checkoutUrl: checkoutSession.url,
       });
     }
 
-    // Local Simulator Mode (no MP_ACCESS_TOKEN configured)
+    // Local Simulator Mode (no STRIPE_SECRET_KEY configured)
     const nextMonth = new Date();
     nextMonth.setDate(nextMonth.getDate() + 30);
-    const simId = `mp_sim_${Date.now()}`;
+    const simId = `stripe_sim_${Date.now()}`;
 
     await prisma.tenant.update({
       where: { id: tenant.id },
       data: {
         planId: targetPlan.id,
-        mpPayerEmail: payerEmail || tenant.email,
-        mpPreapprovalId: simId,
+        billingEmail: billingEmail || tenant.billingEmail || tenant.email,
+        stripeSubscriptionId: simId,
+        cancelAtPeriodEnd: false,
         subscriptionStatus: SubscriptionStatus.ACTIVE,
         currentPeriodEnd: nextMonth,
         trialEndsAt: null,
@@ -152,7 +179,7 @@ export async function POST(
         amountCents: targetPlan.priceMonthlyCents,
         currency: targetPlan.currency,
         status: "SIMULATED",
-        metadataJson: { note: "Upgrade simulado sin MP_ACCESS_TOKEN" },
+        metadataJson: { note: "Upgrade simulado sin STRIPE_SECRET_KEY" },
       },
     });
 
@@ -160,7 +187,7 @@ export async function POST(
       ok: true,
       mode: "SIMULATOR",
       planCode: targetPlan.code,
-      message: `Plan actualizado a ${targetPlan.name} (modo simulador Mercado Pago).`,
+      message: `Plan actualizado a ${targetPlan.name} (modo simulador Stripe).`,
     });
   } catch (err) {
     if (err instanceof AuthError) {

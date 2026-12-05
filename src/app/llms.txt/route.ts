@@ -19,13 +19,13 @@ export function GET() {
 
 ## Planes y Precios (MXN)
 
-- [Precios de Atendik](${baseUrl}/#precios): Prueba gratis de 14 días sin tarjeta y tres planes mensuales en pesos mexicanos vía Mercado Pago: Consultorio ($499 MXN/mes), Clínica Pro ($799 MXN/mes) y Red y Agencias ($2,999 MXN/mes).
+- [Precios de Atendik](${baseUrl}/#precios): Prueba gratis de 14 días sin tarjeta y tres planes mensuales en pesos mexicanos vía Stripe: Consultorio ($499 MXN/mes), Clínica Pro ($799 MXN/mes) y Red y Agencias ($2,999 MXN/mes).
 - [Preguntas frecuentes](${baseUrl}/#faq): Respuestas directas sobre seguridad médica, trato humano, configuración sin código, integraciones y facturación en MXN.
 
 ## Legal
 
 - [Política de privacidad](${baseUrl}/privacy): Detalla el manejo de datos, cifrado AES-256-GCM de credenciales, aislamiento por workspace y uso exclusivo de Google Calendar.
-- [Términos de servicio](${baseUrl}/terms): Condiciones de uso, cuotas mensuales por plan, suscripciones con Mercado Pago y políticas de uso aceptable.
+- [Términos de servicio](${baseUrl}/terms): Condiciones de uso, cuotas mensuales por plan, suscripciones con Stripe y políticas de uso aceptable.
 
 ## Key Facts
 
@@ -34,7 +34,7 @@ export function GET() {
 - Canales soportados: WhatsApp Business (Meta Cloud API), Instagram DM, Facebook Messenger y widget web embebible
 - Agenda: Sincronización bidireccional en tiempo real con Google Calendar (disponibilidad, agendar, reprogramar y cancelar)
 - Seguridad médica: Abstención estricta de diagnósticos y recetas; escalamiento inmediato a recepción humana en 1 clic
-- Precios: Prueba gratis de 14 días sin tarjeta; planes desde $499 MXN/mes hasta $2,999 MXN/mes con Mercado Pago
+- Precios: Prueba gratis de 14 días sin tarjeta; planes desde $499 MXN/mes hasta $2,999 MXN/mes con Stripe
 - Versión extendida para análisis profundo: ${baseUrl}/llms-full.txt
 
 ## Contact

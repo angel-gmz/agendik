@@ -19,7 +19,7 @@ async function main() {
       name: "Consultorio",
       description:
         "Para consultorios independientes o especialistas que quieren automatizar su agenda.",
-      priceMonthlyCents: 1500,
+      priceMonthlyCents: 49900,
       currency: "MXN",
       monthlyMessageLimit: 1500,
       monthlyTokenLimit: 1_500_000,
@@ -34,7 +34,7 @@ async function main() {
       name: "Clínica Pro",
       description:
         "Para clínicas y spas en crecimiento que atienden por WhatsApp, Instagram y Messenger.",
-      priceMonthlyCents: 1600,
+      priceMonthlyCents: 79900,
       currency: "MXN",
       monthlyMessageLimit: 5000,
       monthlyTokenLimit: 5_000_000,
@@ -49,7 +49,7 @@ async function main() {
       name: "Red y Agencias",
       description:
         "Para grupos médicos, cadenas de spas o agencias con alto volumen y marca propia.",
-      priceMonthlyCents: 1700,
+      priceMonthlyCents: 299900,
       currency: "MXN",
       monthlyMessageLimit: 50000,
       monthlyTokenLimit: 50_000_000,

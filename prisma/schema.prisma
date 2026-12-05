@@ -106,6 +106,8 @@ model Plan {
   priceMonthlyCents   Int      @default(0)
   currency            String   @default("MXN")
   mpPlanId            String?
+  stripeProductId     String?
+  stripePriceId       String?
   monthlyMessageLimit Int      @default(500)
   monthlyTokenLimit   Int      @default(500000)
   maxChannels         Int      @default(2)
@@ -133,10 +135,14 @@ model Tenant {
   primaryColor       String             @default("#4f46e5")
   logoUrl            String?
   isActive           Boolean            @default(true)
-  planId             String
-  mpPayerEmail       String?
-  mpPreapprovalId    String?            @unique
-  subscriptionStatus SubscriptionStatus @default(ACTIVE)
+  planId               String
+  mpPayerEmail         String?
+  mpPreapprovalId      String?            @unique
+  billingEmail         String?
+  stripeCustomerId     String?            @unique
+  stripeSubscriptionId String?            @unique
+  cancelAtPeriodEnd    Boolean            @default(false)
+  subscriptionStatus   SubscriptionStatus @default(ACTIVE)
   currentPeriodEnd   DateTime?
   trialEndsAt        DateTime?
   createdAt          DateTime           @default(now())
@@ -502,7 +508,7 @@ model NotificationLog {
 model BillingEvent {
   id           String    @id @default(cuid())
   tenantId     String
-  provider     String    @default("MERCADOPAGO")
+  provider     String    @default("STRIPE")
   eventType    String
   externalId   String?
   planCode     PlanCode?

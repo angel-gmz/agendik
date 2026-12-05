@@ -83,7 +83,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Atendik | Recepcionista con IA para clínicas y spas en México",
     description:
-      "Agenda citas 24/7 en Google Calendar por WhatsApp, Instagram, Messenger y web. Planes desde $499 MXN/mes con Mercado Pago.",
+      "Agenda citas 24/7 en Google Calendar por WhatsApp, Instagram, Messenger y web. Planes desde $499 MXN/mes con Stripe.",
   },
   robots: {
     index: true,

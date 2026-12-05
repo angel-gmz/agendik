@@ -6,7 +6,7 @@
 
 ## 1. Contexto del Sistema y Prerrequisitos
 
-- **Stack:** Next.js 15 (App Router), React 19, Prisma + PostgreSQL (`pgvector`), SSE para Inbox en tiempo real, AI SDK / Gemini nativo, Mercado Pago, Meta Cloud API, Google Calendar OAuth2.
+- **Stack:** Next.js 15 (App Router), React 19, Prisma + PostgreSQL (`pgvector`), SSE para Inbox en tiempo real, AI SDK / Gemini nativo, Stripe, Meta Cloud API, Google Calendar OAuth2.
 - **URL Base local por defecto:** `http://localhost:3000` (ajustar si se prueba en staging/producción).
 - **Preparación del entorno local (si aplica):**
   1. Verificar que PostgreSQL esté activo y `.env` configurado (ver `.env.example`).
@@ -20,7 +20,7 @@
   - **Verify token WhatsApp demo:** `clinica-demo-verify-token`.
 - **Modos de operación a tener en cuenta:**
   - **IA:** Si no hay `OPENAI_API_KEY` ni `GOOGLE_GENERATIVE_AI_API_KEY` (ni BYOK en el tenant), el sistema entra en **Modo Simulador Local** (`usedSimulator: true`), que sí permite probar FAQs, RAG, horarios, y handoff por palabras clave (`humano`, `asesor`, `urgencia`, etc.), pero no ejecuta tool-calling completo de agendamiento.
-  - **Facturación:** Si `MP_ACCESS_TOKEN` está vacío, el checkout opera en **Modo Simulador Local**; si está configurado, crea un plan en Mercado Pago y redirige a `init_point`.
+  - **Facturación:** Si `STRIPE_SECRET_KEY` está vacío, el checkout opera en **Modo Simulador Local**; si está configurado, crea una sesión de Stripe Checkout y redirige a `checkoutUrl`.
   - **Notificaciones:** Si `SMTP_HOST` no está configurado, los envíos se registran en `NotificationLog` con estado `SIMULATED`.
 
 ---
@@ -35,7 +35,7 @@
 4. **Criterios de estado por caso:**
    - `PASS`: Cumple todos los resultados esperados.
    - `FAIL`: Error funcional, HTTP `5xx`, validación faltante o estado inconsistente. Incluir URL/endpoint, payload, respuesta y captura/log.
-   - `BLOCKED`: Requiere credencial externa no configurada (ej. OAuth real de Google o tarjeta real en Mercado Pago). Indicar qué variable falta.
+   - `BLOCKED`: Requiere credencial externa no configurada (ej. OAuth real de Google o tarjeta real en Stripe). Indicar qué variable falta.
 
 ---
 
@@ -197,15 +197,15 @@
 
 ---
 
-### F12 — Facturación, Planes, Trial y Mercado Pago
+### F12 — Facturación, Planes, Trial y Stripe
 **Prioridad:** P1 | **Autenticación:** `OWNER` / `ADMIN`
 
 | ID | Paso / Acción | Resultado Esperado |
 |---|---|---|
 | F12.1 | Abrir `/dashboard/clinica-demo/billing` | Muestra plan actual (`Clínica Pro`), límites, consumo mensual e historial de `BillingEvent`. |
-| F12.2 | En el tenant de prueba (`F02.5`), iniciar upgrade a `PRO` vía UI o `POST /api/tenants/<slug>/billing/checkout` (`{ "planCode": "PRO" }`) | En modo simulador: actualiza el plan inmediatamente y crea `BillingEvent`. En modo Mercado Pago: retorna `mode: "MERCADOPAGO"` con `initPoint` válido y evento `PENDING`. |
-| F12.3 | Probar cancelar suscripción (`POST /api/tenants/<slug>/billing/cancel`) | Actualiza `subscriptionStatus` a `CANCELED` (o baja al plan correspondiente) y registra `BillingEvent`. |
-| F12.4 | Probar webhook `POST /api/webhooks/mercadopago` con firma inválida (si `MP_WEBHOOK_SECRET` está activo) | HTTP `401`/`403` rechazando notificación no autenticada. |
+| F12.2 | En el tenant de prueba (`F02.5`), iniciar upgrade a `PRO` vía UI o `POST /api/tenants/<slug>/billing/checkout` (`{ "planCode": "PRO" }`) | En modo simulador: actualiza el plan inmediatamente y crea `BillingEvent`. En modo Stripe: retorna `mode: "STRIPE"` con `checkoutUrl` válido y evento `PENDING`. |
+| F12.3 | Probar cancelar suscripción (`POST /api/tenants/<slug>/billing/cancel`) | En modo Stripe: programa `cancelAtPeriodEnd: true` y registra `SUBSCRIPTION_CANCEL_SCHEDULED`. En modo simulador: actualiza `subscriptionStatus` a `CANCELED` y registra `BillingEvent`. |
+| F12.4 | Probar webhook `POST /api/webhooks/stripe` con firma inválida (si `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET` están activos) | HTTP `401`/`403` rechazando notificación no autenticada. |
 | F12.5 | *(Opcional BD)* Simular `trialEndsAt` en el pasado con `subscriptionStatus: TRIALING`, o `messagesCount >= monthlyMessageLimit` en `UsageRecord` y enviar un mensaje al chat | El agente bloquea respuestas IA normales y devuelve aviso de límite/suscripción sin romper el endpoint. |
 
 ---
