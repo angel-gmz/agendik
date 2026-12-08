@@ -1,21 +1,44 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireTenantAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptSecret } from "@/lib/crypto";
-import { exchangeGoogleCode } from "@/lib/integrations/google-calendar";
+import {
+  exchangeGoogleCode,
+  verifyGoogleOAuthState,
+} from "@/lib/integrations/google-calendar";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
-  const tenantSlug = request.nextUrl.searchParams.get("state");
+  const state = request.nextUrl.searchParams.get("state");
+  const oauthError = request.nextUrl.searchParams.get("error");
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
-  if (!code || !tenantSlug) {
-    return NextResponse.redirect(`${appUrl}/?google_error=missing_params`);
+  const verified = state ? verifyGoogleOAuthState(state) : null;
+  if (!verified) {
+    return NextResponse.redirect(`${appUrl}/?google_error=invalid_state`);
+  }
+
+  if (oauthError) {
+    return NextResponse.redirect(
+      `${appUrl}/dashboard/${verified.tenantSlug}/channels?tab=calendar&google=denied`
+    );
+  }
+
+  if (!code) {
+    return NextResponse.redirect(
+      `${appUrl}/dashboard/${verified.tenantSlug}/channels?tab=calendar&google=error`
+    );
   }
 
   try {
-    const tenant = await prisma.tenant.findUnique({ where: { slug: tenantSlug } });
-    if (!tenant) {
-      return NextResponse.redirect(`${appUrl}/?google_error=tenant_not_found`);
+    const { session, tenant } = await requireTenantAccess(verified.tenantSlug, [
+      "OWNER",
+      "ADMIN",
+    ]);
+    if (session.userId !== verified.userId) {
+      return NextResponse.redirect(
+        `${appUrl}/dashboard/${verified.tenantSlug}/channels?tab=calendar&google=error`
+      );
     }
 
     const tokens = await exchangeGoogleCode(code);
@@ -63,11 +86,11 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.redirect(
-      `${appUrl}/dashboard/${tenantSlug}/channels?google=connected`
+      `${appUrl}/dashboard/${tenant.slug}/channels?tab=calendar&google=connected`
     );
   } catch {
     return NextResponse.redirect(
-      `${appUrl}/dashboard/${tenantSlug}/channels?google=error`
+      `${appUrl}/dashboard/${verified.tenantSlug}/channels?tab=calendar&google=error`
     );
   }
 }

@@ -646,6 +646,11 @@ export default function AgentConfigPage() {
                 placeholder="sk-... o AIza... (dejar vacío para mantener la actual)"
                 className={`${inputClass} mt-3 font-mono text-[13px]`}
               />
+              <p className="mt-2 text-[12px] text-app-muted">
+                Si conectas Google Calendar junto con una clave propia (BYOK), utiliza una cuenta
+                comercial / Paid Tier (OpenAI API o Google Gemini de pago) sin entrenamiento de
+                modelos sobre datos de la API, conforme a las políticas de Google Workspace.
+              </p>
             </div>
           ) : (
             <div className="rounded-xl border border-app-border bg-app-raised/40 p-5 text-[13px] text-app-secondary">

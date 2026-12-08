@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   Bell,
@@ -97,6 +98,7 @@ export default function ChannelsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
+  const googleStatus = searchParams.get("google");
   const resolvedTab: "widget" | "meta" | "calendar" | "notifications" =
     tabParam === "meta" || tabParam === "calendar" || tabParam === "notifications"
       ? tabParam
@@ -108,6 +110,23 @@ export default function ChannelsPage() {
   useEffect(() => {
     setActiveTab(resolvedTab);
   }, [resolvedTab]);
+
+  useEffect(() => {
+    if (!googleStatus) return;
+    if (googleStatus === "connected") {
+      setMsg(
+        "Google Calendar conectado correctamente. Ya estamos sincronizando disponibilidad y citas."
+      );
+      setErrMsg("");
+    } else if (googleStatus === "denied") {
+      setErrMsg("Conexión con Google Calendar cancelada.");
+      setMsg("");
+    } else if (googleStatus === "error") {
+      setErrMsg("No se pudo completar la conexión con Google Calendar. Intenta de nuevo.");
+      setMsg("");
+    }
+    router.replace(`/dashboard/${tenantSlug}/channels?tab=calendar`, { scroll: false });
+  }, [googleStatus, router, tenantSlug]);
 
   function handleTabChange(nextTab: "widget" | "meta" | "calendar" | "notifications") {
     setActiveTab(nextTab);
@@ -803,12 +822,20 @@ export default function ChannelsPage() {
                     <button
                       type="button"
                       onClick={async () => {
-                        await fetch(`/api/tenants/${tenantSlug}/channels`, {
+                        setMsg("");
+                        setErrMsg("");
+                        const res = await fetch(`/api/tenants/${tenantSlug}/channels`, {
                           method: "PUT",
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({ kind: "disconnect_google" }),
                         });
-                        loadData();
+                        if (res.ok) {
+                          setMsg("Google Calendar desconectado y acceso revocado.");
+                          loadData();
+                        } else {
+                          const data = await res.json().catch(() => ({}));
+                          setErrMsg(data.error || "No se pudo desconectar Google Calendar.");
+                        }
                       }}
                       className={btnDangerGhost}
                     >
@@ -838,6 +865,19 @@ export default function ChannelsPage() {
                   )}
                 </div>
               )}
+            </div>
+
+            <div className="mt-5 rounded-xl border border-app-divider bg-app-raised/50 p-4 text-[13px] leading-relaxed text-app-secondary">
+              <div className="font-medium text-app-ink">Permisos solicitados y uso de datos</div>
+              <p className="mt-1">
+                Atendik solicita acceso únicamente a tu calendario principal para consultar horarios
+                ocupados y crear, reprogramar o cancelar citas agendadas, además de tu correo de
+                Google para mostrar la cuenta vinculada. Consulta nuestra{" "}
+                <Link href="/privacy" className="font-medium text-brand-700 underline underline-offset-2">
+                  Política de privacidad y Uso Limitado de Google
+                </Link>
+                .
+              </p>
             </div>
           </div>
         </div>

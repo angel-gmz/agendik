@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const { tenant } = await requireTenantAccess(tenantSlug, ["OWNER", "ADMIN"]);
+    const { session, tenant } = await requireTenantAccess(tenantSlug, ["OWNER", "ADMIN"]);
     const calCheck = canUseGoogleCalendar(tenant.plan);
     if (!calCheck.allowed) {
       return NextResponse.json({ error: calCheck.reason }, { status: 403 });
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const url = buildGoogleAuthUrl(tenantSlug);
+    const url = buildGoogleAuthUrl(tenantSlug, session.userId);
     return NextResponse.redirect(url);
   } catch (err) {
     return NextResponse.json(

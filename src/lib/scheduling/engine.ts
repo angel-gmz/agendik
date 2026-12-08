@@ -328,7 +328,7 @@ export async function getAvailableSlots(params: {
         startsAt: { gte: dayStart, lte: dayEnd },
       },
     }),
-    getGoogleBusyIntervals(params.tenantId, dayStart, dayEnd),
+    getGoogleBusyIntervals(params.tenantId, dayStart, dayEnd, timeZone),
   ]);
 
   const busyIntervals: Array<{ start: Date; end: Date }> = [

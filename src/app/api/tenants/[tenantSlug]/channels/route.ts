@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret, encryptSecret, maskSecret } from "@/lib/crypto";
-import { isGoogleOAuthConfigured } from "@/lib/integrations/google-calendar";
+import {
+  isGoogleOAuthConfigured,
+  revokeGoogleCalendarToken,
+} from "@/lib/integrations/google-calendar";
 import { getMetaEmbeddedSignupConfig } from "@/lib/integrations/meta";
 import { canActivateChannel } from "@/lib/billing/entitlements";
 import { ChannelType } from "@prisma/client";
@@ -227,6 +230,7 @@ export async function PUT(
     }
 
     if (body.kind === "disconnect_google") {
+      await revokeGoogleCalendarToken(tenant.id);
       await prisma.googleCalendarConnection.deleteMany({ where: { tenantId: tenant.id } });
       return NextResponse.json({ ok: true });
     }
