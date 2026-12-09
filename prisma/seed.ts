@@ -152,7 +152,7 @@ async function main() {
     where: { tenantId: tenant.id },
     update: {
       provider: "GOOGLE",
-      model: "gemini-3.1-flash-lite",
+      model: "gemini-2.5-flash-lite",
     },
     create: {
       tenantId: tenant.id,
@@ -165,7 +165,7 @@ async function main() {
       handoffMessage:
         "Con gusto te conecto con una persona de recepción para atender tu caso. Un asesor revisará esta conversación en breve.",
       provider: "GOOGLE",
-      model: "gemini-3.1-flash-lite",
+      model: "gemini-2.5-flash-lite",
       temperature: 0.3,
       isActive: true,
       autoEscalateOnUnknown: true,

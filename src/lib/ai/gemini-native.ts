@@ -12,6 +12,7 @@ export interface GeminiToolLoopResult {
   text: string;
   tokensInput: number;
   tokensOutput: number;
+  modelUsed: string;
 }
 
 /**
@@ -27,6 +28,7 @@ export async function runGeminiToolLoop(params: {
   tools: GeminiToolDeclaration[];
   executeTool: (name: string, args: Record<string, unknown>) => Promise<unknown>;
   maxSteps?: number;
+  maxOutputTokens?: number;
 }): Promise<GeminiToolLoopResult> {
   const contents: Array<{ role: string; parts: Array<Record<string, unknown>> }> =
     params.history.map((m) => ({
@@ -60,15 +62,20 @@ export async function runGeminiToolLoop(params: {
         ],
         generationConfig: {
           temperature: params.temperature,
+          maxOutputTokens: params.maxOutputTokens ?? 380,
         },
       }),
     });
 
     if (!res.ok) {
       // Automatic 1-time fallback if a model ID returns 404 (retired/not found)
-      if (res.status === 404 && !usedFallback && activeModel !== "gemini-flash-latest") {
+      const fallbackModel =
+        activeModel === "gemini-2.5-flash-lite"
+          ? "gemini-3.5-flash-lite"
+          : "gemini-2.5-flash-lite";
+      if (res.status === 404 && !usedFallback) {
         usedFallback = true;
-        activeModel = "gemini-flash-latest";
+        activeModel = fallbackModel;
         step--;
         continue;
       }
@@ -107,7 +114,7 @@ export async function runGeminiToolLoop(params: {
         .map((p) => String(p.text))
         .join("\n")
         .trim();
-      return { text, tokensInput, tokensOutput };
+      return { text, tokensInput, tokensOutput, modelUsed: activeModel };
     }
 
     // Append raw model content untouched so thoughtSignature is preserved!
@@ -140,5 +147,6 @@ export async function runGeminiToolLoop(params: {
     text: "He procesado tu solicitud. ¿Hay algo más en lo que pueda ayudarte?",
     tokensInput,
     tokensOutput,
+    modelUsed: activeModel,
   };
 }

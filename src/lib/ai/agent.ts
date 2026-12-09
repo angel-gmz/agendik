@@ -218,6 +218,20 @@ async function runLocalSimulator(params: {
   };
 }
 
+const GREETING_ONLY_REGEX =
+  /^(hola|holi|buen(os|as)?\s*(d[ií]as?|tardes?|noches?)|hey|hi|hello|qu[eé]\s*tal|saludos)[!¡.,?\s]*$/i;
+
+function formatSlotsForTool(avail: Awaited<ReturnType<typeof getAvailableSlots>>) {
+  return {
+    date: avail.date,
+    serviceId: avail.service?.id ?? null,
+    serviceName: avail.service?.name ?? null,
+    durationMinutes: avail.service?.durationMinutes ?? null,
+    slots: avail.slots.map((s) => ({ label: s.label, startsAt: s.startsAt })),
+    ...(avail.reason ? { reason: avail.reason } : {}),
+  };
+}
+
 export async function processIncomingMessage(
   input: ProcessIncomingMessageInput
 ): Promise<ProcessIncomingMessageResult> {
@@ -426,14 +440,60 @@ export async function processIncomingMessage(
   }
 
   // Build context for Live LLM
-  const [recentMessages, kbContext] = await Promise.all([
-    prisma.message.findMany({
-      where: { conversationId: conversation.id },
-      orderBy: { createdAt: "desc" },
-      take: 14,
-    }),
-    searchTenantKnowledge(tenant.id, input.text, 4),
-  ]);
+  const recentMessages = await prisma.message.findMany({
+    where: { conversationId: conversation.id },
+    orderBy: { createdAt: "desc" },
+    take: 8,
+  });
+
+  // Zero-token fast-path for initial pure greetings
+  if (recentMessages.length <= 1 && GREETING_ONLY_REGEX.test(input.text.trim())) {
+    const greetingReply =
+      tenant.agentConfig.greetingMessage?.trim() || "¡Hola! ¿En qué puedo ayudarte hoy?";
+    const greetingMessage = await prisma.message.create({
+      data: {
+        tenantId: tenant.id,
+        conversationId: conversation.id,
+        role: MessageRole.ASSISTANT,
+        content: greetingReply,
+        tokensInput: 0,
+        tokensOutput: 0,
+        provider: runtime.provider,
+        model: "greeting-fastpath",
+      },
+    });
+    await prisma.conversation.update({
+      where: { id: conversation.id },
+      data: { lastMessageAt: greetingMessage.createdAt },
+    });
+    publishInboxEvent({
+      type: "message.created",
+      tenantId: tenant.id,
+      conversationId: conversation.id,
+      channel: conversation.channel,
+      lastMessageAt: greetingMessage.createdAt.toISOString(),
+      status: ConversationStatus.AI_ACTIVE,
+      message: {
+        id: greetingMessage.id,
+        role: greetingMessage.role,
+        content: greetingMessage.content,
+        createdAt: greetingMessage.createdAt.toISOString(),
+        tokensInput: greetingMessage.tokensInput,
+        tokensOutput: greetingMessage.tokensOutput,
+      },
+    });
+    await recordUsage(tenant.id, { aiResolvedCount: 1 });
+    return {
+      conversationId: conversation.id,
+      contactId: contact.id,
+      replyText: greetingReply,
+      status: ConversationStatus.AI_ACTIVE,
+      escalated: false,
+      usedSimulator: false,
+    };
+  }
+
+  const kbContext = await searchTenantKnowledge(tenant.id, input.text, 2);
 
   const orderedHistory = recentMessages
     .reverse()
@@ -444,12 +504,12 @@ export async function processIncomingMessage(
     }));
 
   const servicesSummary = tenant.services
-    .map(
-      (s) =>
-        `- ID: ${s.id} | Nombre: ${s.name} | Duración: ${s.durationMinutes} min | Precio: ${
-          s.priceCents > 0 ? `$${(s.priceCents / 100).toFixed(2)} ${s.currency}` : "Gratis / A cotizar"
-        }${s.description ? ` | ${s.description}` : ""}`
-    )
+    .map((s) => {
+      const price =
+        s.priceCents > 0 ? `$${(s.priceCents / 100).toFixed(2)} ${s.currency}` : "A cotizar";
+      const desc = s.description ? ` | ${s.description}` : "";
+      return `- ${s.id} | ${s.name} | ${s.durationMinutes}min | ${price}${desc}`;
+    })
     .join("\n");
 
   const faqContext = kbContext.faqs
@@ -466,43 +526,44 @@ export async function processIncomingMessage(
     timeStyle: "short",
   });
 
-  const systemPrompt = `${tenant.agentConfig.systemPrompt}
+  // Static prefix first for Gemini implicit context caching; dynamic per-turn context at the end
+  let systemPrompt = `${tenant.agentConfig.systemPrompt}
 
-INFORMACIÓN DEL NEGOCIO:
+NEGOCIO:
 - Nombre: ${tenant.name}
 - Zona horaria: ${tenant.timezone}
-- Fecha y hora actual: ${nowStr}
 - Teléfono: ${tenant.phone || "No especificado"}
 - Email: ${tenant.email || "No especificado"}
 - Dirección: ${tenant.address || "No especificada"}
-- Tono deseado: ${tenant.agentConfig.tone}
+- Tono: ${tenant.agentConfig.tone}
 
-DATOS ACTUALES DEL CONTACTO:
-- Nombre: ${contact.name || "Desconocido"}
-- Email: ${contact.email || "Desconocido"}
-- Teléfono: ${contact.phone || "Desconocido"}
+SERVICIOS:
+${servicesSummary || "Sin servicios configurados."}
 
-SERVICIOS DISPONIBLES PARA CITAS:
-${servicesSummary || "No hay servicios configurados."}
+REGLAS:
+1. Responde en español (o idioma del cliente) de forma clara y concisa.
+2. Usa las herramientas para buscar información, consultar horarios, agendar, reprogramar o cancelar citas.
+3. Antes de agendar pide: servicio, fecha/hora disponible, nombre y email o teléfono.
+4. Para reprogramar/cancelar, consulta primero list_contact_appointments y valida email o teléfono.
+5. Si piden asesor humano o falta información, llama a escalate_to_human.
+6. Nunca inventes precios, políticas ni disponibilidad.
 
-PREGUNTAS FRECUENTES RELEVANTES:
-${faqContext || "Sin FAQs relevantes para esta consulta."}
+TURNO ACTUAL:
+- Fecha y hora: ${nowStr}
+- Contacto: ${contact.name || "Desconocido"} | Email: ${contact.email || "Desconocido"} | Tel: ${contact.phone || "Desconocido"}`;
 
-FRAGMENTOS DE DOCUMENTOS (RAG):
-${docContext || "Sin documentos adicionales relevantes."}
-
-REGLAS ESTRICTAS:
-1. Responde siempre en español (salvo que el cliente hable otro idioma) de forma clara y concisa.
-2. Usa las herramientas disponibles para buscar conocimiento, consultar horarios reales, agendar, reprogramar o cancelar citas.
-3. Antes de agendar una cita, asegúrate de tener: servicio, fecha/hora disponible, nombre del cliente y al menos su email o teléfono.
-4. Para reprogramar o cancelar una cita existente, primero busca las citas con list_contact_appointments y valida el correo o teléfono del cliente.
-5. Si el cliente pide hablar con un humano o si no tienes información suficiente para responder con certeza, llama a escalate_to_human.
-6. Nunca inventes precios, políticas ni disponibilidad.`;
+  if (faqContext) {
+    systemPrompt += `\n\nFAQS RELEVANTES:\n${faqContext}`;
+  }
+  if (docContext) {
+    systemPrompt += `\n\nDOCUMENTOS RELEVANTES:\n${docContext}`;
+  }
 
   let escalated = false;
   let generatedText = "";
   let tokensInput = 0;
   let tokensOutput = 0;
+  let modelUsed = runtime.modelName;
 
   if (runtime.provider === "GOOGLE") {
     const geminiResult = await runGeminiToolLoop({
@@ -512,63 +573,63 @@ REGLAS ESTRICTAS:
       history: orderedHistory,
       temperature: tenant.agentConfig.temperature ?? 0.3,
       maxSteps: 5,
+      maxOutputTokens: 380,
       tools: [
         {
           name: "search_knowledge",
-          description: "Busca información adicional en las FAQs y documentos del negocio.",
+          description: "Busca en FAQs y documentos del negocio.",
           parameters: {
             type: "OBJECT",
             properties: {
-              query: { type: "STRING", description: "Pregunta o palabras clave a buscar" },
+              query: { type: "STRING", description: "Palabras clave" },
             },
             required: ["query"],
           },
         },
         {
           name: "get_available_slots",
-          description:
-            "Consulta horarios disponibles para agendar una cita en una fecha específica (YYYY-MM-DD).",
+          description: "Horarios disponibles en fecha YYYY-MM-DD.",
           parameters: {
             type: "OBJECT",
             properties: {
-              date: { type: "STRING", description: "Fecha en formato YYYY-MM-DD" },
-              serviceId: { type: "STRING", description: "ID del servicio seleccionado (opcional)" },
+              date: { type: "STRING", description: "YYYY-MM-DD" },
+              serviceId: { type: "STRING", description: "ID del servicio (opcional)" },
             },
             required: ["date"],
           },
         },
         {
           name: "book_appointment",
-          description: "Agenda una nueva cita confirmada en el calendario del negocio.",
+          description: "Agenda cita confirmada.",
           parameters: {
             type: "OBJECT",
             properties: {
               serviceId: { type: "STRING", description: "ID del servicio" },
               startsAtIso: {
                 type: "STRING",
-                description: "Fecha/hora ISO 8601 devuelta por get_available_slots",
+                description: "ISO 8601 de get_available_slots",
               },
-              contactName: { type: "STRING", description: "Nombre completo del cliente" },
-              contactEmail: { type: "STRING", description: "Correo electrónico del cliente" },
-              contactPhone: { type: "STRING", description: "Teléfono del cliente" },
-              notes: { type: "STRING", description: "Notas adicionales" },
+              contactName: { type: "STRING", description: "Nombre del cliente" },
+              contactEmail: { type: "STRING", description: "Email" },
+              contactPhone: { type: "STRING", description: "Teléfono" },
+              notes: { type: "STRING", description: "Notas" },
             },
             required: ["startsAtIso", "contactName"],
           },
         },
         {
           name: "list_contact_appointments",
-          description: "Lista las citas próximas del cliente usando su correo electrónico o teléfono.",
+          description: "Lista citas próximas del cliente.",
           parameters: {
             type: "OBJECT",
             properties: {
-              emailOrPhone: { type: "STRING", description: "Email o teléfono del cliente" },
+              emailOrPhone: { type: "STRING", description: "Email o teléfono" },
             },
           },
         },
         {
           name: "reschedule_appointment",
-          description: "Reprograma una cita existente a una nueva fecha/hora disponible.",
+          description: "Reprograma una cita existente.",
           parameters: {
             type: "OBJECT",
             properties: {
@@ -581,7 +642,7 @@ REGLAS ESTRICTAS:
         },
         {
           name: "cancel_appointment",
-          description: "Cancela una cita existente validando correo o teléfono del cliente.",
+          description: "Cancela una cita existente.",
           parameters: {
             type: "OBJECT",
             properties: {
@@ -594,12 +655,11 @@ REGLAS ESTRICTAS:
         },
         {
           name: "escalate_to_human",
-          description:
-            "Transfiere la conversación a un asesor humano cuando el cliente lo solicita o no hay información suficiente.",
+          description: "Transfiere a asesor humano.",
           parameters: {
             type: "OBJECT",
             properties: {
-              reason: { type: "STRING", description: "Motivo del escalamiento" },
+              reason: { type: "STRING", description: "Motivo" },
             },
             required: ["reason"],
           },
@@ -607,14 +667,15 @@ REGLAS ESTRICTAS:
       ],
       executeTool: async (name, args) => {
         if (name === "search_knowledge") {
-          return searchTenantKnowledge(tenant.id, String(args.query || ""), 5);
+          return searchTenantKnowledge(tenant.id, String(args.query || ""), 3);
         }
         if (name === "get_available_slots") {
-          return getAvailableSlots({
+          const avail = await getAvailableSlots({
             tenantId: tenant.id,
             dateStr: String(args.date || ""),
             serviceId: args.serviceId ? String(args.serviceId) : undefined,
           });
+          return formatSlotsForTool(avail);
         }
         if (name === "book_appointment") {
           try {
@@ -713,6 +774,7 @@ REGLAS ESTRICTAS:
     generatedText = geminiResult.text;
     tokensInput = geminiResult.tokensInput;
     tokensOutput = geminiResult.tokensOutput;
+    modelUsed = geminiResult.modelUsed;
   } else {
     const result = await generateText({
       model: runtime.languageModel,
@@ -720,24 +782,26 @@ REGLAS ESTRICTAS:
       messages: orderedHistory,
       temperature: tenant.agentConfig.temperature ?? 0.3,
       maxSteps: 5,
+      maxTokens: 380,
       tools: {
       search_knowledge: tool({
-        description: "Busca información adicional en las FAQs y documentos del negocio.",
+        description: "Busca en FAQs y documentos del negocio.",
         parameters: z.object({
-          query: z.string().describe("Pregunta o palabras clave a buscar"),
+          query: z.string().describe("Palabras clave"),
         }),
         execute: async ({ query }) => {
-          return searchTenantKnowledge(tenant.id, query, 5);
+          return searchTenantKnowledge(tenant.id, query, 3);
         },
       }),
       get_available_slots: tool({
-        description: "Consulta horarios disponibles para agendar una cita en una fecha específica (YYYY-MM-DD).",
+        description: "Horarios disponibles en fecha YYYY-MM-DD.",
         parameters: z.object({
-          date: z.string().describe("Fecha en formato YYYY-MM-DD"),
-          serviceId: z.string().optional().describe("ID del servicio seleccionado"),
+          date: z.string().describe("YYYY-MM-DD"),
+          serviceId: z.string().optional().describe("ID del servicio"),
         }),
         execute: async ({ date, serviceId }) => {
-          return getAvailableSlots({ tenantId: tenant.id, dateStr: date, serviceId });
+          const avail = await getAvailableSlots({ tenantId: tenant.id, dateStr: date, serviceId });
+          return formatSlotsForTool(avail);
         },
       }),
       book_appointment: tool({
@@ -885,7 +949,7 @@ REGLAS ESTRICTAS:
       tokensInput,
       tokensOutput,
       provider: runtime.provider,
-      model: runtime.modelName,
+      model: modelUsed,
     },
   });
 

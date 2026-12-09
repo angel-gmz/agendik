@@ -277,6 +277,10 @@ export async function searchTenantKnowledge(
     .split(/[^a-záéíóúñ0-9]+/i)
     .filter((w) => w.length >= 3);
 
+  if (terms.length === 0) {
+    return { faqs: [], chunks: [] };
+  }
+
   const [allFaqs, tenantConfig] = await Promise.all([
     prisma.faqItem.findMany({
       where: { tenantId, isActive: true },
@@ -290,13 +294,14 @@ export async function searchTenantKnowledge(
     }),
   ]);
 
-  // Rank FAQs by keyword match
+  // Rank FAQs by keyword match (exclude zero-match FAQs)
   const scoredFaqs = allFaqs
     .map((faq) => {
       const hay = `${faq.question} ${faq.answer} ${faq.category}`.toLowerCase();
       const score = terms.reduce((acc, t) => acc + (hay.includes(t) ? 1 : 0), 0);
       return { faq, score };
     })
+    .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((x) => ({
@@ -351,7 +356,7 @@ export async function searchTenantKnowledge(
         const score = terms.reduce((acc, t) => acc + (hay.includes(t) ? 1 : 0), 0);
         return { content: c.content, title: c.document.title, score };
       })
-      .filter((c) => c.score > 0 || terms.length === 0)
+      .filter((c) => c.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, limit)
       .map(({ content, title }) => ({ content, title }));

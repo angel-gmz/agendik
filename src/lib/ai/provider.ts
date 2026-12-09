@@ -4,7 +4,7 @@ import { AiProvider, AgentConfig } from "@prisma/client";
 import { decryptSecret } from "../crypto";
 import type { LanguageModelV1, EmbeddingModel } from "ai";
 
-export const DEFAULT_GOOGLE_MODEL = "gemini-3.5-flash-lite";
+export const DEFAULT_GOOGLE_MODEL = "gemini-2.5-flash-lite";
 export const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
 
 export const DEPRECATED_GOOGLE_MODELS: Record<string, string> = {

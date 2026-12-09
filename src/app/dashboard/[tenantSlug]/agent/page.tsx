@@ -527,7 +527,7 @@ export default function AgentConfigPage() {
                     setAgent({
                       ...agent,
                       provider: p,
-                      model: p === "GOOGLE" ? "gemini-3.5-flash-lite" : "gpt-4o-mini",
+                      model: p === "GOOGLE" ? "gemini-2.5-flash-lite" : "gpt-4o-mini",
                     });
                   }}
                   className={inputClass}
@@ -562,14 +562,14 @@ export default function AgentConfigPage() {
                     </>
                   ) : (
                     <>
+                      <option value="gemini-2.5-flash-lite">
+                        gemini-2.5-flash-lite (Recomendado — Ultra económico)
+                      </option>
                       <option value="gemini-3.5-flash-lite">
-                        gemini-3.5-flash-lite (Recomendado)
+                        gemini-3.5-flash-lite (Mayor precisión)
                       </option>
                       <option value="gemini-flash-latest">
                         gemini-flash-latest (Alias estable)
-                      </option>
-                      <option value="gemini-2.5-flash-lite">
-                        gemini-2.5-flash-lite (Ultra económico)
                       </option>
                       <option value="gemini-3.8-flash">
                         gemini-3.8-flash (Mayor razonamiento)
@@ -578,9 +578,9 @@ export default function AgentConfigPage() {
                         gemini-3.1-pro-preview (Máxima capacidad)
                       </option>
                       {![
+                        "gemini-2.5-flash-lite",
                         "gemini-3.5-flash-lite",
                         "gemini-flash-latest",
-                        "gemini-2.5-flash-lite",
                         "gemini-3.8-flash",
                         "gemini-3.1-pro-preview",
                       ].includes(agent.model) && (
