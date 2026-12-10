@@ -116,6 +116,7 @@ export default function DashboardShell({
     supportTenantSlug && supportTenantSlug !== currentTenant.slug
   );
   const isInboxRoute = pathname.startsWith(`${base}/inbox`);
+  const isOnboardingRoute = pathname.startsWith(`${base}/onboarding`);
   const initials = getInitials(userName, userEmail);
 
   const currentTabParam = searchParams.get("tab");
@@ -548,6 +549,44 @@ export default function DashboardShell({
 
   if (sessionRevoked) {
     return <div className="min-h-screen bg-white" />;
+  }
+
+  if (isOnboardingRoute) {
+    return (
+      <div className="min-h-screen bg-[#f5faf7] text-app-ink">
+        <header className="sticky top-0 z-20 border-b border-app-divider bg-white/95 backdrop-blur">
+          <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <AtendikMark variant="warm-green" shape="circle" className="h-7 w-7 shrink-0" />
+              <span className="truncate text-[14px] font-semibold text-app-ink">
+                {currentTenant.name}
+              </span>
+              <span className="hidden rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-medium text-brand-700 sm:inline-flex">
+                Guía de configuración
+              </span>
+            </div>
+            <Link
+              href={base}
+              className="shrink-0 text-[13px] font-medium text-app-secondary transition-colors hover:text-app-ink"
+            >
+              Salir al panel
+            </Link>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">{children}</main>
+        {showSupportWidget && supportTenantSlug && (
+          <DashboardSupportWidget
+            supportTenantSlug={supportTenantSlug}
+            currentTenant={currentTenant}
+            userName={userName}
+            userEmail={userEmail}
+            isOpen={supportOpen}
+            onOpen={() => setSupportOpen(true)}
+            onClose={() => setSupportOpen(false)}
+          />
+        )}
+      </div>
+    );
   }
 
   return (

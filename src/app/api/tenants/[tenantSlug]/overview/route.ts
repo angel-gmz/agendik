@@ -3,7 +3,7 @@ import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getTenantUsageSummary } from "@/lib/usage";
 import { getSubscriptionAccessStatus } from "@/lib/billing/entitlements";
-import { AppointmentStatus, ConversationStatus } from "@prisma/client";
+import { AppointmentStatus, ChannelType, ConversationStatus } from "@prisma/client";
 
 export async function GET(
   _request: NextRequest,
@@ -25,6 +25,8 @@ export async function GET(
       faqCount,
       docCount,
       serviceCount,
+      googleCalendar,
+      whatsappChannel,
     ] = await Promise.all([
       getTenantUsageSummary(tenant.id),
       prisma.conversation.count({ where: { tenantId: tenant.id } }),
@@ -64,6 +66,14 @@ export async function GET(
       prisma.faqItem.count({ where: { tenantId: tenant.id, isActive: true } }),
       prisma.knowledgeDocument.count({ where: { tenantId: tenant.id } }),
       prisma.service.count({ where: { tenantId: tenant.id, isActive: true } }),
+      prisma.googleCalendarConnection.findUnique({
+        where: { tenantId: tenant.id },
+        select: { id: true },
+      }),
+      prisma.channelConnection.findUnique({
+        where: { tenantId_type: { tenantId: tenant.id, type: ChannelType.WHATSAPP } },
+        select: { isActive: true, phoneNumberId: true, accessTokenEncrypted: true },
+      }),
     ]);
 
     const aiResolutionRate =
@@ -74,6 +84,12 @@ export async function GET(
         : 100;
 
     const access = getSubscriptionAccessStatus(tenant);
+    const onboardingState =
+      tenant.onboardingStateJson &&
+      typeof tenant.onboardingStateJson === "object" &&
+      !Array.isArray(tenant.onboardingStateJson)
+        ? (tenant.onboardingStateJson as Record<string, unknown>)
+        : {};
 
     return NextResponse.json({
       tenant: {
@@ -99,10 +115,18 @@ export async function GET(
       },
       usage,
       onboarding: {
-        hasProfile: Boolean(tenant.description || tenant.phone || tenant.address),
-        hasKnowledge: faqCount + docCount > 0,
+        completed: Boolean(tenant.onboardingCompletedAt),
+        hasProfile: Boolean(onboardingState.profileConfirmed || tenant.phone || tenant.address),
+        hasSchedule: Boolean(onboardingState.scheduleConfirmed),
+        hasKnowledge: Boolean(onboardingState.knowledgeReviewed || docCount > 0 || faqCount > 3),
         hasService: serviceCount > 0,
         hasTestedChat: totalConversations > 0,
+        hasGoogleCalendar: Boolean(googleCalendar),
+        hasWhatsApp: Boolean(
+          whatsappChannel?.isActive &&
+            whatsappChannel?.phoneNumberId &&
+            whatsappChannel?.accessTokenEncrypted
+        ),
       },
       recentNeedsAttention,
       recentAppointments,

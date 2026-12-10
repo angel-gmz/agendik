@@ -149,6 +149,8 @@ model Tenant {
   subscriptionStatus     SubscriptionStatus @default(ACTIVE)
   currentPeriodEnd       DateTime?
   trialEndsAt            DateTime?
+  onboardingCompletedAt  DateTime?
+  onboardingStateJson    Json?
   createdAt              DateTime           @default(now())
   updatedAt              DateTime           @updatedAt
 

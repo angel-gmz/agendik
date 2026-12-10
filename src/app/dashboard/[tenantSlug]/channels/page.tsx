@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   Bell,
   Calendar,
   Check,
-  CheckCircle2,
+  ChevronDown,
   Code2,
   Copy,
   Globe,
@@ -15,6 +15,10 @@ import {
   MessageCircle,
   Send,
 } from "lucide-react";
+import {
+  MetaWhatsAppConnect,
+  type MetaEmbeddedConfig,
+} from "@/components/MetaWhatsAppConnect";
 import {
   CalloutBanner,
   KeyValueList,
@@ -36,24 +40,6 @@ import {
   formatNotificationType,
   getNotificationStatusTone,
 } from "@/lib/notification-labels";
-
-declare global {
-  interface Window {
-    FB?: {
-      init: (params: {
-        appId: string;
-        autoLogAppEvents?: boolean;
-        xfbml?: boolean;
-        version: string;
-      }) => void;
-      login: (
-        callback: (response: { authResponse?: { code?: string } }) => void,
-        options: Record<string, unknown>
-      ) => void;
-    };
-    fbAsyncInit?: () => void;
-  }
-}
 
 interface ChannelRow {
   id: string;
@@ -140,14 +126,12 @@ export default function ChannelsPage() {
     connected: false,
   });
   const [googleConfigured, setGoogleConfigured] = useState(false);
-  const [metaEmbedded, setMetaEmbedded] = useState<{
-    configured: boolean;
-    appId: string;
-    configId: string;
-  }>({ configured: false, appId: "", configId: "" });
-  const [connectingWa, setConnectingWa] = useState(false);
-  const embeddedSessionRef = useRef<{ wabaId?: string; phoneNumberId?: string }>({});
-  const fbInitializedRef = useRef(false);
+  const [metaEmbedded, setMetaEmbedded] = useState<MetaEmbeddedConfig>({
+    configured: false,
+    appId: "",
+    configId: "",
+  });
+  const [showAdvancedMeta, setShowAdvancedMeta] = useState(false);
   const [notifRule, setNotifRule] = useState<NotifRule>({
     notifyOnBooking: true,
     notifyOnCancellation: true,
@@ -224,127 +208,6 @@ export default function ChannelsPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
-
-  useEffect(() => {
-    function handleMetaMessage(event: MessageEvent) {
-      if (!event.origin.endsWith("facebook.com")) return;
-      try {
-        const parsed =
-          typeof event.data === "string" ? JSON.parse(event.data) : event.data;
-        if (parsed?.type === "WA_EMBEDDED_SIGNUP" && parsed?.event === "FINISH") {
-          embeddedSessionRef.current = {
-            wabaId: parsed?.data?.waba_id ? String(parsed.data.waba_id) : undefined,
-            phoneNumberId: parsed?.data?.phone_number_id
-              ? String(parsed.data.phone_number_id)
-              : undefined,
-          };
-        }
-      } catch {
-        // Ignore non-JSON messages
-      }
-    }
-    window.addEventListener("message", handleMetaMessage);
-    return () => window.removeEventListener("message", handleMetaMessage);
-  }, []);
-
-  function ensureFacebookSdk(appId: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      if (window.FB) {
-        if (!fbInitializedRef.current) {
-          window.FB.init({ appId, autoLogAppEvents: true, xfbml: false, version: "v21.0" });
-          fbInitializedRef.current = true;
-        }
-        resolve();
-        return;
-      }
-
-      window.fbAsyncInit = () => {
-        if (window.FB) {
-          window.FB.init({ appId, autoLogAppEvents: true, xfbml: false, version: "v21.0" });
-          fbInitializedRef.current = true;
-          resolve();
-        } else {
-          reject(new Error("No se pudo inicializar el SDK de Meta."));
-        }
-      };
-
-      const existing = document.getElementById("facebook-jssdk");
-      if (!existing) {
-        const script = document.createElement("script");
-        script.id = "facebook-jssdk";
-        script.src = "https://connect.facebook.net/es_LA/sdk.js";
-        script.async = true;
-        script.defer = true;
-        script.onerror = () => reject(new Error("No se pudo cargar el SDK de Meta."));
-        document.body.appendChild(script);
-      }
-    });
-  }
-
-  async function launchWhatsAppEmbeddedSignup() {
-    if (!metaEmbedded.configured) return;
-    setMsg("");
-    setErrMsg("");
-    setConnectingWa(true);
-    embeddedSessionRef.current = {};
-
-    try {
-      await ensureFacebookSdk(metaEmbedded.appId);
-      if (!window.FB) {
-        throw new Error("SDK de Meta no disponible.");
-      }
-
-      window.FB.login(
-        (response) => {
-          const code = response?.authResponse?.code;
-          if (!code) {
-            setConnectingWa(false);
-            setErrMsg("Conexión cancelada o no autorizada en Meta.");
-            return;
-          }
-
-          fetch("/api/integrations/meta/embedded-signup", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              tenantSlug,
-              code,
-              wabaId: embeddedSessionRef.current.wabaId,
-              phoneNumberId: embeddedSessionRef.current.phoneNumberId,
-            }),
-          })
-            .then(async (res) => {
-              const json = await res.json().catch(() => ({}));
-              if (!res.ok) {
-                setErrMsg(json.error || "No se pudo completar la conexión de WhatsApp.");
-              } else {
-                setMsg(json.message || "WhatsApp Business conectado y activo.");
-                await loadData();
-              }
-            })
-            .catch(() => {
-              setErrMsg("Error de red al guardar la conexión de WhatsApp.");
-            })
-            .finally(() => {
-              setConnectingWa(false);
-            });
-        },
-        {
-          config_id: metaEmbedded.configId,
-          response_type: "code",
-          override_default_response_type: true,
-          extras: {
-            setup: {},
-            featureType: "",
-            sessionInfoVersion: "3",
-          },
-        }
-      );
-    } catch (err) {
-      setConnectingWa(false);
-      setErrMsg(err instanceof Error ? err.message : "Error abriendo el popup de Meta.");
-    }
-  }
 
   async function saveWidgetConfig(e: React.FormEvent) {
     e.preventDefault();
@@ -663,139 +526,142 @@ export default function ChannelsPage() {
       {/* Tab 2: WhatsApp y Meta */}
       {activeTab === "meta" && (
         <div className="space-y-8 pt-2">
-          <CalloutBanner
-            tone="info"
-            title={
-              <span className="inline-flex items-center gap-2">
-                <span>WhatsApp Business autoservicio</span>
-                {isWaConnected && <StatusBadge tone="active">Conectado</StatusBadge>}
-              </span>
-            }
-            action={
-              <button
-                type="button"
-                disabled={!metaEmbedded.configured || connectingWa}
-                onClick={launchWhatsAppEmbeddedSignup}
-                className={btnPrimary}
-              >
-                {connectingWa ? (
-                  <>
-                    <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />
-                    <span>Conectando</span>
-                  </>
-                ) : isWaConnected ? (
-                  "Reconectar WhatsApp"
-                ) : (
-                  "Conectar WhatsApp en 1 clic"
-                )}
-              </button>
-            }
-          >
-            <p>
-              {isWaConnected
+          <MetaWhatsAppConnect
+            tenantSlug={tenantSlug}
+            metaEmbedded={metaEmbedded}
+            isConnected={isWaConnected}
+            connectedLabel={
+              isWaConnected
                 ? `Canal activo (${waChannel?.name || "WhatsApp"} · ID ${waChannel?.phoneNumberId}).`
-                : "Vincula tu número de WhatsApp Business en 1 clic sin copiar tokens manualmente."}
-            </p>
-            {!metaEmbedded.configured && (
-              <p className="mt-1.5 text-[13px] text-amber-800">
-                Para habilitar el botón autoservicio, configura{" "}
-                <code className="font-mono font-medium">META_APP_ID</code>,{" "}
-                <code className="font-mono font-medium">META_APP_SECRET</code> y{" "}
-                <code className="font-mono font-medium">META_EMBEDDED_SIGNUP_CONFIG_ID</code> en
-                tu servidor.
-              </p>
-            )}
-          </CalloutBanner>
+                : undefined
+            }
+            onConnected={async () => {
+              await loadData();
+            }}
+          />
 
-          {/* Brevo-style borderless key/value configuration block */}
-          <div className="border-b border-app-divider pb-6">
-            <h2 className="mb-3 text-[15px] font-semibold text-app-ink">
-              Tu configuración de Webhook Meta
+          <form
+            onSubmit={runSimulator}
+            className="space-y-4 rounded-2xl border border-app-border bg-white p-6"
+          >
+            <h2 className="flex items-center gap-2 text-[16px] font-semibold text-app-ink">
+              <Send strokeWidth={1.75} className="h-4 w-4 text-brand-600" />
+              <span>Simulador de WhatsApp, IG y Messenger</span>
             </h2>
-            <KeyValueList
-              items={[
-                {
-                  label: "Webhook unificado (Tenant)",
-                  value: <span className="font-mono text-[13px] text-brand-700">{webhookUrl}</span>,
-                },
-                {
-                  label: "Webhook global",
-                  value: (
-                    <span className="font-mono text-[13px] text-app-ink">
-                      {appUrl}/api/webhooks/meta
-                    </span>
-                  ),
-                },
-              ]}
-            />
-          </div>
-
-          <div className="grid gap-8 lg:grid-cols-2">
-            <div className="space-y-4">
-              <h2 className="text-[16px] font-semibold text-app-ink">
-                Configuración manual de canales Meta
-              </h2>
-              {channels
-                .filter((c) => c.type !== "WEB")
-                .map((ch) => (
-                  <ChannelConfigCard key={ch.id} channel={ch} onSave={saveChannel} />
-                ))}
-            </div>
-
-            <form
-              onSubmit={runSimulator}
-              className="h-fit space-y-4 rounded-2xl border border-app-border bg-white p-6"
-            >
-              <h2 className="flex items-center gap-2 text-[16px] font-semibold text-app-ink">
-                <Send strokeWidth={1.75} className="h-4 w-4 text-brand-600" />
-                <span>Simulador de WhatsApp, IG y Messenger</span>
-              </h2>
-              <p className="text-[13px] text-app-secondary">
-                Prueba el flujo omnicanal e inbox sin necesitar todavía una cuenta verificada de Meta
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className={labelClass}>Canal</label>
-                  <select
-                    value={simChannel}
-                    onChange={(e) => setSimChannel(e.target.value as typeof simChannel)}
-                    className={inputClass}
-                  >
-                    <option value="WHATSAPP">WhatsApp</option>
-                    <option value="INSTAGRAM">Instagram DM</option>
-                    <option value="MESSENGER">Messenger</option>
-                  </select>
-                </div>
-                <div>
-                  <label className={labelClass}>Nombre del cliente</label>
-                  <input
-                    type="text"
-                    value={simName}
-                    onChange={(e) => setSimName(e.target.value)}
-                    placeholder="Nombre cliente"
-                    className={inputClass}
-                  />
-                </div>
+            <p className="text-[13px] text-app-secondary">
+              Prueba el flujo omnicanal e inbox sin necesitar todavía una cuenta verificada de Meta
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className={labelClass}>Canal</label>
+                <select
+                  value={simChannel}
+                  onChange={(e) => setSimChannel(e.target.value as typeof simChannel)}
+                  className={inputClass}
+                >
+                  <option value="WHATSAPP">WhatsApp</option>
+                  <option value="INSTAGRAM">Instagram DM</option>
+                  <option value="MESSENGER">Messenger</option>
+                </select>
               </div>
               <div>
-                <label className={labelClass}>Mensaje entrante</label>
+                <label className={labelClass}>Nombre del cliente</label>
                 <input
                   type="text"
-                  value={simText}
-                  onChange={(e) => setSimText(e.target.value)}
+                  value={simName}
+                  onChange={(e) => setSimName(e.target.value)}
+                  placeholder="Nombre cliente"
                   className={inputClass}
                 />
               </div>
-              <button type="submit" className={btnPrimary}>
-                Simular mensaje entrante
-              </button>
-              {simReply && (
-                <div className="whitespace-pre-wrap rounded-xl border border-app-border bg-app-raised/50 p-4 text-[13px] text-app-ink">
-                  <div className="font-semibold text-app-secondary">Respuesta del agente</div>
-                  <div className="mt-1.5 leading-relaxed">{simReply}</div>
+            </div>
+            <div>
+              <label className={labelClass}>Mensaje entrante</label>
+              <input
+                type="text"
+                value={simText}
+                onChange={(e) => setSimText(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <button type="submit" className={btnPrimary}>
+              Simular mensaje entrante
+            </button>
+            {simReply && (
+              <div className="whitespace-pre-wrap rounded-xl border border-app-border bg-app-raised/50 p-4 text-[13px] text-app-ink">
+                <div className="font-semibold text-app-secondary">Respuesta del agente</div>
+                <div className="mt-1.5 leading-relaxed">{simReply}</div>
+              </div>
+            )}
+          </form>
+
+          {/* Advanced / Manual Meta configuration accordion */}
+          <div className="rounded-2xl border border-app-border bg-white">
+            <button
+              type="button"
+              onClick={() => setShowAdvancedMeta((prev) => !prev)}
+              aria-expanded={showAdvancedMeta}
+              className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors hover:bg-app-raised/40"
+            >
+              <div>
+                <div className="text-[15px] font-semibold text-app-ink">
+                  Configuración avanzada / manual (Webhook, Instagram DM y Messenger)
                 </div>
-              )}
-            </form>
+                <div className="mt-0.5 text-[13px] text-app-secondary">
+                  Usa esta sección si necesitas conectar Instagram DM, Facebook Messenger o ingresar
+                  tokens de Meta manualmente
+                </div>
+              </div>
+              <ChevronDown
+                strokeWidth={1.75}
+                className={`h-4 w-4 shrink-0 text-app-muted transition-transform duration-150 ${
+                  showAdvancedMeta ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {showAdvancedMeta && (
+              <div className="space-y-6 border-t border-app-divider p-6">
+                <div className="border-b border-app-divider pb-5">
+                  <h3 className="mb-3 text-[15px] font-semibold text-app-ink">
+                    Tu configuración de Webhook Meta
+                  </h3>
+                  <KeyValueList
+                    items={[
+                      {
+                        label: "Webhook unificado (Tenant)",
+                        value: (
+                          <span className="font-mono text-[13px] text-brand-700">
+                            {webhookUrl}
+                          </span>
+                        ),
+                      },
+                      {
+                        label: "Webhook global",
+                        value: (
+                          <span className="font-mono text-[13px] text-app-ink">
+                            {appUrl}/api/webhooks/meta
+                          </span>
+                        ),
+                      },
+                    ]}
+                  />
+                </div>
+
+                <div className="space-y-4">
+                  <h3 className="text-[15px] font-semibold text-app-ink">
+                    Configuración manual de canales Meta
+                  </h3>
+                  <div className="grid gap-5 lg:grid-cols-2">
+                    {channels
+                      .filter((c) => c.type !== "WEB")
+                      .map((ch) => (
+                        <ChannelConfigCard key={ch.id} channel={ch} onSave={saveChannel} />
+                      ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

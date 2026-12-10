@@ -24,11 +24,18 @@ function getOAuthStateSecret(): string {
   return secret;
 }
 
-export function createGoogleOAuthState(payload: { tenantSlug: string; userId: string }): string {
+export type GoogleOAuthReturnTo = "channels" | "onboarding";
+
+export function createGoogleOAuthState(payload: {
+  tenantSlug: string;
+  userId: string;
+  returnTo?: GoogleOAuthReturnTo;
+}): string {
   const encoded = Buffer.from(
     JSON.stringify({
       tenantSlug: payload.tenantSlug,
       userId: payload.userId,
+      returnTo: payload.returnTo === "onboarding" ? "onboarding" : "channels",
       iat: Date.now(),
     }),
     "utf8"
@@ -43,7 +50,7 @@ export function createGoogleOAuthState(payload: { tenantSlug: string; userId: st
 export function verifyGoogleOAuthState(
   state: string,
   maxAgeMs = 10 * 60 * 1000
-): { tenantSlug: string; userId: string } | null {
+): { tenantSlug: string; userId: string; returnTo: GoogleOAuthReturnTo } | null {
   try {
     const parts = state.split(".");
     if (parts.length !== 2) return null;
@@ -64,6 +71,7 @@ export function verifyGoogleOAuthState(
     const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as {
       tenantSlug?: unknown;
       userId?: unknown;
+      returnTo?: unknown;
       iat?: unknown;
     };
 
@@ -83,7 +91,10 @@ export function verifyGoogleOAuthState(
       return null;
     }
 
-    return { tenantSlug: parsed.tenantSlug, userId: parsed.userId };
+    const returnTo: GoogleOAuthReturnTo =
+      parsed.returnTo === "onboarding" ? "onboarding" : "channels";
+
+    return { tenantSlug: parsed.tenantSlug, userId: parsed.userId, returnTo };
   } catch {
     return null;
   }
@@ -93,7 +104,11 @@ export function isGoogleOAuthConfigured(): boolean {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
 
-export function buildGoogleAuthUrl(tenantSlug: string, userId: string): string {
+export function buildGoogleAuthUrl(
+  tenantSlug: string,
+  userId: string,
+  returnTo: GoogleOAuthReturnTo = "channels"
+): string {
   const clientId = process.env.GOOGLE_CLIENT_ID || "";
   const redirectUri =
     process.env.GOOGLE_REDIRECT_URI ||
@@ -106,7 +121,7 @@ export function buildGoogleAuthUrl(tenantSlug: string, userId: string): string {
     access_type: "offline",
     prompt: "consent",
     scope: GOOGLE_CALENDAR_SCOPES.join(" "),
-    state: createGoogleOAuthState({ tenantSlug, userId }),
+    state: createGoogleOAuthState({ tenantSlug, userId, returnTo }),
   });
 
   return `${GOOGLE_AUTH_URL}?${params.toString()}`;

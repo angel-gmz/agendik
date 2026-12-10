@@ -28,7 +28,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const url = buildGoogleAuthUrl(tenantSlug, session.userId);
+    const returnTo =
+      request.nextUrl.searchParams.get("returnTo") === "onboarding"
+        ? "onboarding"
+        : "channels";
+    const url = buildGoogleAuthUrl(tenantSlug, session.userId, returnTo);
     return NextResponse.redirect(url);
   } catch (err) {
     return NextResponse.json(

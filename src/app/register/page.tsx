@@ -58,7 +58,7 @@ export default function RegisterPage() {
         setLoading(false);
         return;
       }
-      router.push(`/dashboard/${data.tenant.slug}`);
+      router.push(`/dashboard/${data.tenant.slug}/onboarding`);
     } catch {
       setError("Error de conexión con el servidor");
       setLoading(false);

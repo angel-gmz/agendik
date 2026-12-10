@@ -4,8 +4,21 @@ import { prisma } from "@/lib/prisma";
 import { encryptSecret } from "@/lib/crypto";
 import {
   exchangeGoogleCode,
+  type GoogleOAuthReturnTo,
   verifyGoogleOAuthState,
 } from "@/lib/integrations/google-calendar";
+
+function buildReturnUrl(
+  appUrl: string,
+  tenantSlug: string,
+  returnTo: GoogleOAuthReturnTo,
+  status: "connected" | "denied" | "error"
+): string {
+  if (returnTo === "onboarding") {
+    return `${appUrl}/dashboard/${tenantSlug}/onboarding?step=2&google=${status}`;
+  }
+  return `${appUrl}/dashboard/${tenantSlug}/channels?tab=calendar&google=${status}`;
+}
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
@@ -20,13 +33,13 @@ export async function GET(request: NextRequest) {
 
   if (oauthError) {
     return NextResponse.redirect(
-      `${appUrl}/dashboard/${verified.tenantSlug}/channels?tab=calendar&google=denied`
+      buildReturnUrl(appUrl, verified.tenantSlug, verified.returnTo, "denied")
     );
   }
 
   if (!code) {
     return NextResponse.redirect(
-      `${appUrl}/dashboard/${verified.tenantSlug}/channels?tab=calendar&google=error`
+      buildReturnUrl(appUrl, verified.tenantSlug, verified.returnTo, "error")
     );
   }
 
@@ -37,7 +50,7 @@ export async function GET(request: NextRequest) {
     ]);
     if (session.userId !== verified.userId) {
       return NextResponse.redirect(
-        `${appUrl}/dashboard/${verified.tenantSlug}/channels?tab=calendar&google=error`
+        buildReturnUrl(appUrl, verified.tenantSlug, verified.returnTo, "error")
       );
     }
 
@@ -86,11 +99,11 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.redirect(
-      `${appUrl}/dashboard/${tenant.slug}/channels?tab=calendar&google=connected`
+      buildReturnUrl(appUrl, tenant.slug, verified.returnTo, "connected")
     );
   } catch {
     return NextResponse.redirect(
-      `${appUrl}/dashboard/${verified.tenantSlug}/channels?tab=calendar&google=error`
+      buildReturnUrl(appUrl, verified.tenantSlug, verified.returnTo, "error")
     );
   }
 }

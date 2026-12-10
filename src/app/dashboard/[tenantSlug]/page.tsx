@@ -57,10 +57,14 @@ interface OverviewData {
     hasActiveAccess: boolean;
   };
   onboarding?: {
+    completed?: boolean;
     hasProfile: boolean;
+    hasSchedule?: boolean;
     hasKnowledge: boolean;
     hasService: boolean;
     hasTestedChat: boolean;
+    hasGoogleCalendar?: boolean;
+    hasWhatsApp?: boolean;
   };
   recentNeedsAttention: Array<{
     id: string;
@@ -182,17 +186,12 @@ export default function DashboardOverviewPage() {
           const steps = [
             {
               done: data.onboarding.hasProfile,
-              label: "Completa el perfil del negocio y color de marca",
+              label: "Personaliza tu negocio y asistente",
               href: `/dashboard/${tenantSlug}/agent`,
             },
             {
-              done: data.onboarding.hasKnowledge,
-              label: "Agrega al menos 1 FAQ o documento en Base de conocimiento",
-              href: `/dashboard/${tenantSlug}/knowledge`,
-            },
-            {
-              done: data.onboarding.hasService,
-              label: "Configura tus servicios y horarios de agenda",
+              done: Boolean(data.onboarding.hasSchedule),
+              label: "Confirma tus servicios y horarios de agenda",
               href: `/dashboard/${tenantSlug}/appointments`,
             },
             {
@@ -200,35 +199,53 @@ export default function DashboardOverviewPage() {
               label: "Prueba tu agente en el chat público",
               href: `/chat/${tenantSlug}`,
             },
+            {
+              done: Boolean(data.onboarding.hasGoogleCalendar),
+              label: "Conecta Google Calendar (opcional)",
+              href: `/dashboard/${tenantSlug}/channels?tab=calendar`,
+            },
+            {
+              done: Boolean(data.onboarding.hasWhatsApp),
+              label: "Conecta WhatsApp Business",
+              href: `/dashboard/${tenantSlug}/channels?tab=meta`,
+            },
           ];
           const doneCount = steps.filter((s) => s.done).length;
           if (doneCount === steps.length) return null;
           return (
             <section className="rounded-2xl border border-app-border bg-white p-6">
-              <button
-                type="button"
-                onClick={() => setShowOnboarding((v) => !v)}
-                className="flex w-full items-center justify-between text-left"
-              >
-                <div>
-                  <h2 className="text-[16px] font-semibold text-app-ink">
-                    Primeros pasos{" "}
-                    <span className="ml-1.5 text-[13px] font-normal tabular-nums text-app-muted">
-                      ({doneCount}/{steps.length})
-                    </span>
-                  </h2>
-                  <p className="mt-1 text-[13px] text-app-secondary">
-                    Deja listo tu recepcionista virtual en unos minutos
-                  </p>
-                </div>
-                {showOnboarding ? (
-                  <ChevronUp strokeWidth={1.75} className="h-4 w-4 text-app-muted" />
-                ) : (
-                  <ChevronDown strokeWidth={1.75} className="h-4 w-4 text-app-muted" />
-                )}
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowOnboarding((v) => !v)}
+                  className="flex flex-1 items-center justify-between text-left"
+                >
+                  <div>
+                    <h2 className="text-[16px] font-semibold text-app-ink">
+                      Primeros pasos{" "}
+                      <span className="ml-1.5 text-[13px] font-normal tabular-nums text-app-muted">
+                        ({doneCount}/{steps.length})
+                      </span>
+                    </h2>
+                    <p className="mt-1 text-[13px] text-app-secondary">
+                      Deja listo tu recepcionista virtual en unos minutos
+                    </p>
+                  </div>
+                  {showOnboarding ? (
+                    <ChevronUp strokeWidth={1.75} className="h-4 w-4 text-app-muted" />
+                  ) : (
+                    <ChevronDown strokeWidth={1.75} className="h-4 w-4 text-app-muted" />
+                  )}
+                </button>
+                <Link
+                  href={`/dashboard/${tenantSlug}/onboarding`}
+                  className="shrink-0 rounded-full bg-brand-50 px-3.5 py-1.5 text-[12px] font-medium text-brand-700 transition-colors hover:bg-brand-100"
+                >
+                  Abrir guía paso a paso
+                </Link>
+              </div>
               {showOnboarding && (
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {steps.map((s) => (
                     <Link
                       key={s.label}
