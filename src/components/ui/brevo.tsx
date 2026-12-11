@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 export const btnPrimary =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-full bg-app-ink px-5 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-app-inkHover disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#0e1211]";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-full bg-app-ink px-5 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-app-inkHover disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#11161c]";
 
 export const btnSecondary =
   "inline-flex h-10 items-center justify-center gap-2 rounded-full border border-app-input bg-app-card px-4 text-[14px] font-medium text-app-ink transition-colors duration-150 hover:bg-app-raised disabled:cursor-not-allowed disabled:opacity-50";
@@ -27,10 +27,10 @@ export const btnDangerGhost =
   "inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-red-700 transition-colors duration-150 hover:bg-red-50 disabled:opacity-50";
 
 export const inputClass =
-  "h-10 w-full rounded-xl border border-app-input bg-app-card px-3.5 text-[14px] text-app-ink placeholder:text-app-muted transition-colors duration-150 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none disabled:bg-app-raised disabled:text-app-muted";
+  "h-10 w-full rounded-xl border border-app-input bg-app-card px-3.5 text-[14px] text-app-ink placeholder:text-app-muted transition-colors duration-150 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none disabled:bg-app-raised disabled:text-app-muted dark:bg-[#131920]";
 
 export const textareaClass =
-  "w-full rounded-xl border border-app-input bg-app-card px-3.5 py-2.5 text-[14px] text-app-ink placeholder:text-app-muted transition-colors duration-150 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none disabled:bg-app-raised";
+  "w-full rounded-xl border border-app-input bg-app-card px-3.5 py-2.5 text-[14px] text-app-ink placeholder:text-app-muted transition-colors duration-150 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none disabled:bg-app-raised dark:bg-[#131920]";
 
 export const labelClass = "mb-1.5 block text-[13px] font-medium text-app-ink";
 
@@ -262,7 +262,7 @@ export function SearchPillInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel || placeholder}
-        className="h-10 w-full rounded-full border border-app-input bg-app-card pl-10 pr-4 text-[14px] text-app-ink placeholder:text-app-muted transition-colors duration-150 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
+        className="h-10 w-full rounded-full border border-app-input bg-app-card pl-10 pr-4 text-[14px] text-app-ink placeholder:text-app-muted transition-colors duration-150 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none dark:bg-[#131920]"
       />
     </div>
   );

@@ -51,47 +51,47 @@
 
 html.dark {
   color-scheme: dark;
-  --bg: #0e1211;
-  --fg: #eef2f0;
-  --ts-bg: #0e1211;
-  --ts-surface: #141c19;
-  --ts-ink: #eef2f0;
-  --ts-muted: #a8b3af;
-  --ts-accent: #2ea870;
-  --ts-accent-hover: #269463;
-  --ts-border: #2a3330;
+  --bg: #13181e;
+  --fg: #f1f5f9;
+  --ts-bg: #13181e;
+  --ts-surface: #182028;
+  --ts-ink: #f1f5f9;
+  --ts-muted: #b4c0cd;
+  --ts-accent: #2fb87a;
+  --ts-accent-hover: #259e68;
+  --ts-border: #2e3a47;
 
-  --app-bg: 14 18 17;
-  --app-rail: 18 24 22;
-  --app-rail-border: 34 45 41;
-  --app-card: 22 27 26;
-  --app-raised: 30 37 35;
-  --app-border: 42 51 48;
-  --app-divider: 36 44 41;
-  --app-input: 56 68 64;
-  --app-ink: 238 242 240;
-  --app-ink-hover: 214 223 219;
-  --app-secondary: 168 179 175;
-  --app-muted: 128 140 136;
+  --app-bg: 19 24 30;
+  --app-rail: 23 30 37;
+  --app-rail-border: 40 51 63;
+  --app-card: 28 36 45;
+  --app-raised: 36 46 57;
+  --app-border: 46 58 71;
+  --app-divider: 39 50 62;
+  --app-input: 62 77 92;
+  --app-ink: 241 245 249;
+  --app-ink-hover: 220 228 236;
+  --app-secondary: 180 192 205;
+  --app-muted: 136 150 166;
 
-  --brand-50: 17 42 32;
-  --brand-100: 23 58 43;
-  --brand-200: 34 86 64;
-  --brand-500: 46 168 112;
-  --brand-600: 38 148 99;
-  --brand-700: 110 218 164;
-  --brand-800: 158 236 196;
-  --brand-900: 214 248 230;
+  --brand-50: 21 46 37;
+  --brand-100: 28 62 50;
+  --brand-200: 40 89 71;
+  --brand-500: 47 184 122;
+  --brand-600: 37 158 104;
+  --brand-700: 123 227 178;
+  --brand-800: 168 240 205;
+  --brand-900: 218 250 234;
 
-  --warm-bg: 18 20 19;
-  --warm-card: 24 27 26;
-  --warm-raised: 33 37 35;
-  --warm-border: 46 52 49;
-  --warm-ink: 238 242 240;
-  --warm-secondary: 171 178 174;
-  --warm-muted: 132 140 136;
+  --warm-bg: 22 26 30;
+  --warm-card: 30 36 43;
+  --warm-raised: 39 47 56;
+  --warm-border: 52 62 74;
+  --warm-ink: 241 245 249;
+  --warm-secondary: 182 192 202;
+  --warm-muted: 138 150 163;
 
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a8b3af' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23b4c0cd' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
 }
 
 html {
@@ -211,9 +211,36 @@ select:not(.appearance-none) {
   padding-right: 2.35rem;
 }
 
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark textarea,
+html.dark select {
+  background-color: #131920;
+  border-color: rgb(var(--app-input));
+  color: rgb(var(--app-ink));
+}
+
 html.dark select option {
-  background-color: #161b1a;
-  color: #eef2f0;
+  background-color: #1c242d;
+  color: #f1f5f9;
+}
+
+/* Dark mode scrollbars */
+html.dark ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #161c23;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #334150;
+  border-radius: 9999px;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #47586b;
 }
 
 /* Dark mode surface & contrast overrides for hardcoded light utilities */
@@ -232,14 +259,31 @@ html.dark .bg-\[\#f4f9f6\] {
   background-color: rgb(var(--app-bg));
 }
 
+html.dark .bg-\[\#fafbfc\],
+html.dark .bg-\[\#f9fbfa\] {
+  background-color: #12171d;
+}
+
+html.dark .bg-\[\#f8fbf9\] {
+  background-color: rgb(var(--app-raised));
+}
+
+html.dark .bg-\[\#efeae2\] {
+  background-color: #111b21;
+}
+
 html.dark .bg-neutral-50,
 html.dark .bg-gray-50,
 html.dark .bg-slate-50 {
   background-color: rgb(var(--app-raised));
 }
 
+html.dark .hover\:bg-neutral-200:hover {
+  background-color: #2f3b49;
+}
+
 html.dark .bg-app-ink.text-white {
-  color: #0e1211;
+  color: #11161c;
 }
 
 html.dark .bg-\[\#edf8f2\] {
@@ -259,6 +303,10 @@ html.dark .bg-red-50 {
 html.dark .bg-amber-100\/80,
 html.dark .bg-amber-100 {
   background-color: rgba(217, 119, 6, 0.22);
+}
+
+html.dark .hover\:bg-amber-200\/80:hover {
+  background-color: rgba(217, 119, 6, 0.34);
 }
 
 html.dark .bg-red-100\/80,

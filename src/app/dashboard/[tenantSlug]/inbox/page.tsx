@@ -575,7 +575,7 @@ export default function InboxPage() {
                   <button
                     type="button"
                     onClick={() => updateStatus("RESOLVED")}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-app-input bg-white px-3.5 text-[13px] font-medium text-app-ink transition-colors hover:bg-app-raised"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-app-input bg-app-card px-3.5 text-[13px] font-medium text-app-ink transition-colors hover:bg-app-raised"
                   >
                     <CheckCircle2 strokeWidth={1.75} className="h-3.5 w-3.5 text-brand-600" />
                     <span>Resolver</span>
@@ -587,7 +587,7 @@ export default function InboxPage() {
               <div
                 ref={messagesContainerRef}
                 onScroll={handleMessagesScroll}
-                className="flex-1 space-y-3.5 overflow-y-auto bg-[#fafbfc] p-6"
+                className="flex-1 space-y-3.5 overflow-y-auto bg-[#fafbfc] p-6 dark:bg-[#12171d]"
               >
                 {detail.messages.map((m) => {
                   const isUser = m.role === "USER";
@@ -598,16 +598,16 @@ export default function InboxPage() {
                       className={`flex items-end gap-2.5 ${isUser ? "justify-start" : "justify-end"}`}
                     >
                       {isUser && (
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-app-border bg-white text-app-muted">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-app-border bg-app-card text-app-muted">
                           <User strokeWidth={1.6} className="h-4 w-4" />
                         </div>
                       )}
                       <div
                         className={`max-w-[75%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-[14px] leading-relaxed ${
                           isUser
-                            ? "border border-app-border bg-white text-app-ink"
+                            ? "border border-app-border bg-white text-app-ink dark:border-[#334150] dark:bg-[#1f2933]"
                             : isHuman
-                            ? "bg-app-ink text-white"
+                            ? "bg-app-ink text-white dark:border dark:border-[#3d4f63] dark:bg-[#2a3847] dark:text-[#f1f5f9]"
                             : "bg-brand-600 text-white"
                         }`}
                       >
@@ -634,14 +634,14 @@ export default function InboxPage() {
               {/* Human Reply Form */}
               <form
                 onSubmit={sendHumanReply}
-                className="flex items-center gap-2.5 border-t border-app-divider bg-white p-4"
+                className="flex items-center gap-2.5 border-t border-app-divider bg-app-card p-4"
               >
                 <input
                   type="text"
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
                   placeholder="Responder como asesor (pausa la IA automáticamente)"
-                  className="h-10 flex-1 rounded-full border border-app-input bg-white px-4 text-[14px] text-app-ink placeholder:text-app-muted transition-colors focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
+                  className="h-10 flex-1 rounded-full border border-app-input bg-white px-4 text-[14px] text-app-ink placeholder:text-app-muted transition-colors focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none dark:bg-[#131920]"
                 />
                 <button
                   type="submit"
