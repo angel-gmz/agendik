@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { AtendikMark } from "@/components/AtendikLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { SITE_EMAIL, SITE_LAST_UPDATED_LABEL } from "@/lib/site-url";
 
 export function MarketingHeader({ onHomepage = false }: { onHomepage?: boolean }) {
@@ -41,6 +42,7 @@ export function MarketingHeader({ onHomepage = false }: { onHomepage?: boolean }
         </nav>
 
         <div className="flex items-center gap-2.5 sm:gap-3">
+          <ThemeToggle variant="icon" />
           <Link
             href="/login"
             className="inline-flex h-9 items-center rounded-full px-3.5 text-[14px] font-medium text-app-ink transition-colors hover:bg-app-raised"
@@ -49,7 +51,7 @@ export function MarketingHeader({ onHomepage = false }: { onHomepage?: boolean }
           </Link>
           <Link
             href="/register"
-            className="inline-flex h-10 items-center rounded-full bg-app-ink px-5 text-[14px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-app-inkHover active:scale-[0.98]"
+            className="inline-flex h-10 items-center rounded-full bg-app-ink px-5 text-[14px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-app-inkHover active:scale-[0.98] dark:text-[#0e1211]"
           >
             Probar 14 días gratis
           </Link>

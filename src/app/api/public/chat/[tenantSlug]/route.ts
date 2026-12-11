@@ -8,7 +8,7 @@ import { snapshotMissingAppointmentNamesForContact } from "@/lib/scheduling/engi
 import { ChannelType } from "@prisma/client";
 
 const messageSchema = z.object({
-  text: z.string().min(1).max(4000),
+  text: z.string().min(1).max(1000),
   conversationId: z.string().optional(),
   senderName: z.string().optional(),
   senderEmail: z.string().email().optional().or(z.literal("")),

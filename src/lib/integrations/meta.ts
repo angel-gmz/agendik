@@ -147,14 +147,20 @@ export async function exchangeMetaEmbeddedCode(code: string): Promise<{ accessTo
   url.searchParams.set("code", code);
 
   const res = await fetch(url.toString(), { method: "GET" });
-  const data = (await res.json()) as {
+  const raw = await res.text();
+  let data: {
     access_token?: string;
     error?: { message?: string };
-  };
+  } = {};
+  try {
+    data = JSON.parse(raw) as typeof data;
+  } catch {
+    data = {};
+  }
 
   if (!res.ok || !data.access_token) {
     throw new Error(
-      data?.error?.message || `No se pudo intercambiar el código de Meta (HTTP ${res.status})`
+      parseMetaGraphError(raw, "No se pudo completar la autorización con Meta.")
     );
   }
 
@@ -175,7 +181,9 @@ export async function subscribeWabaToApp(wabaId: string, accessToken: string): P
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`No se pudo suscribir el WABA ${wabaId} al webhook: ${errText}`);
+    throw new Error(
+      parseMetaGraphError(errText, "No se pudo suscribir tu cuenta de WhatsApp Business al webhook.")
+    );
   }
 }
 
@@ -293,13 +301,16 @@ export async function sendWhatsAppText(params: {
     );
 
     if (!res.ok) {
-      return { ok: false, error: await res.text() };
+      return {
+        ok: false,
+        error: parseMetaGraphError(await res.text(), "No se pudo enviar el mensaje de WhatsApp."),
+      };
     }
     return { ok: true };
-  } catch (err) {
+  } catch {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Error de red con Meta WhatsApp API",
+      error: "Error de red al conectar con Meta/WhatsApp. Intenta nuevamente.",
     };
   }
 }
@@ -354,13 +365,16 @@ export async function sendWhatsAppTemplate(params: {
     );
 
     if (!res.ok) {
-      return { ok: false, error: await res.text() };
+      return {
+        ok: false,
+        error: parseMetaGraphError(await res.text(), "No se pudo enviar la plantilla de WhatsApp."),
+      };
     }
     return { ok: true };
-  } catch (err) {
+  } catch {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Error de red con Meta WhatsApp Template API",
+      error: "Error de red al conectar con Meta/WhatsApp. Intenta nuevamente.",
     };
   }
 }
@@ -394,13 +408,16 @@ export async function sendMetaPageMessage(params: {
     );
 
     if (!res.ok) {
-      return { ok: false, error: await res.text() };
+      return {
+        ok: false,
+        error: parseMetaGraphError(await res.text(), "No se pudo enviar el mensaje a través de Meta."),
+      };
     }
     return { ok: true };
-  } catch (err) {
+  } catch {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Error de red con Meta Send API",
+      error: "Error de red al conectar con Meta/WhatsApp. Intenta nuevamente.",
     };
   }
 }
@@ -443,15 +460,127 @@ export interface WhatsAppTemplateItem {
   bodyText: string;
 }
 
-function parseMetaGraphError(rawText: string, fallback: string): string {
+interface MetaGraphErrorPayload {
+  error?: {
+    message?: string;
+    type?: string;
+    code?: number;
+    error_subcode?: number;
+    error_user_msg?: string;
+  };
+}
+
+const META_RATE_LIMIT_CODES = new Set([4, 17, 32, 613, 80007, 130429, 131048]);
+const META_SERVER_ERROR_CODES = new Set([1, 2, 131000]);
+const META_TEMPLATE_VAR_SUBCODES = new Set([2388040, 2388072]);
+
+export function parseMetaGraphError(rawText: string, fallback: string): string {
+  let parsed: MetaGraphErrorPayload | null = null;
   try {
-    const parsed = JSON.parse(rawText) as {
-      error?: { error_user_msg?: string; message?: string };
-    };
-    return parsed?.error?.error_user_msg || parsed?.error?.message || rawText || fallback;
+    parsed = JSON.parse(rawText) as MetaGraphErrorPayload;
   } catch {
-    return rawText || fallback;
+    parsed = null;
   }
+
+  const errObj = parsed?.error;
+  const code = errObj?.code;
+  const subcode = errObj?.error_subcode;
+  const type = errObj?.type;
+  const rawMessage = errObj?.error_user_msg || errObj?.message || rawText;
+
+  console.warn("[meta-graph] API error:", {
+    code,
+    subcode,
+    type,
+    message: rawMessage?.slice(0, 300),
+  });
+
+  const msg = rawMessage || "";
+
+  // 1. Expired token
+  if ((code === 190 && subcode === 463) || /session has expired|token.*expired/i.test(msg)) {
+    return "El token de acceso de WhatsApp expiró. Actualízalo en la pestaña Conexión para continuar.";
+  }
+
+  // 2. Invalid or revoked token
+  if (
+    (code === 190 && subcode === 467) ||
+    /error validating access token|invalid oauth|invalid access token|cannot parse access token|malformed/i.test(
+      msg
+    )
+  ) {
+    return "El token de acceso de WhatsApp es inválido o fue revocado. Actualízalo o vuelve a conectar tu cuenta en la pestaña Conexión.";
+  }
+
+  // 3. Other OAuth / session errors
+  if (code === 190 || type === "OAuthException") {
+    return "La sesión con Meta/WhatsApp ya no es válida. Vuelve a conectar tu cuenta o actualiza el token en la pestaña Conexión.";
+  }
+
+  // 4. Missing permissions
+  if (
+    code === 10 ||
+    code === 200 ||
+    (typeof code === "number" && code >= 200 && code < 300) ||
+    /permission/i.test(msg)
+  ) {
+    return "Tu token de Meta no tiene permisos suficientes para esta acción. Verifica los permisos de WhatsApp Business en tu app de Meta.";
+  }
+
+  // 5. Rate limits
+  if (
+    (typeof code === "number" && META_RATE_LIMIT_CODES.has(code)) ||
+    /rate limit|too many calls/i.test(msg)
+  ) {
+    return "Se alcanzó temporalmente el límite de solicitudes de Meta/WhatsApp. Intenta nuevamente en unos minutos.";
+  }
+
+  // 6. Duplicate template
+  if (subcode === 2388024 || /already exists|duplicate/i.test(msg)) {
+    return "Ya existe una plantilla con ese nombre e idioma en WhatsApp. Usa un nombre diferente.";
+  }
+
+  // 7. Invalid template variables / format
+  if (
+    (typeof subcode === "number" && META_TEMPLATE_VAR_SUBCODES.has(subcode)) ||
+    /placeholder|variable.*start|variable.*end/i.test(msg)
+  ) {
+    return "El formato de las variables de la plantilla no es válido. Revisa los marcadores {{1}}, {{2}} y evita colocarlos al inicio o al final.";
+  }
+
+  // 8. Missing WABA / Phone Number / Resource
+  if (
+    (code === 100 && subcode === 33) ||
+    /does not exist|unsupported get request/i.test(msg)
+  ) {
+    return "No se encontró la cuenta o recurso en Meta. Verifica que el WABA ID y el Phone Number ID sean correctos.";
+  }
+
+  // 9. Invalid parameter
+  if (code === 100) {
+    return "Meta rechazó la solicitud porque uno de los parámetros no es válido. Revisa los datos e intenta de nuevo.";
+  }
+
+  // 10. WhatsApp delivery errors
+  if (code === 131030) {
+    return "El número de destino no está en la lista de números de prueba permitidos en Meta.";
+  }
+  if (code === 131047) {
+    return "Pasaron más de 24 horas desde el último mensaje del cliente. Envía una plantilla aprobada para retomar la conversación.";
+  }
+  if (code === 132000 || code === 132001) {
+    return "La plantilla de WhatsApp no existe, aún no está aprobada o los datos enviados no coinciden.";
+  }
+  if (code === 131026) {
+    return "No se pudo entregar el mensaje de WhatsApp al destinatario.";
+  }
+
+  // 11. Temporary Meta server error
+  if (typeof code === "number" && META_SERVER_ERROR_CODES.has(code)) {
+    return "Meta presentó un error temporal en sus servidores. Intenta nuevamente en unos momentos.";
+  }
+
+  return fallback;
 }
 
 export async function listWhatsAppTemplates(params: {
@@ -511,11 +640,11 @@ export async function listWhatsAppTemplates(params: {
     });
 
     return { ok: true, templates };
-  } catch (err) {
+  } catch {
     return {
       ok: false,
       templates: [],
-      error: err instanceof Error ? err.message : "Error de red con Meta Graph API.",
+      error: "Error de red al conectar con Meta/WhatsApp. Intenta nuevamente.",
     };
   }
 }
@@ -635,10 +764,10 @@ export async function createWhatsAppTemplate(params: {
       category: json.category ? String(json.category) : params.category,
       language,
     };
-  } catch (err) {
+  } catch {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Error de red con Meta Graph API.",
+      error: "Error de red al conectar con Meta/WhatsApp. Intenta nuevamente.",
     };
   }
 }
@@ -682,10 +811,10 @@ export async function deleteWhatsAppTemplate(params: {
     }
 
     return { ok: true };
-  } catch (err) {
+  } catch {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Error de red con Meta Graph API.",
+      error: "Error de red al conectar con Meta/WhatsApp. Intenta nuevamente.",
     };
   }
 }

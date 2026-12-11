@@ -12,6 +12,8 @@ export interface GeminiToolLoopResult {
   text: string;
   tokensInput: number;
   tokensOutput: number;
+  cachedTokens: number;
+  steps: number;
   modelUsed: string;
 }
 
@@ -27,6 +29,7 @@ export async function runGeminiToolLoop(params: {
   temperature: number;
   tools: GeminiToolDeclaration[];
   executeTool: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+  shouldStopAfterTool?: (name: string, result: unknown) => string | null;
   maxSteps?: number;
   maxOutputTokens?: number;
 }): Promise<GeminiToolLoopResult> {
@@ -40,9 +43,12 @@ export async function runGeminiToolLoop(params: {
   let usedFallback = false;
   let tokensInput = 0;
   let tokensOutput = 0;
+  let cachedTokens = 0;
+  let steps = 0;
   const maxSteps = params.maxSteps ?? 5;
 
   for (let step = 0; step < maxSteps; step++) {
+    steps += 1;
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       activeModel
     )}:generateContent?key=${encodeURIComponent(params.apiKey)}`;
@@ -98,11 +104,13 @@ export async function runGeminiToolLoop(params: {
       usageMetadata?: {
         promptTokenCount?: number;
         candidatesTokenCount?: number;
+        cachedContentTokenCount?: number;
       };
     };
 
     tokensInput += data.usageMetadata?.promptTokenCount ?? 0;
     tokensOutput += data.usageMetadata?.candidatesTokenCount ?? 0;
+    cachedTokens += data.usageMetadata?.cachedContentTokenCount ?? 0;
 
     const modelContent = data.candidates?.[0]?.content;
     const parts = modelContent?.parts ?? [];
@@ -114,7 +122,14 @@ export async function runGeminiToolLoop(params: {
         .map((p) => String(p.text))
         .join("\n")
         .trim();
-      return { text, tokensInput, tokensOutput, modelUsed: activeModel };
+      console.info("[ai-gemini]", {
+        model: activeModel,
+        steps,
+        tokensInput,
+        cachedTokens,
+        tokensOutput,
+      });
+      return { text, tokensInput, tokensOutput, cachedTokens, steps, modelUsed: activeModel };
     }
 
     // Append raw model content untouched so thoughtSignature is preserved!
@@ -127,6 +142,25 @@ export async function runGeminiToolLoop(params: {
     for (const part of functionCalls) {
       const fc = part.functionCall as { name: string; args?: Record<string, unknown> };
       const toolResult = await params.executeTool(fc.name, fc.args ?? {});
+      const earlyText = params.shouldStopAfterTool?.(fc.name, toolResult) ?? null;
+      if (earlyText !== null) {
+        console.info("[ai-gemini]", {
+          model: activeModel,
+          steps,
+          tokensInput,
+          cachedTokens,
+          tokensOutput,
+          stoppedAfterTool: fc.name,
+        });
+        return {
+          text: earlyText,
+          tokensInput,
+          tokensOutput,
+          cachedTokens,
+          steps,
+          modelUsed: activeModel,
+        };
+      }
       responseParts.push({
         functionResponse: {
           name: fc.name,
@@ -143,10 +177,21 @@ export async function runGeminiToolLoop(params: {
     });
   }
 
+  console.info("[ai-gemini]", {
+    model: activeModel,
+    steps,
+    tokensInput,
+    cachedTokens,
+    tokensOutput,
+    hitMaxSteps: true,
+  });
+
   return {
     text: "He procesado tu solicitud. ¿Hay algo más en lo que pueda ayudarte?",
     tokensInput,
     tokensOutput,
+    cachedTokens,
+    steps,
     modelUsed: activeModel,
   };
 }

@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import DashboardSupportWidget from "./DashboardSupportWidget";
 import { AtendikMark } from "./AtendikLogo";
+import { ThemeToggle } from "./ThemeToggle";
 import { CalloutBanner, btnPrimary, btnSecondary, inputClass, labelClass } from "./ui/brevo";
 import { formatPlanName } from "@/lib/billing/labels";
 
@@ -565,12 +566,15 @@ export default function DashboardShell({
                 Guía de configuración
               </span>
             </div>
-            <Link
-              href={base}
-              className="shrink-0 text-[13px] font-medium text-app-secondary transition-colors hover:text-app-ink"
-            >
-              Salir al panel
-            </Link>
+            <div className="flex items-center gap-2.5">
+              <ThemeToggle variant="pill" />
+              <Link
+                href={base}
+                className="shrink-0 text-[13px] font-medium text-app-secondary transition-colors hover:text-app-ink"
+              >
+                Salir al panel
+              </Link>
+            </div>
           </div>
         </header>
         <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">{children}</main>
@@ -650,7 +654,7 @@ export default function DashboardShell({
               title={userName || userEmail}
               aria-label="Menú de cuenta"
               aria-expanded={accountMenuOpen}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-app-ink text-[12px] font-semibold tracking-wide text-white transition-colors duration-150 hover:bg-app-inkHover"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-app-ink text-[12px] font-semibold tracking-wide text-white transition-colors duration-150 hover:bg-app-inkHover dark:text-[#0e1211]"
             >
               {initials}
             </button>
@@ -901,9 +905,9 @@ export default function DashboardShell({
       )}
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col bg-white">
+      <div className="flex min-w-0 flex-1 flex-col bg-app-bg">
         {/* Top Utility Bar (Brevo minimal style) */}
-        <header className="flex h-14 shrink-0 items-center justify-between gap-3 bg-white px-4 lg:px-10">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 bg-app-bg px-4 lg:px-10">
           <div className="flex items-center gap-2.5">
             {/* Mobile menu trigger */}
             <button
@@ -1006,6 +1010,8 @@ export default function DashboardShell({
                 <HelpCircle strokeWidth={1.7} className="h-[18px] w-[18px]" />
               </button>
             )}
+
+            <ThemeToggle variant="pill" />
           </div>
         </header>
 
