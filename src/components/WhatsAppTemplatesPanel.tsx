@@ -44,6 +44,52 @@ function getStatusTone(status: string): "active" | "warning" | "danger" | "neutr
   return "neutral";
 }
 
+function formatTemplateStatus(status: string): string {
+  switch (status.toUpperCase()) {
+    case "APPROVED":
+      return "Aprobada";
+    case "PENDING":
+    case "IN_APPEAL":
+      return "En revisión";
+    case "REJECTED":
+      return "Rechazada";
+    case "PAUSED":
+      return "Pausada";
+    case "DISABLED":
+      return "Desactivada";
+    default:
+      return status;
+  }
+}
+
+function formatTemplateCategory(category: string): string {
+  switch (category.toUpperCase()) {
+    case "UTILITY":
+      return "Avisos y citas";
+    case "MARKETING":
+      return "Promociones";
+    case "AUTHENTICATION":
+      return "Verificación";
+    default:
+      return category;
+  }
+}
+
+function formatTemplateLanguage(lang: string): string {
+  switch (lang) {
+    case "es_MX":
+      return "Español (MX)";
+    case "es":
+      return "Español";
+    case "es_ES":
+      return "Español (ES)";
+    case "en_US":
+      return "Inglés (US)";
+    default:
+      return lang;
+  }
+}
+
 function getMaxPlaceholderIndex(bodyText: string): number {
   let max = 0;
   const regex = /\{\{(\d+)\}\}/g;
@@ -74,11 +120,11 @@ export function WhatsAppTemplatesPanel({
   const [successMsg, setSuccessMsg] = useState("");
 
   // Create form state
-  const [name, setName] = useState("recordatorio_cita_demo");
+  const [name, setName] = useState("recordatorio_cita");
   const [category, setCategory] = useState<"UTILITY" | "MARKETING" | "AUTHENTICATION">("UTILITY");
   const [language, setLanguage] = useState("es_MX");
   const [bodyText, setBodyText] = useState(
-    "Hola {{1}}, te recordamos tu cita programada para el {{2}}."
+    "Hola {{1}}, te recordamos tu cita programada para el {{2}} con nuestro equipo. Responde si necesitas reprogramar."
   );
   const [exampleValues, setExampleValues] = useState<string[]>([
     DEFAULT_EXAMPLES[0],
@@ -153,7 +199,11 @@ export function WhatsAppTemplatesPanel({
       }
 
       const createdName = data.template?.name || name;
-      setSuccessMsg(`Plantilla "${createdName}" creada en Meta (estado: ${data.template?.status || "PENDING"}).`);
+      setSuccessMsg(
+        `Tu plantilla "${createdName}" se envió correctamente (${formatTemplateStatus(
+          data.template?.status || "PENDING"
+        )}).`
+      );
       await loadTemplates(true);
       await onWabaUpdated?.();
     } catch {
@@ -172,7 +222,7 @@ export function WhatsAppTemplatesPanel({
             <span>Plantillas de WhatsApp</span>
           </h2>
           <p className="mt-1 text-[13px] text-app-secondary">
-            Administra y crea plantillas oficiales en tu cuenta de WhatsApp Business (WABA) directamente desde Atendik.
+            Crea y gestiona mensajes preaprobados de WhatsApp para recordatorios de citas y avisos a tus clientes.
           </p>
         </div>
         <button
@@ -191,9 +241,8 @@ export function WhatsAppTemplatesPanel({
       </div>
 
       {!loading && !configured && (
-        <CalloutBanner tone="info" title="WhatsApp aún no está configurado">
-          Conecta tu cuenta arriba o pega tu Token de acceso temporal en{" "}
-          <strong>Configuración avanzada / manual</strong> (abajo) para listar y crear plantillas en Meta.
+        <CalloutBanner tone="info" title="Conecta WhatsApp para comenzar">
+          Vincula tu cuenta de WhatsApp Business arriba para crear y ver tus plantillas de mensajes.
         </CalloutBanner>
       )}
 
@@ -207,13 +256,13 @@ export function WhatsAppTemplatesPanel({
             className="space-y-4 rounded-xl border border-app-divider bg-app-raised/40 p-4 sm:p-5"
           >
             <div className="text-[14px] font-semibold text-app-ink">
-              Crear plantilla en Meta
+              Nueva plantilla de mensaje
             </div>
 
             {!hasWabaId && (
               <div>
                 <label className={labelClass}>
-                  WABA ID (Identificador de cuenta de WhatsApp Business)
+                  ID de cuenta de WhatsApp Business
                 </label>
                 <input
                   type="text"
@@ -224,22 +273,25 @@ export function WhatsAppTemplatesPanel({
                   className={`${inputClass} font-mono`}
                 />
                 <p className="mt-1 text-[12px] text-app-muted">
-                  Cópialo desde Meta for Developers &gt; Conectar en WhatsApp &gt; Paso 1: Pruébalo. Se guardará automáticamente.
+                  Solo es necesario si conectaste tu número de forma manual.
                 </p>
               </div>
             )}
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label className={labelClass}>Nombre (solo minúsculas y _)</label>
+                <label className={labelClass}>Nombre de la plantilla</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="recordatorio_cita"
+                  placeholder="ej. recordatorio_cita"
                   className={`${inputClass} font-mono`}
                 />
+                <p className="mt-1 text-[11px] text-app-muted">
+                  Se guardará en minúsculas y sin espacios.
+                </p>
               </div>
               <div>
                 <label className={labelClass}>Categoría</label>
@@ -250,9 +302,9 @@ export function WhatsAppTemplatesPanel({
                   }
                   className={inputClass}
                 >
-                  <option value="UTILITY">UTILITY (Utilidad)</option>
-                  <option value="MARKETING">MARKETING</option>
-                  <option value="AUTHENTICATION">AUTHENTICATION</option>
+                  <option value="UTILITY">Avisos y recordatorios</option>
+                  <option value="MARKETING">Promociones y novedades</option>
+                  <option value="AUTHENTICATION">Códigos de verificación</option>
                 </select>
               </div>
               <div>
@@ -262,31 +314,34 @@ export function WhatsAppTemplatesPanel({
                   onChange={(e) => setLanguage(e.target.value)}
                   className={inputClass}
                 >
-                  <option value="es_MX">es_MX (Español México)</option>
-                  <option value="es">es (Español)</option>
-                  <option value="es_ES">es_ES (Español España)</option>
-                  <option value="en_US">en_US (Inglés EE. UU.)</option>
+                  <option value="es_MX">Español (México)</option>
+                  <option value="es">Español (General)</option>
+                  <option value="es_ES">Español (España)</option>
+                  <option value="en_US">Inglés (EE. UU.)</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <label className={labelClass}>Cuerpo del mensaje</label>
+              <label className={labelClass}>Mensaje</label>
               <textarea
                 rows={3}
                 required
                 value={bodyText}
                 onChange={(e) => setBodyText(e.target.value)}
-                placeholder="Hola {{1}}, te recordamos tu cita programada para el {{2}}."
+                placeholder="Hola {{1}}, te recordamos tu cita programada para el {{2}} con nuestro equipo. Responde si necesitas reprogramar."
                 className={textareaClass}
               />
+              <p className="mt-1 text-[12px] text-app-muted">
+                Usa {"{{1}}"}, {"{{2}}"} para datos dinámicos (como el nombre o la fecha). No los coloques al inicio ni al final del texto.
+              </p>
             </div>
 
             {placeholderCount > 0 && (
               <div className="grid gap-3 sm:grid-cols-2">
                 {Array.from({ length: placeholderCount }, (_, idx) => (
                   <div key={idx}>
-                    <label className={labelClass}>{`Ejemplo para {{${idx + 1}}}`}</label>
+                    <label className={labelClass}>{`Dato de ejemplo ${idx + 1} ({{${idx + 1}}})`}</label>
                     <input
                       type="text"
                       required
@@ -305,9 +360,7 @@ export function WhatsAppTemplatesPanel({
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[12px] text-app-muted">
-                {hasWabaId && wabaIdInput
-                  ? `WABA ID activo: ${wabaIdInput}`
-                  : "Se enviará a Meta Graph API (POST /message_templates)"}
+                WhatsApp suele aprobar las plantillas nuevas en pocos minutos.
               </span>
               <button type="submit" disabled={submitting} className={btnPrimary}>
                 {submitting ? (
@@ -335,15 +388,15 @@ export function WhatsAppTemplatesPanel({
                 {loading ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-6 text-center text-app-muted">
-                      Cargando plantillas de Meta...
+                      Cargando tus plantillas...
                     </td>
                   </tr>
                 ) : templates.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-6 text-center text-app-muted">
                       {hasWabaId
-                        ? "No se encontraron plantillas en esta WABA todavía."
-                        : "Ingresa tu WABA ID arriba para listar y crear plantillas."}
+                        ? "Aún no tienes plantillas creadas. Crea la primera arriba para empezar."
+                        : "Ingresa tu ID de cuenta arriba para ver y crear tus plantillas."}
                     </td>
                   </tr>
                 ) : (
@@ -352,11 +405,15 @@ export function WhatsAppTemplatesPanel({
                       <td className="px-4 py-3 font-mono font-medium text-app-ink">
                         {tpl.name}
                       </td>
-                      <td className="px-4 py-3 text-app-secondary">{tpl.category}</td>
-                      <td className="px-4 py-3 font-mono text-app-secondary">{tpl.language}</td>
+                      <td className="px-4 py-3 text-app-secondary">
+                        {formatTemplateCategory(tpl.category)}
+                      </td>
+                      <td className="px-4 py-3 text-app-secondary">
+                        {formatTemplateLanguage(tpl.language)}
+                      </td>
                       <td className="px-4 py-3">
                         <StatusBadge tone={getStatusTone(tpl.status)}>
-                          {tpl.status}
+                          {formatTemplateStatus(tpl.status)}
                         </StatusBadge>
                       </td>
                       <td className="max-w-md truncate px-4 py-3 text-app-secondary" title={tpl.bodyText}>
