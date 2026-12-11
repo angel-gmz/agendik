@@ -642,3 +642,50 @@ export async function createWhatsAppTemplate(params: {
     };
   }
 }
+
+export async function deleteWhatsAppTemplate(params: {
+  connection: ChannelConnection;
+  wabaId?: string;
+  name: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const token = decryptSecret(params.connection.accessTokenEncrypted);
+  const wabaId = (params.wabaId || params.connection.externalAccountId || "").trim();
+  const templateName = params.name.trim();
+
+  if (!token) {
+    return { ok: false, error: "Token de acceso de WhatsApp no configurado." };
+  }
+  if (!wabaId) {
+    return { ok: false, error: "WABA ID no configurado." };
+  }
+  if (!templateName) {
+    return { ok: false, error: "Falta el nombre de la plantilla a eliminar." };
+  }
+
+  try {
+    const res = await fetch(
+      `${GRAPH_BASE}/${encodeURIComponent(wabaId)}/message_templates?name=${encodeURIComponent(
+        templateName
+      )}`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
+
+    if (!res.ok) {
+      const raw = await res.text();
+      return {
+        ok: false,
+        error: parseMetaGraphError(raw, "No se pudo eliminar la plantilla en WhatsApp."),
+      };
+    }
+
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Error de red con Meta Graph API.",
+    };
+  }
+}

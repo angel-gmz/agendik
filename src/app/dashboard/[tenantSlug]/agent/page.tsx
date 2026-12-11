@@ -195,11 +195,27 @@ export default function AgentConfigPage() {
     );
   }
 
+  const headerByTab = {
+    behavior: {
+      title: "Personalidad IA",
+      subtitle: "Define el tono, instrucciones y reglas de atención de tu asistente",
+    },
+    business: {
+      title: "Datos del consultorio",
+      subtitle: "Administra el nombre, dirección, contacto y colores de tu negocio",
+    },
+    model: {
+      title: "Motor IA y API Key",
+      subtitle: "Elige el modelo de inteligencia artificial y configura tu clave propia (BYOK)",
+    },
+  } as const;
+  const currentHeader = headerByTab[activeTab];
+
   return (
     <form onSubmit={handleSave} noValidate className="space-y-6">
       <PageHeader
-        title="Agente y negocio"
-        subtitle="Personaliza el comportamiento del recepcionista, el modelo de IA y los datos del consultorio"
+        title={currentHeader.title}
+        subtitle={currentHeader.subtitle}
         action={
           <button type="submit" disabled={saving} className={btnPrimary}>
             {saving ? (
@@ -212,15 +228,17 @@ export default function AgentConfigPage() {
         }
       />
 
-      <UnderlineTabs
-        tabs={[
-          { id: "behavior", label: "Comportamiento IA" },
-          { id: "business", label: "Datos del consultorio" },
-          { id: "model", label: "Motor IA y API Key" },
-        ]}
-        activeTab={activeTab}
-        onChange={handleTabChange}
-      />
+      {activeTab !== "business" && (
+        <UnderlineTabs
+          tabs={[
+            { id: "behavior", label: "Comportamiento IA" },
+            { id: "model", label: "Motor IA y API Key" },
+          ]}
+          activeTab={activeTab}
+          onChange={handleTabChange}
+          className="lg:hidden"
+        />
+      )}
 
       {msg && (
         <CalloutBanner tone={isError ? "danger" : "success"}>{msg}</CalloutBanner>

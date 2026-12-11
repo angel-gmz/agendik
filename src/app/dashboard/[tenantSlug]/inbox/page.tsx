@@ -429,11 +429,22 @@ export default function InboxPage() {
     }
   }
 
+  const inboxTitle =
+    channelFilter === "WHATSAPP"
+      ? "WhatsApp"
+      : channelFilter === "INSTAGRAM"
+      ? "Instagram"
+      : channelFilter === "MESSENGER"
+      ? "Messenger"
+      : channelFilter === "WEB"
+      ? "Widget Web"
+      : "Inbox";
+
   return (
     <div className="flex h-[calc(100vh-6rem)] flex-col gap-5">
       <div className="shrink-0">
         <PageHeader
-          title="Inbox"
+          title={inboxTitle}
           subtitle="Supervisa conversaciones en tiempo real y toma el control humano cuando haga falta"
           badge={
             <StatusBadge tone={streamStatus === "live" ? "active" : "warning"} dot>
@@ -461,7 +472,7 @@ export default function InboxPage() {
           tabs={CHANNEL_TABS}
           activeTab={channelFilter}
           onChange={handleChannelChange}
-          className="-mt-2"
+          className="-mt-2 lg:hidden"
         />
       </div>
 

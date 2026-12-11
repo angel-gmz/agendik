@@ -4,6 +4,7 @@ import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   createWhatsAppTemplate,
+  deleteWhatsAppTemplate,
   listWhatsAppTemplates,
 } from "@/lib/integrations/meta";
 
@@ -172,6 +173,55 @@ export async function POST(
     }
     return NextResponse.json(
       { error: "Error creando plantilla de WhatsApp" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  context: { params: Promise<{ tenantSlug: string }> }
+) {
+  try {
+    const { tenantSlug } = await context.params;
+    const { tenant } = await requireTenantAccess(tenantSlug, ["OWNER", "ADMIN"]);
+
+    const name = request.nextUrl.searchParams.get("name")?.trim() || "";
+    if (!name) {
+      return NextResponse.json(
+        { error: "Falta el nombre de la plantilla a eliminar." },
+        { status: 400 }
+      );
+    }
+
+    const connection = await prisma.channelConnection.findUnique({
+      where: {
+        tenantId_type: { tenantId: tenant.id, type: ChannelType.WHATSAPP },
+      },
+    });
+
+    if (!connection || !connection.accessTokenEncrypted || !connection.externalAccountId) {
+      return NextResponse.json(
+        { error: "WhatsApp no está configurado por completo para eliminar plantillas." },
+        { status: 400 }
+      );
+    }
+
+    const result = await deleteWhatsAppTemplate({ connection, name });
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: result.error || "No se pudo eliminar la plantilla en WhatsApp." },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json(
+      { error: "Error eliminando plantilla de WhatsApp" },
       { status: 500 }
     );
   }

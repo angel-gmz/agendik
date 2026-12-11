@@ -193,12 +193,21 @@ export default function KnowledgePage() {
     }
   }
 
+  const headerByTab = {
+    faqs: {
+      title: "Preguntas frecuentes",
+      subtitle: "Respuestas rápidas que tu asistente usa para contestar con precisión",
+    },
+    documents: {
+      title: "Documentos RAG",
+      subtitle: "Sube archivos PDF, TXT o URLs para entrenar la base de conocimiento",
+    },
+  } as const;
+  const currentHeader = headerByTab[activeTab];
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Base de conocimiento"
-        subtitle="Entrena a tu recepcionista con preguntas frecuentes y documentos PDF, TXT o URLs"
-      />
+      <PageHeader title={currentHeader.title} subtitle={currentHeader.subtitle} />
 
       <UnderlineTabs
         tabs={[
@@ -207,6 +216,7 @@ export default function KnowledgePage() {
         ]}
         activeTab={activeTab}
         onChange={handleTabChange}
+        className="lg:hidden"
       />
 
       {msg && <CalloutBanner tone="info">{msg}</CalloutBanner>}

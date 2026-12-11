@@ -660,12 +660,25 @@ export default function AppointmentsClient({
     pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.pageSize + 1;
   const rangeEnd = Math.min(pagination.total, pagination.page * pagination.pageSize);
 
+  const headerByTab = {
+    appointments: {
+      title: "Citas",
+      subtitle: "Administra citas agendadas por la IA o manualmente",
+    },
+    services: {
+      title: "Servicios",
+      subtitle: "Define los servicios, duraciones y precios que ofrece tu negocio",
+    },
+    availability: {
+      title: "Horarios y bloqueos",
+      subtitle: "Configura tu horario de atención y bloqueos de agenda",
+    },
+  } as const;
+  const currentHeader = headerByTab[tab];
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Citas y horarios"
-        subtitle="Administra citas agendadas por la IA o manualmente, servicios y disponibilidad"
-      />
+      <PageHeader title={currentHeader.title} subtitle={currentHeader.subtitle} />
 
       <UnderlineTabs
         tabs={[
@@ -675,6 +688,7 @@ export default function AppointmentsClient({
         ]}
         activeTab={tab}
         onChange={handleTabChange}
+        className="lg:hidden"
       />
 
       {msg && <CalloutBanner tone={msgTone}>{msg}</CalloutBanner>}

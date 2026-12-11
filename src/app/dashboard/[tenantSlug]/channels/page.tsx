@@ -86,18 +86,37 @@ export default function ChannelsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
+  const sectionParam = searchParams.get("section");
   const googleStatus = searchParams.get("google");
   const resolvedTab: "widget" | "meta" | "calendar" | "notifications" =
-    tabParam === "meta" || tabParam === "calendar" || tabParam === "notifications"
-      ? tabParam
+    tabParam === "meta" ||
+    tabParam === "templates" ||
+    tabParam === "calendar" ||
+    tabParam === "notifications"
+      ? tabParam === "templates"
+        ? "meta"
+        : tabParam
       : "widget";
+  const resolvedMetaSection: "connect" | "templates" | "simulator" =
+    sectionParam === "templates" || tabParam === "templates"
+      ? "templates"
+      : sectionParam === "simulator"
+      ? "simulator"
+      : "connect";
   const [activeTab, setActiveTab] = useState<"widget" | "meta" | "calendar" | "notifications">(
     resolvedTab
+  );
+  const [metaSection, setMetaSection] = useState<"connect" | "templates" | "simulator">(
+    resolvedMetaSection
   );
 
   useEffect(() => {
     setActiveTab(resolvedTab);
   }, [resolvedTab]);
+
+  useEffect(() => {
+    setMetaSection(resolvedMetaSection);
+  }, [resolvedMetaSection]);
 
   useEffect(() => {
     if (!googleStatus) return;
@@ -119,6 +138,13 @@ export default function ChannelsPage() {
   function handleTabChange(nextTab: "widget" | "meta" | "calendar" | "notifications") {
     setActiveTab(nextTab);
     router.replace(`/dashboard/${tenantSlug}/channels?tab=${nextTab}`, { scroll: false });
+  }
+
+  function handleMetaSectionChange(nextSection: "connect" | "templates" | "simulator") {
+    setMetaSection(nextSection);
+    router.replace(`/dashboard/${tenantSlug}/channels?tab=meta&section=${nextSection}`, {
+      scroll: false,
+    });
   }
   const [channels, setChannels] = useState<ChannelRow[]>([]);
   const [primaryColor, setPrimaryColor] = useState("#1d734c");
@@ -346,12 +372,33 @@ export default function ChannelsPage() {
     waChannel?.isActive && waChannel?.phoneNumberId && waChannel?.hasAccessToken
   );
 
+  const headerByTab: Record<
+    "widget" | "meta" | "calendar" | "notifications",
+    { title: string; subtitle: string }
+  > = {
+    widget: {
+      title: "Widget Web y dominio",
+      subtitle: "Configura el chat embebible de tu sitio web y tu dominio personalizado",
+    },
+    meta: {
+      title: "WhatsApp y Meta",
+      subtitle:
+        "Conecta WhatsApp Business, administra plantillas de mensajes y prueba el simulador",
+    },
+    calendar: {
+      title: "Google Calendar",
+      subtitle: "Sincroniza disponibilidad en tiempo real y gestiona citas automáticamente",
+    },
+    notifications: {
+      title: "Alertas y logs",
+      subtitle: "Define avisos internos, recordatorios automáticos y revisa el historial de envíos",
+    },
+  };
+  const currentHeader = headerByTab[activeTab];
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Canales y alertas"
-        subtitle="Configura tu widget web, conecta Meta (WhatsApp, Instagram y Messenger), sincroniza Google Calendar y define alertas"
-      />
+      <PageHeader title={currentHeader.title} subtitle={currentHeader.subtitle} />
 
       <UnderlineTabs
         tabs={[
@@ -362,6 +409,7 @@ export default function ChannelsPage() {
         ]}
         activeTab={activeTab}
         onChange={handleTabChange}
+        className="lg:hidden"
       />
 
       {msg && <CalloutBanner tone="success">{msg}</CalloutBanner>}
@@ -528,153 +576,171 @@ export default function ChannelsPage() {
 
       {/* Tab 2: WhatsApp y Meta */}
       {activeTab === "meta" && (
-        <div className="space-y-8 pt-2">
-          <MetaWhatsAppConnect
-            tenantSlug={tenantSlug}
-            metaEmbedded={metaEmbedded}
-            isConnected={isWaConnected}
-            connectedLabel={
-              isWaConnected
-                ? `Canal activo (${waChannel?.name || "WhatsApp"} · ID ${waChannel?.phoneNumberId}).`
-                : undefined
-            }
-            onConnected={async () => {
-              await loadData();
-            }}
+        <div className="space-y-6 pt-1">
+          <UnderlineTabs
+            tabs={[
+              { id: "connect", label: "Conexión" },
+              { id: "templates", label: "Plantillas" },
+              { id: "simulator", label: "Simulador" },
+            ]}
+            activeTab={metaSection}
+            onChange={handleMetaSectionChange}
           />
 
-          <WhatsAppTemplatesPanel
-            tenantSlug={tenantSlug}
-            isWaConnected={isWaConnected}
-            initialWabaId={waChannel?.externalAccountId}
-            onWabaUpdated={async () => {
-              await loadData();
-            }}
-          />
+          {metaSection === "connect" && (
+            <div className="space-y-6">
+              <MetaWhatsAppConnect
+                tenantSlug={tenantSlug}
+                metaEmbedded={metaEmbedded}
+                isConnected={isWaConnected}
+                connectedLabel={
+                  isWaConnected
+                    ? `Canal activo (${waChannel?.name || "WhatsApp"} · ID ${waChannel?.phoneNumberId}).`
+                    : undefined
+                }
+                onConnected={async () => {
+                  await loadData();
+                }}
+              />
 
-          <form
-            onSubmit={runSimulator}
-            className="space-y-4 rounded-2xl border border-app-border bg-white p-6"
-          >
-            <h2 className="flex items-center gap-2 text-[16px] font-semibold text-app-ink">
-              <Send strokeWidth={1.75} className="h-4 w-4 text-brand-600" />
-              <span>Simulador de WhatsApp, IG y Messenger</span>
-            </h2>
-            <p className="text-[13px] text-app-secondary">
-              Prueba el flujo omnicanal e inbox sin necesitar todavía una cuenta verificada de Meta
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className={labelClass}>Canal</label>
-                <select
-                  value={simChannel}
-                  onChange={(e) => setSimChannel(e.target.value as typeof simChannel)}
-                  className={inputClass}
+              {/* Advanced / Manual Meta configuration accordion */}
+              <div className="rounded-2xl border border-app-border bg-white">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedMeta((prev) => !prev)}
+                  aria-expanded={showAdvancedMeta}
+                  className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors hover:bg-app-raised/40"
                 >
-                  <option value="WHATSAPP">WhatsApp</option>
-                  <option value="INSTAGRAM">Instagram DM</option>
-                  <option value="MESSENGER">Messenger</option>
-                </select>
+                  <div>
+                    <div className="text-[15px] font-semibold text-app-ink">
+                      Configuración avanzada / manual (Webhook, Instagram DM y Messenger)
+                    </div>
+                    <div className="mt-0.5 text-[13px] text-app-secondary">
+                      Usa esta sección si necesitas conectar Instagram DM, Facebook Messenger o
+                      ingresar tokens de Meta manualmente
+                    </div>
+                  </div>
+                  <ChevronDown
+                    strokeWidth={1.75}
+                    className={`h-4 w-4 shrink-0 text-app-muted transition-transform duration-150 ${
+                      showAdvancedMeta ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {showAdvancedMeta && (
+                  <div className="space-y-6 border-t border-app-divider p-6">
+                    <div className="border-b border-app-divider pb-5">
+                      <h3 className="mb-3 text-[15px] font-semibold text-app-ink">
+                        Tu configuración de Webhook Meta
+                      </h3>
+                      <KeyValueList
+                        items={[
+                          {
+                            label: "Webhook unificado (Tenant)",
+                            value: (
+                              <span className="font-mono text-[13px] text-brand-700">
+                                {webhookUrl}
+                              </span>
+                            ),
+                          },
+                          {
+                            label: "Webhook global",
+                            value: (
+                              <span className="font-mono text-[13px] text-app-ink">
+                                {appUrl}/api/webhooks/meta
+                              </span>
+                            ),
+                          },
+                        ]}
+                      />
+                    </div>
+
+                    <div className="space-y-4">
+                      <h3 className="text-[15px] font-semibold text-app-ink">
+                        Configuración manual de canales Meta
+                      </h3>
+                      <div className="grid gap-5 lg:grid-cols-2">
+                        {channels
+                          .filter((c) => c.type !== "WEB")
+                          .map((ch) => (
+                            <ChannelConfigCard key={ch.id} channel={ch} onSave={saveChannel} />
+                          ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {metaSection === "templates" && (
+            <WhatsAppTemplatesPanel
+              tenantSlug={tenantSlug}
+              isWaConnected={isWaConnected}
+              initialWabaId={waChannel?.externalAccountId}
+              onWabaUpdated={async () => {
+                await loadData();
+              }}
+            />
+          )}
+
+          {metaSection === "simulator" && (
+            <form
+              onSubmit={runSimulator}
+              className="space-y-4 rounded-2xl border border-app-border bg-white p-6"
+            >
+              <h2 className="flex items-center gap-2 text-[16px] font-semibold text-app-ink">
+                <Send strokeWidth={1.75} className="h-4 w-4 text-brand-600" />
+                <span>Simulador de WhatsApp, IG y Messenger</span>
+              </h2>
+              <p className="text-[13px] text-app-secondary">
+                Prueba el flujo omnicanal e inbox sin necesitar todavía una cuenta verificada de Meta
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass}>Canal</label>
+                  <select
+                    value={simChannel}
+                    onChange={(e) => setSimChannel(e.target.value as typeof simChannel)}
+                    className={inputClass}
+                  >
+                    <option value="WHATSAPP">WhatsApp</option>
+                    <option value="INSTAGRAM">Instagram DM</option>
+                    <option value="MESSENGER">Messenger</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Nombre del cliente</label>
+                  <input
+                    type="text"
+                    value={simName}
+                    onChange={(e) => setSimName(e.target.value)}
+                    placeholder="Nombre cliente"
+                    className={inputClass}
+                  />
+                </div>
               </div>
               <div>
-                <label className={labelClass}>Nombre del cliente</label>
+                <label className={labelClass}>Mensaje entrante</label>
                 <input
                   type="text"
-                  value={simName}
-                  onChange={(e) => setSimName(e.target.value)}
-                  placeholder="Nombre cliente"
+                  value={simText}
+                  onChange={(e) => setSimText(e.target.value)}
                   className={inputClass}
                 />
               </div>
-            </div>
-            <div>
-              <label className={labelClass}>Mensaje entrante</label>
-              <input
-                type="text"
-                value={simText}
-                onChange={(e) => setSimText(e.target.value)}
-                className={inputClass}
-              />
-            </div>
-            <button type="submit" className={btnPrimary}>
-              Simular mensaje entrante
-            </button>
-            {simReply && (
-              <div className="whitespace-pre-wrap rounded-xl border border-app-border bg-app-raised/50 p-4 text-[13px] text-app-ink">
-                <div className="font-semibold text-app-secondary">Respuesta del agente</div>
-                <div className="mt-1.5 leading-relaxed">{simReply}</div>
-              </div>
-            )}
-          </form>
-
-          {/* Advanced / Manual Meta configuration accordion */}
-          <div className="rounded-2xl border border-app-border bg-white">
-            <button
-              type="button"
-              onClick={() => setShowAdvancedMeta((prev) => !prev)}
-              aria-expanded={showAdvancedMeta}
-              className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors hover:bg-app-raised/40"
-            >
-              <div>
-                <div className="text-[15px] font-semibold text-app-ink">
-                  Configuración avanzada / manual (Webhook, Instagram DM y Messenger)
+              <button type="submit" className={btnPrimary}>
+                Simular mensaje entrante
+              </button>
+              {simReply && (
+                <div className="whitespace-pre-wrap rounded-xl border border-app-border bg-app-raised/50 p-4 text-[13px] text-app-ink">
+                  <div className="font-semibold text-app-secondary">Respuesta del agente</div>
+                  <div className="mt-1.5 leading-relaxed">{simReply}</div>
                 </div>
-                <div className="mt-0.5 text-[13px] text-app-secondary">
-                  Usa esta sección si necesitas conectar Instagram DM, Facebook Messenger o ingresar
-                  tokens de Meta manualmente
-                </div>
-              </div>
-              <ChevronDown
-                strokeWidth={1.75}
-                className={`h-4 w-4 shrink-0 text-app-muted transition-transform duration-150 ${
-                  showAdvancedMeta ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {showAdvancedMeta && (
-              <div className="space-y-6 border-t border-app-divider p-6">
-                <div className="border-b border-app-divider pb-5">
-                  <h3 className="mb-3 text-[15px] font-semibold text-app-ink">
-                    Tu configuración de Webhook Meta
-                  </h3>
-                  <KeyValueList
-                    items={[
-                      {
-                        label: "Webhook unificado (Tenant)",
-                        value: (
-                          <span className="font-mono text-[13px] text-brand-700">
-                            {webhookUrl}
-                          </span>
-                        ),
-                      },
-                      {
-                        label: "Webhook global",
-                        value: (
-                          <span className="font-mono text-[13px] text-app-ink">
-                            {appUrl}/api/webhooks/meta
-                          </span>
-                        ),
-                      },
-                    ]}
-                  />
-                </div>
-
-                <div className="space-y-4">
-                  <h3 className="text-[15px] font-semibold text-app-ink">
-                    Configuración manual de canales Meta
-                  </h3>
-                  <div className="grid gap-5 lg:grid-cols-2">
-                    {channels
-                      .filter((c) => c.type !== "WEB")
-                      .map((ch) => (
-                        <ChannelConfigCard key={ch.id} channel={ch} onSave={saveChannel} />
-                      ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+              )}
+            </form>
+          )}
         </div>
       )}
 

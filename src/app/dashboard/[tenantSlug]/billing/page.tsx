@@ -661,11 +661,23 @@ export default function BillingPage() {
     },
   ];
 
+  const headerByTab = {
+    overview: {
+      title: "Plan y consumo",
+      subtitle: "Administra tu prueba o suscripción con Stripe y revisa tus cuotas mensuales",
+    },
+    history: {
+      title: "Historial de pagos",
+      subtitle: "Consulta eventos de facturación y movimientos de tu suscripción",
+    },
+  } as const;
+  const currentHeader = headerByTab[activeTab];
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Plan y facturación"
-        subtitle="Administra tu prueba o suscripción con Stripe y revisa tus cuotas mensuales"
+        title={currentHeader.title}
+        subtitle={currentHeader.subtitle}
         action={
           <StatusBadge tone="neutral">
             <ShieldCheck strokeWidth={1.75} className="h-3.5 w-3.5 text-brand-600" />
@@ -681,6 +693,7 @@ export default function BillingPage() {
         ]}
         activeTab={activeTab}
         onChange={handleTabChange}
+        className="lg:hidden"
       />
 
       {/* Trial / Expiration / Pending Downgrade Banners */}
