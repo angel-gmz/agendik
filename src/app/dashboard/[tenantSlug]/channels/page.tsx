@@ -19,6 +19,7 @@ import {
   MetaWhatsAppConnect,
   type MetaEmbeddedConfig,
 } from "@/components/MetaWhatsAppConnect";
+import { WhatsAppTemplatesPanel } from "@/components/WhatsAppTemplatesPanel";
 import {
   CalloutBanner,
   KeyValueList,
@@ -46,6 +47,7 @@ interface ChannelRow {
   type: "WEB" | "WHATSAPP" | "INSTAGRAM" | "MESSENGER";
   name: string;
   isActive: boolean;
+  externalAccountId?: string;
   phoneNumberId: string;
   pageId: string;
   webhookVerifyToken: string;
@@ -286,6 +288,7 @@ export default function ChannelsPage() {
         type: ch.type,
         name: ch.name,
         isActive: ch.isActive,
+        externalAccountId: ch.externalAccountId,
         phoneNumberId: ch.phoneNumberId,
         pageId: ch.pageId,
         webhookVerifyToken: ch.webhookVerifyToken,
@@ -536,6 +539,15 @@ export default function ChannelsPage() {
                 : undefined
             }
             onConnected={async () => {
+              await loadData();
+            }}
+          />
+
+          <WhatsAppTemplatesPanel
+            tenantSlug={tenantSlug}
+            isWaConnected={isWaConnected}
+            initialWabaId={waChannel?.externalAccountId}
+            onWabaUpdated={async () => {
               await loadData();
             }}
           />
@@ -878,6 +890,10 @@ function ChannelConfigCard({
   const [state, setState] = useState(channel);
   const [token, setToken] = useState("");
 
+  useEffect(() => {
+    setState(channel);
+  }, [channel]);
+
   return (
     <div className="space-y-3.5 rounded-2xl border border-app-border bg-white p-5">
       <div className="flex items-center justify-between">
@@ -930,6 +946,15 @@ function ChannelConfigCard({
         onChange={(e) => setToken(e.target.value)}
         className={`${inputClass} font-mono text-[13px]`}
       />
+      {state.type === "WHATSAPP" && (
+        <input
+          type="text"
+          placeholder="WABA ID (WhatsApp Business Account ID)"
+          value={state.externalAccountId || ""}
+          onChange={(e) => setState({ ...state, externalAccountId: e.target.value })}
+          className={`${inputClass} font-mono text-[13px]`}
+        />
+      )}
       <button
         type="button"
         onClick={() => {

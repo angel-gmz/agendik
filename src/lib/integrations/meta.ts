@@ -252,6 +252,16 @@ export async function registerWhatsAppPhoneNumber(
   }
 }
 
+function normalizeWhatsAppRecipient(raw: string): string {
+  const digits = raw.replace(/[^0-9]/g, "");
+  // Mexico mobile numbers arrive from Meta webhooks as 521XXXXXXXXXX (13 digits),
+  // while WhatsApp Cloud API / test allowlists expect 52XXXXXXXXXX (12 digits).
+  if (/^521\d{10}$/.test(digits)) {
+    return `52${digits.slice(3)}`;
+  }
+  return digits;
+}
+
 export async function sendWhatsAppText(params: {
   connection: ChannelConnection;
   to: string;
@@ -275,7 +285,7 @@ export async function sendWhatsAppText(params: {
         },
         body: JSON.stringify({
           messaging_product: "whatsapp",
-          to: params.to.replace(/[^0-9]/g, ""),
+          to: normalizeWhatsAppRecipient(params.to),
           type: "text",
           text: { body: params.text },
         }),
@@ -332,7 +342,7 @@ export async function sendWhatsAppTemplate(params: {
         },
         body: JSON.stringify({
           messaging_product: "whatsapp",
-          to: params.to.replace(/[^0-9]/g, ""),
+          to: normalizeWhatsAppRecipient(params.to),
           type: "template",
           template: {
             name: params.templateName,
@@ -422,4 +432,213 @@ export async function dispatchChannelOutbound(params: {
     recipientId: params.recipientId,
     text: params.text,
   });
+}
+
+export interface WhatsAppTemplateItem {
+  id: string;
+  name: string;
+  status: string;
+  category: string;
+  language: string;
+  bodyText: string;
+}
+
+function parseMetaGraphError(rawText: string, fallback: string): string {
+  try {
+    const parsed = JSON.parse(rawText) as {
+      error?: { error_user_msg?: string; message?: string };
+    };
+    return parsed?.error?.error_user_msg || parsed?.error?.message || rawText || fallback;
+  } catch {
+    return rawText || fallback;
+  }
+}
+
+export async function listWhatsAppTemplates(params: {
+  connection: ChannelConnection;
+  wabaId?: string;
+}): Promise<{ ok: boolean; templates: WhatsAppTemplateItem[]; error?: string }> {
+  const token = decryptSecret(params.connection.accessTokenEncrypted);
+  const wabaId = (params.wabaId || params.connection.externalAccountId || "").trim();
+
+  if (!token) {
+    return { ok: false, templates: [], error: "Token de acceso de WhatsApp no configurado." };
+  }
+  if (!wabaId) {
+    return { ok: false, templates: [], error: "WABA ID no configurado." };
+  }
+
+  try {
+    const res = await fetch(
+      `${GRAPH_BASE}/${encodeURIComponent(wabaId)}/message_templates?fields=id,name,status,category,language,components&limit=50`,
+      {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      }
+    );
+
+    if (!res.ok) {
+      const raw = await res.text();
+      return {
+        ok: false,
+        templates: [],
+        error: parseMetaGraphError(raw, "No se pudieron obtener las plantillas de WhatsApp."),
+      };
+    }
+
+    const json = (await res.json()) as {
+      data?: Array<{
+        id?: string;
+        name?: string;
+        status?: string;
+        category?: string;
+        language?: string;
+        components?: Array<{ type?: string; text?: string }>;
+      }>;
+    };
+
+    const templates: WhatsAppTemplateItem[] = (json.data || []).map((item) => {
+      const bodyComp = item.components?.find((c) => String(c.type || "").toUpperCase() === "BODY");
+      return {
+        id: String(item.id || ""),
+        name: String(item.name || ""),
+        status: String(item.status || "UNKNOWN"),
+        category: String(item.category || ""),
+        language: String(item.language || ""),
+        bodyText: String(bodyComp?.text || ""),
+      };
+    });
+
+    return { ok: true, templates };
+  } catch (err) {
+    return {
+      ok: false,
+      templates: [],
+      error: err instanceof Error ? err.message : "Error de red con Meta Graph API.",
+    };
+  }
+}
+
+export async function createWhatsAppTemplate(params: {
+  connection: ChannelConnection;
+  wabaId?: string;
+  name: string;
+  category: "UTILITY" | "MARKETING" | "AUTHENTICATION";
+  language: string;
+  bodyText: string;
+  exampleValues?: string[];
+}): Promise<{
+  ok: boolean;
+  id?: string;
+  name?: string;
+  status?: string;
+  category?: string;
+  language?: string;
+  error?: string;
+}> {
+  const token = decryptSecret(params.connection.accessTokenEncrypted);
+  const wabaId = (params.wabaId || params.connection.externalAccountId || "").trim();
+
+  if (!token) {
+    return { ok: false, error: "Token de acceso de WhatsApp no configurado." };
+  }
+  if (!wabaId) {
+    return { ok: false, error: "WABA ID no configurado." };
+  }
+
+  const normalizedName = params.name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+
+  if (!normalizedName || !/^[a-z0-9_]+$/.test(normalizedName)) {
+    return {
+      ok: false,
+      error: "El nombre de la plantilla debe contener solo minúsculas, números y guiones bajos.",
+    };
+  }
+
+  const bodyText = params.bodyText.trim();
+  if (!bodyText) {
+    return { ok: false, error: "El cuerpo del mensaje es obligatorio." };
+  }
+
+  let maxPlaceholder = 0;
+  const regex = /\{\{(\d+)\}\}/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(bodyText)) !== null) {
+    const idx = Number(match[1]);
+    if (Number.isFinite(idx) && idx > maxPlaceholder) {
+      maxPlaceholder = idx;
+    }
+  }
+
+  const example =
+    maxPlaceholder > 0
+      ? {
+          body_text: [
+            Array.from({ length: maxPlaceholder }, (_, i) => {
+              const val = params.exampleValues?.[i]?.trim();
+              return val || `Ejemplo ${i + 1}`;
+            }),
+          ],
+        }
+      : undefined;
+
+  const language = params.language.trim() || "es_MX";
+
+  try {
+    const res = await fetch(
+      `${GRAPH_BASE}/${encodeURIComponent(wabaId)}/message_templates`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: normalizedName,
+          language,
+          category: params.category,
+          components: [
+            {
+              type: "BODY",
+              text: bodyText,
+              ...(example ? { example } : {}),
+            },
+          ],
+        }),
+      }
+    );
+
+    if (!res.ok) {
+      const raw = await res.text();
+      return {
+        ok: false,
+        error: parseMetaGraphError(raw, "No se pudo crear la plantilla en Meta."),
+      };
+    }
+
+    const json = (await res.json()) as {
+      id?: string;
+      status?: string;
+      category?: string;
+    };
+
+    return {
+      ok: true,
+      id: json.id ? String(json.id) : undefined,
+      name: normalizedName,
+      status: json.status ? String(json.status) : "PENDING",
+      category: json.category ? String(json.category) : params.category,
+      language,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Error de red con Meta Graph API.",
+    };
+  }
 }
