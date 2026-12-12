@@ -1,5 +1,12 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { processDueAppointmentReminders } from "@/lib/notifications";
+
+function safeCompareSecret(provided: string, expected: string): boolean {
+  const a = crypto.createHash("sha256").update(provided, "utf8").digest();
+  const b = crypto.createHash("sha256").update(expected, "utf8").digest();
+  return crypto.timingSafeEqual(a, b);
+}
 
 export async function POST(request: NextRequest) {
   const configuredSecret = process.env.CRON_SECRET?.trim();
@@ -10,8 +17,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const secret = request.headers.get("x-cron-secret") || request.nextUrl.searchParams.get("secret");
-  if (configuredSecret && secret !== configuredSecret) {
+  const secret = request.headers.get("x-cron-secret")?.trim() || "";
+  if (configuredSecret && (!secret || !safeCompareSecret(secret, configuredSecret))) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 

@@ -49,7 +49,7 @@ export default async function PublicTenantChatPage({
     : null;
 
   return (
-    <div className="min-h-[100dvh] bg-warm-bg sm:px-4 sm:py-6">
+    <div className="min-h-[100dvh] bg-app-rail dark:bg-app-bg sm:px-4 sm:py-6">
       {demoStructuredData && (
         <script
           type="application/ld+json"
@@ -57,7 +57,7 @@ export default async function PublicTenantChatPage({
         />
       )}
       {isDemo && (
-        <div className="mx-auto mb-4 max-w-3xl rounded-2xl border border-app-border bg-white px-5 py-4">
+        <div className="mx-auto mb-4 max-w-2xl rounded-2xl border border-app-border bg-app-card px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h1 className="text-[18px] font-semibold text-app-ink">
               Demo en vivo: Recepcionista con IA para clínica

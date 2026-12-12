@@ -8,6 +8,8 @@ import {
 } from "@/lib/ai/rag";
 import { DocumentSourceType } from "@prisma/client";
 
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ tenantSlug: string }> }
@@ -67,6 +69,12 @@ export async function POST(
       const title = String(formData.get("title") || file?.name || "Documento");
       if (!file) {
         return NextResponse.json({ error: "Archivo requerido" }, { status: 400 });
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        return NextResponse.json(
+          { error: "El archivo supera el límite máximo de 10 MB." },
+          { status: 413 }
+        );
       }
 
       const docCount = await prisma.knowledgeDocument.count({ where: { tenantId: tenant.id } });

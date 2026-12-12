@@ -177,6 +177,20 @@ export async function PATCH(
   context: { params: Promise<{ tenantSlug: string }> }
 ) {
   const { tenantSlug } = await context.params;
+
+  const ip = getClientIp(request);
+  const rl = await checkRateLimit({
+    key: `public_chat_patch:${tenantSlug}:${ip}`,
+    limit: 15,
+    windowSeconds: 60,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Demasiadas solicitudes. Espera un momento e intenta de nuevo." },
+      { status: 429 }
+    );
+  }
+
   const tenant = await prisma.tenant.findUnique({
     where: { slug: tenantSlug, isActive: true },
   });

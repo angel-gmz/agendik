@@ -8,11 +8,25 @@ interface Bucket {
 const memoryStore = new Map<string, Bucket>();
 
 export function getClientIp(request: NextRequest): string {
+  const cfIp = request.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) {
+    return cfIp;
+  }
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) {
+    return realIp;
+  }
   const xff = request.headers.get("x-forwarded-for");
   if (xff) {
-    return xff.split(",")[0].trim();
+    const ips = xff
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (ips.length > 0) {
+      return ips[ips.length - 1];
+    }
   }
-  return request.headers.get("x-real-ip")?.trim() || "127.0.0.1";
+  return "127.0.0.1";
 }
 
 export interface RateLimitResult {

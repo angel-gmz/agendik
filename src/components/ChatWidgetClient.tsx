@@ -14,6 +14,8 @@ import {
   Calendar,
   Star,
 } from "lucide-react";
+import { AtendikMark } from "./AtendikLogo";
+import { ThemeToggle } from "./ThemeToggle";
 
 interface ChatMessage {
   id: string;
@@ -400,8 +402,10 @@ export default function ChatWidgetClient({
     );
   }
 
-  const accent = tenant.primaryColor || "#0f766e";
+  const accent = tenant.primaryColor || "#1d734c";
   const accentText = getContrastTextColor(accent);
+  const showTenantSubtitle =
+    tenant.name.trim().toLowerCase() !== tenant.agentName.trim().toLowerCase();
   const hasUserMessages = messages.some((m) => m.role === "USER");
   const quickPrompts =
     tenant.widgetConfig?.quickPrompts && tenant.widgetConfig.quickPrompts.length > 0
@@ -417,42 +421,51 @@ export default function ChatWidgetClient({
           ? "h-full w-full"
           : embedded
           ? "h-[100dvh] w-full"
-          : "mx-auto h-[100dvh] w-full max-w-2xl overflow-hidden sm:h-[calc(100dvh-3rem)] sm:rounded-2xl sm:border sm:border-app-border sm:shadow-[0_8px_24px_rgba(0,0,0,0.06)]"
+          : "mx-auto h-[100dvh] w-full max-w-2xl overflow-hidden sm:h-[calc(100dvh-3rem)] sm:rounded-2xl sm:border sm:border-app-border sm:shadow-[0_12px_32px_rgba(17,24,39,0.06)]"
       }`}
     >
+      {/* Top accent strip */}
+      <div className="h-[3px] w-full shrink-0" style={{ backgroundColor: accent }} />
+
       {/* Header */}
-      <div
-        className="flex items-center justify-between px-4 py-3.5 sm:px-5"
-        style={{ backgroundColor: accent, color: accentText }}
-      >
+      <div className="flex items-center justify-between border-b border-app-border bg-app-card px-4 py-3.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+          <div
+            className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+            style={{ backgroundColor: accent, color: accentText }}
+          >
             <Bot strokeWidth={1.5} className="h-4 w-4" />
-            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-400" />
+            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-app-card bg-emerald-400" />
           </div>
           <div className="min-w-0">
-            <div className="truncate text-sm font-medium leading-tight">{tenant.agentName}</div>
-            <div className="truncate text-xs opacity-85">{tenant.name}</div>
+            <div className="truncate text-[15px] font-semibold leading-tight tracking-[-0.015em] text-app-ink">
+              {tenant.agentName}
+            </div>
+            <div className="truncate text-xs text-app-muted">
+              {showTenantSubtitle ? tenant.name : "Asistente virtual"}
+            </div>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5">
           {status === "HUMAN_HANDOFF" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-400/25 px-2 py-1 font-mono text-[11px]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-mono text-[11px] font-medium text-amber-800 dark:border-amber-500/30">
               <Headphones strokeWidth={1.5} className="h-3 w-3" />
               <span>Humano</span>
             </span>
           ) : status === "RESOLVED" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-400/25 px-2 py-1 font-mono text-[11px]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-200/80 bg-brand-50 px-2.5 py-1 font-mono text-[11px] font-medium text-brand-700">
               <CheckCircle2 strokeWidth={1.5} className="h-3 w-3" />
               <span>Resuelto</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-white/15 px-2 py-1 font-mono text-[11px]">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-200/80 bg-brand-50 px-2.5 py-1 font-mono text-[11px] font-medium text-brand-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               <span>En línea</span>
             </span>
           )}
+
+          {!embedded && !fillContainer && <ThemeToggle variant="icon" className="h-8 w-8" />}
 
           {hasUserMessages && (
             <button
@@ -460,7 +473,7 @@ export default function ChatWidgetClient({
               onClick={handleResetConversation}
               title="Reiniciar conversación"
               aria-label="Reiniciar conversación"
-              className="rounded-lg p-1.5 transition-colors duration-150 ease-unslop hover:bg-white/15"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-app-secondary transition-colors duration-150 ease-unslop hover:bg-app-raised hover:text-app-ink"
             >
               <RotateCcw strokeWidth={1.5} className="h-4 w-4" />
             </button>
@@ -478,7 +491,7 @@ export default function ChatWidgetClient({
               }}
               title="Cerrar chat"
               aria-label="Cerrar chat"
-              className="rounded-lg p-1.5 transition-colors duration-150 ease-unslop hover:bg-white/15"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-app-secondary transition-colors duration-150 ease-unslop hover:bg-app-raised hover:text-app-ink"
             >
               <X strokeWidth={1.5} className="h-4 w-4" />
             </button>
@@ -488,7 +501,7 @@ export default function ChatWidgetClient({
 
       {/* Persistent status banners */}
       {status === "HUMAN_HANDOFF" && (
-        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-500/30">
           <div className="flex items-center gap-2 font-medium">
             <Headphones strokeWidth={1.5} className="h-3.5 w-3.5 shrink-0 text-amber-700" />
             <span>Un asesor humano está revisando tu caso. Puedes seguir escribiendo aquí.</span>
@@ -500,14 +513,14 @@ export default function ChatWidgetClient({
                 value={leadName}
                 onChange={(e) => setLeadName(e.target.value)}
                 placeholder="Tu nombre"
-                className="h-8 rounded-lg border border-amber-300 bg-white px-2.5 text-xs text-app-ink focus:outline-none"
+                className="h-8 rounded-lg border border-amber-300 bg-white px-2.5 text-xs text-app-ink focus:outline-none dark:border-amber-500/30"
               />
               <input
                 type="email"
                 value={leadEmail}
                 onChange={(e) => setLeadEmail(e.target.value)}
                 placeholder="Tu correo"
-                className="h-8 rounded-lg border border-amber-300 bg-white px-2.5 text-xs text-app-ink focus:outline-none"
+                className="h-8 rounded-lg border border-amber-300 bg-white px-2.5 text-xs text-app-ink focus:outline-none dark:border-amber-500/30"
               />
               <div className="flex gap-1.5">
                 <input
@@ -515,7 +528,7 @@ export default function ChatWidgetClient({
                   value={leadPhone}
                   onChange={(e) => setLeadPhone(e.target.value)}
                   placeholder="Teléfono"
-                  className="h-8 w-full rounded-lg border border-amber-300 bg-white px-2.5 text-xs text-app-ink focus:outline-none"
+                  className="h-8 w-full rounded-lg border border-amber-300 bg-white px-2.5 text-xs text-app-ink focus:outline-none dark:border-amber-500/30"
                 />
                 <button
                   type="submit"
@@ -532,13 +545,19 @@ export default function ChatWidgetClient({
 
       {/* Quick prompts (collapsed once conversation starts) */}
       {!hasUserMessages && (
-        <div className="flex gap-2 overflow-x-auto border-b border-app-border bg-app-bg px-4 py-2.5">
+        <div
+          className={
+            embedded
+              ? "no-scrollbar flex gap-2 overflow-x-auto border-b border-app-divider bg-app-card px-4 py-2.5"
+              : "flex flex-wrap gap-2 border-b border-app-divider bg-app-card px-4 py-2.5 sm:px-5"
+          }
+        >
           {quickPrompts.map((q) => (
             <button
               key={q}
               type="button"
               onClick={() => sendMessage(q)}
-              className="shrink-0 rounded-lg border border-app-border bg-app-card px-3 py-1.5 text-xs font-medium text-app-secondary transition-colors duration-150 ease-unslop hover:border-brand-600/40 hover:text-app-ink"
+              className="shrink-0 rounded-full border border-app-border bg-app-bg px-3.5 py-1.5 text-xs font-medium text-app-secondary transition-colors duration-150 ease-unslop hover:border-brand-500/50 hover:bg-brand-50/60 hover:text-app-ink"
             >
               {q}
             </button>
@@ -550,27 +569,33 @@ export default function ChatWidgetClient({
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 space-y-3 overflow-y-auto bg-app-bg p-4"
+        className="flex-1 space-y-3.5 overflow-y-auto bg-[#f8fbf9] p-4 dark:bg-app-bg sm:p-5"
       >
         {/* Contextual welcome card */}
         {!hasUserMessages && (tenant.description || showServices) && (
-          <div className="rounded-xl border border-app-border bg-app-card p-4">
+          <div className="rounded-2xl border border-app-border bg-app-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
             {tenant.description && (
               <p className="text-xs leading-relaxed text-app-secondary">{tenant.description}</p>
             )}
             {showServices && (
-              <div className="mt-3">
+              <div className={tenant.description ? "mt-3" : ""}>
                 <div className="mb-2 flex items-center gap-1.5 text-xs text-app-muted">
                   <Calendar strokeWidth={1.5} className="h-3.5 w-3.5" />
                   <span>Servicios disponibles</span>
                 </div>
-                <div className="flex gap-2 overflow-x-auto pb-1">
+                <div
+                  className={
+                    embedded
+                      ? "no-scrollbar flex gap-2 overflow-x-auto pb-1"
+                      : "flex flex-wrap gap-2"
+                  }
+                >
                   {tenant.services.slice(0, 5).map((s) => (
                     <button
                       key={s.id}
                       type="button"
                       onClick={() => sendMessage(`Quiero agendar ${s.name}`)}
-                      className="shrink-0 rounded-lg border border-app-border bg-app-bg px-3 py-2 text-left transition-colors duration-150 ease-unslop hover:border-brand-600/40 hover:bg-app-card"
+                      className="shrink-0 rounded-xl border border-app-border bg-app-bg/70 px-3.5 py-2.5 text-left transition-colors duration-150 ease-unslop hover:border-brand-500/50 hover:bg-brand-50/40"
                     >
                       <div className="text-xs font-medium text-app-ink">{s.name}</div>
                       <div className="mt-0.5 font-mono text-[11px] tabular-nums text-app-muted">
@@ -596,7 +621,7 @@ export default function ChatWidgetClient({
             return (
               <div
                 key={m.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"
+                className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-500/30"
               >
                 <div className="flex items-center gap-2">
                   <AlertCircle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
@@ -622,7 +647,7 @@ export default function ChatWidgetClient({
             >
               {!isUser && (
                 <div
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
                     isHuman ? "bg-neutral-900 text-white" : ""
                   }`}
                   style={!isHuman ? { backgroundColor: accent, color: accentText } : undefined}
@@ -635,12 +660,12 @@ export default function ChatWidgetClient({
                 </div>
               )}
               <div
-                className={`max-w-[82%] rounded-xl px-4 py-2.5 text-sm leading-relaxed ${
+                className={`max-w-[82%] px-4 py-3 text-[14px] leading-relaxed ${
                   isUser
-                    ? "rounded-br-sm"
+                    ? "rounded-2xl rounded-tr-md shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
                     : isHuman
-                    ? "rounded-bl-sm border border-amber-200 bg-amber-50 text-app-ink"
-                    : "rounded-bl-sm border border-app-border bg-app-card text-app-ink"
+                    ? "rounded-2xl rounded-tl-md border border-amber-200/80 bg-amber-50 text-app-ink dark:border-amber-500/30"
+                    : "rounded-2xl rounded-tl-md border border-app-border bg-app-card text-app-ink shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
                 }`}
                 style={isUser ? { backgroundColor: accent, color: accentText } : undefined}
               >
@@ -661,7 +686,7 @@ export default function ChatWidgetClient({
                 )}
               </div>
               {isUser && (
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-app-border bg-app-card text-app-muted">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-app-border bg-app-card text-app-muted">
                   <User strokeWidth={1.5} className="h-3.5 w-3.5" />
                 </div>
               )}
@@ -679,18 +704,18 @@ export default function ChatWidgetClient({
 
       {/* Resolved bar or Input */}
       {status === "RESOLVED" ? (
-        <div className="border-t border-emerald-200 bg-emerald-50 px-4 py-3 text-center">
-          <div className="text-xs font-medium text-emerald-900">
+        <div className="border-t border-brand-200/80 bg-brand-50 px-4 py-3 text-center dark:border-brand-200/40">
+          <div className="text-xs font-medium text-brand-900">
             Esta conversación fue marcada como resuelta
           </div>
           <div className="mt-2 flex items-center justify-center gap-1">
             {ratingSent ? (
-              <span className="font-mono text-xs text-emerald-800">
+              <span className="font-mono text-xs text-brand-800">
                 Gracias por calificar con {ratingSent}/5
               </span>
             ) : (
               <>
-                <span className="mr-1 text-xs text-emerald-800">¿Cómo te atendimos?</span>
+                <span className="mr-1 text-xs text-brand-800">¿Cómo te atendimos?</span>
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
@@ -708,7 +733,7 @@ export default function ChatWidgetClient({
           <button
             type="button"
             onClick={handleResetConversation}
-            className="mt-2.5 inline-flex h-8 items-center gap-1.5 rounded-lg px-4 text-xs font-medium transition-opacity duration-150 ease-unslop hover:opacity-90"
+            className="mt-2.5 inline-flex h-8 items-center gap-1.5 rounded-full px-4 text-xs font-medium transition-opacity duration-150 ease-unslop hover:opacity-90"
             style={{ backgroundColor: accent, color: accentText }}
           >
             <RotateCcw strokeWidth={1.5} className="h-3.5 w-3.5" />
@@ -716,37 +741,55 @@ export default function ChatWidgetClient({
           </button>
         </div>
       ) : (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            sendMessage();
-          }}
-          className="flex items-end gap-2 border-t border-app-border bg-app-card p-3"
-        >
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                sendMessage();
-              }
+        <div className="border-t border-app-border bg-app-card px-3.5 py-3 sm:px-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendMessage();
             }}
-            placeholder="Escribe tu duda o pide agendar una cita"
-            className="max-h-28 flex-1 resize-none rounded-lg border border-app-border bg-app-bg px-3 py-2 text-sm text-app-ink transition-colors duration-150 ease-unslop focus:border-brand-600 focus:bg-app-card focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={sending || !input.trim()}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-opacity duration-150 ease-unslop hover:opacity-90 disabled:opacity-50"
-            style={{ backgroundColor: accent, color: accentText }}
-            aria-label="Enviar mensaje"
+            className="flex items-end gap-2 rounded-2xl border border-app-border bg-app-bg px-3 py-2 transition-colors duration-150 ease-unslop focus-within:border-brand-600 focus-within:bg-app-card focus-within:ring-2 focus-within:ring-brand-500/15"
           >
-            <Send strokeWidth={1.5} className="h-4 w-4" />
-          </button>
-        </form>
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  sendMessage();
+                }
+              }}
+              placeholder="Escribe tu duda o pide agendar una cita"
+              className="max-h-28 flex-1 resize-none !border-0 !bg-transparent px-1 py-1 text-sm text-app-ink placeholder:text-app-muted focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={sending || !input.trim()}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-[opacity,transform] duration-150 ease-unslop hover:opacity-90 active:scale-95 disabled:opacity-40"
+              style={{ backgroundColor: accent, color: accentText }}
+              aria-label="Enviar mensaje"
+            >
+              <Send strokeWidth={1.5} className="h-3.5 w-3.5" />
+            </button>
+          </form>
+          {!embedded && !fillContainer && (
+            <div className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-app-muted">
+              <AtendikMark variant="warm-green" shape="circle" className="h-3.5 w-3.5" />
+              <span>
+                Impulsado por{" "}
+                <a
+                  href="https://atendik.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-app-secondary hover:text-app-ink"
+                >
+                  Atendik
+                </a>
+              </span>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

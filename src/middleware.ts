@@ -4,6 +4,7 @@ import { extractSubdomain } from "./lib/subdomain";
 const SESSION_COOKIE_NAME = "agenteia_session";
 const NO_STORE_CACHE_CONTROL = "private, no-store, no-cache, must-revalidate, max-age=0";
 
+const MAX_DOMAIN_CACHE_ENTRIES = 500;
 const domainCache = new Map<string, { slug: string | null; expiresAt: number }>();
 
 function isProtectedPath(pathname: string): boolean {
@@ -60,6 +61,16 @@ async function resolveCustomDomainSlug(
     if (!res.ok) return null;
     const data = (await res.json()) as { slug?: string | null };
     const slug = data.slug || null;
+    if (domainCache.size >= MAX_DOMAIN_CACHE_ENTRIES) {
+      const now = Date.now();
+      for (const [key, entry] of domainCache.entries()) {
+        if (entry.expiresAt <= now) domainCache.delete(key);
+      }
+      if (domainCache.size >= MAX_DOMAIN_CACHE_ENTRIES) {
+        const oldestKey = domainCache.keys().next().value;
+        if (oldestKey !== undefined) domainCache.delete(oldestKey);
+      }
+    }
     domainCache.set(hostWithoutPort, { slug, expiresAt: Date.now() + 60_000 });
     return slug;
   } catch {

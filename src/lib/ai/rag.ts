@@ -23,16 +23,28 @@ function isPrivateOrReservedIp(ip: string): boolean {
   }
   if (net.isIPv6(ip)) {
     const lower = ip.toLowerCase();
+    if (lower.startsWith("::ffff:")) {
+      const mapped = lower.slice("::ffff:".length);
+      if (net.isIPv4(mapped)) {
+        return isPrivateOrReservedIp(mapped);
+      }
+      const hexParts = mapped.split(":");
+      if (hexParts.length === 2) {
+        const hi = parseInt(hexParts[0], 16);
+        const lo = parseInt(hexParts[1], 16);
+        if (!Number.isNaN(hi) && !Number.isNaN(lo)) {
+          const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+          return isPrivateOrReservedIp(ipv4);
+        }
+      }
+      return true;
+    }
     if (
       lower === "::1" ||
       lower === "::" ||
       lower.startsWith("fe80:") ||
       lower.startsWith("fc") ||
-      lower.startsWith("fd") ||
-      lower.startsWith("::ffff:127.") ||
-      lower.startsWith("::ffff:10.") ||
-      lower.startsWith("::ffff:192.168.") ||
-      lower.startsWith("::ffff:169.254.")
+      lower.startsWith("fd")
     ) {
       return true;
     }
@@ -115,6 +127,8 @@ export function chunkText(text: string, chunkSize = 800, overlap = 120): string[
   return chunks;
 }
 
+const MAX_URL_BYTES = 2 * 1024 * 1024; // 2 MB
+
 export async function extractTextFromUrl(url: string): Promise<string> {
   let currentUrl = await assertSafePublicUrl(url);
   let res: Response | null = null;
@@ -138,7 +152,38 @@ export async function extractTextFromUrl(url: string): Promise<string> {
   if (!res || !res.ok) {
     throw new Error(`No se pudo descargar la URL (${res?.status ?? "sin respuesta"})`);
   }
-  const html = await res.text();
+
+  const contentLength = Number(res.headers.get("content-length") || 0);
+  if (contentLength > MAX_URL_BYTES) {
+    throw new Error("La página excede el tamaño máximo permitido (2 MB)");
+  }
+
+  let html: string;
+  if (res.body) {
+    const reader = res.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_URL_BYTES) {
+          await reader.cancel().catch(() => {});
+          throw new Error("La página excede el tamaño máximo permitido (2 MB)");
+        }
+        chunks.push(value);
+      }
+    }
+    const merged = Buffer.concat(chunks);
+    html = merged.toString("utf8");
+  } else {
+    html = await res.text();
+    if (Buffer.byteLength(html, "utf8") > MAX_URL_BYTES) {
+      throw new Error("La página excede el tamaño máximo permitido (2 MB)");
+    }
+  }
+
   const $ = cheerio.load(html);
   $("script, style, nav, footer, noscript, iframe").remove();
   return $("body").text().replace(/\s+/g, " ").trim().slice(0, 50_000);

@@ -2,9 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import { AuthTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = getClientIp(request);
+    const rl = await checkRateLimit({
+      key: `auth_reset_password:${ip}`,
+      limit: 10,
+      windowSeconds: 60,
+    });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Demasiados intentos. Espera un minuto." },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
     const token = String(body.token || "").trim();
     const password = String(body.password || "");

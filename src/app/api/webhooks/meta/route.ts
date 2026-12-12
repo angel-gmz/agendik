@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { ChannelType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -14,6 +15,12 @@ export const dynamic = "force-dynamic";
  * Global Multi-Tenant Meta Webhook Verification (GET)
  * Configure a single webhook URL in Meta for Developers: https://atendik.com/api/webhooks/meta
  */
+function safeCompareToken(provided: string, expected: string): boolean {
+  const a = crypto.createHash("sha256").update(provided, "utf8").digest();
+  const b = crypto.createHash("sha256").update(expected, "utf8").digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
 export async function GET(request: NextRequest) {
   const mode = request.nextUrl.searchParams.get("hub.mode");
   const token = request.nextUrl.searchParams.get("hub.verify_token")?.trim() || "";
@@ -23,7 +30,7 @@ export async function GET(request: NextRequest) {
     process.env.META_WEBHOOK_VERIFY_TOKEN?.trim().replace(/^["']|["']$/g, "") || "";
 
   if (mode === "subscribe" && challenge && token) {
-    if (globalVerifyToken && token === globalVerifyToken) {
+    if (globalVerifyToken && safeCompareToken(token, globalVerifyToken)) {
       return new NextResponse(challenge, { status: 200 });
     }
 

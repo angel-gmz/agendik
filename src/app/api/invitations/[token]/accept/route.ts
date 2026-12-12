@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession, hashPassword, setSessionCookie, verifyPassword } from "@/lib/auth";
 import { canAddMemberOnAccept } from "@/lib/billing/entitlements";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function GET(
   _request: NextRequest,
@@ -51,6 +52,19 @@ export async function POST(
   context: { params: Promise<{ token: string }> }
 ) {
   try {
+    const ip = getClientIp(request);
+    const rl = await checkRateLimit({
+      key: `invite_accept:${ip}`,
+      limit: 10,
+      windowSeconds: 60,
+    });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Demasiados intentos. Espera un minuto." },
+        { status: 429 }
+      );
+    }
+
     const { token } = await context.params;
     const body = await request.json().catch(() => ({}));
 
