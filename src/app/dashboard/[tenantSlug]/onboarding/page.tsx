@@ -973,7 +973,7 @@ export default function OnboardingWizardPage() {
                   <div
                     className={`max-w-[82%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed ${
                       m.role === "user"
-                        ? "bg-app-ink text-white"
+                        ? "bg-app-ink text-white dark:bg-[#2a3847] dark:text-[#f1f5f9]"
                         : "border border-app-border bg-white text-app-ink"
                     }`}
                   >
@@ -1076,7 +1076,7 @@ export default function OnboardingWizardPage() {
               </Link>
               .
             </p>
-            <div className="mt-3 flex items-center gap-2 rounded-xl bg-app-ink p-3 font-mono text-[12px] text-emerald-300">
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-app-border bg-[#141a21] p-3 font-mono text-[12px] text-emerald-300 dark:border-[#2e3a47] dark:bg-[#0d1217]">
               <code className="flex-1 overflow-x-auto">{embedSnippet}</code>
               <button
                 type="button"

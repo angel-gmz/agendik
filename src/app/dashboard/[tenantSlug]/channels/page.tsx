@@ -482,7 +482,7 @@ export default function ChannelsPage() {
                 Pega este código antes de <code className="font-mono">&lt;/body&gt;</code> en tu
                 sitio web:
               </p>
-              <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-app-ink p-3.5 font-mono text-[12px] text-emerald-300">
+              <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-app-border bg-[#141a21] p-3.5 font-mono text-[12px] text-emerald-300 dark:border-[#2e3a47] dark:bg-[#0d1217]">
                 <code className="flex-1 overflow-x-auto">{embedSnippet}</code>
                 <button
                   type="button"

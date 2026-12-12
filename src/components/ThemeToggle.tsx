@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
-
-const THEME_STORAGE_KEY = "atendik-theme";
+import { getThemeStorageKey } from "@/lib/theme";
 
 export function ThemeToggle({
   variant = "pill",
@@ -12,6 +12,8 @@ export function ThemeToggle({
   variant?: "pill" | "icon";
   className?: string;
 }) {
+  const pathname = usePathname() || "/";
+  const storageKey = getThemeStorageKey(pathname);
   const [mounted, setMounted] = useState(false);
   const [isDark, setIsDark] = useState(false);
 
@@ -23,7 +25,7 @@ export function ThemeToggle({
     setMounted(true);
 
     const onStorage = (e: StorageEvent) => {
-      if (e.key === THEME_STORAGE_KEY) {
+      if (e.key === storageKey) {
         const nextDark = e.newValue === "dark";
         document.documentElement.classList.toggle("dark", nextDark);
         setIsDark(nextDark);
@@ -36,13 +38,13 @@ export function ThemeToggle({
       window.removeEventListener("atendik-theme-change", sync);
       window.removeEventListener("storage", onStorage);
     };
-  }, []);
+  }, [storageKey]);
 
   function toggleTheme() {
     const nextDark = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", nextDark);
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, nextDark ? "dark" : "light");
+      localStorage.setItem(storageKey, nextDark ? "dark" : "light");
     } catch {
       // Ignore storage errors in private browsing
     }

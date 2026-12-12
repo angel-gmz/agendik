@@ -594,7 +594,7 @@ export default function DashboardShell({
   }
 
   return (
-    <div className="flex min-h-screen bg-app-bg text-app-ink">
+    <div className="flex min-h-screen overflow-x-clip bg-app-bg text-app-ink">
       {/* Leftmost Icon Rail — sticky full-viewport height so Settings & Avatar are ALWAYS visible */}
       <aside className="sticky top-0 z-30 hidden h-screen w-[58px] shrink-0 flex-col items-center overflow-visible border-r border-app-railBorder bg-app-rail py-3.5 lg:flex">
         <Link
@@ -908,18 +908,18 @@ export default function DashboardShell({
       <div className="flex min-w-0 flex-1 flex-col bg-app-bg">
         {/* Top Utility Bar (Brevo minimal style) */}
         <header className="flex h-14 shrink-0 items-center justify-between gap-3 bg-app-bg px-4 lg:px-10">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             {/* Mobile menu trigger */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Abrir navegación"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-app-ink hover:bg-app-raised lg:hidden"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-app-ink hover:bg-app-raised lg:hidden"
             >
               <Menu strokeWidth={1.75} className="h-5 w-5" />
             </button>
-            <Link href={base} className="flex items-center gap-2 lg:hidden">
-              <AtendikMark variant="warm-green" shape="circle" className="h-6 w-6" />
+            <Link href={base} className="flex min-w-0 items-center gap-2 lg:hidden">
+              <AtendikMark variant="warm-green" shape="circle" className="h-6 w-6 shrink-0" />
               <span className="max-w-[140px] truncate text-[14px] font-semibold text-app-ink">
                 {currentTenant.name}
               </span>
@@ -971,7 +971,7 @@ export default function DashboardShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {isSuperAdmin && (
               <Link
                 href="/superadmin"
@@ -985,10 +985,11 @@ export default function DashboardShell({
             <Link
               href={`/chat/${currentTenant.slug}`}
               target="_blank"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-50 px-3.5 text-[13px] font-medium text-brand-700 transition-colors hover:bg-brand-100"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-50 px-2.5 text-[13px] font-medium text-brand-700 transition-colors hover:bg-brand-100 sm:px-3.5"
             >
               <Sparkles strokeWidth={1.7} className="h-3.5 w-3.5 text-brand-600" />
-              <span>Probar chat IA</span>
+              <span className="hidden sm:inline">Probar chat IA</span>
+              <span className="sm:hidden">Probar</span>
             </Link>
 
             <Link
@@ -1016,8 +1017,10 @@ export default function DashboardShell({
         </header>
 
         <main
-          className={`mx-auto w-full flex-1 px-4 pt-3 sm:px-6 lg:px-10 lg:pt-5 ${
-            isInboxRoute ? "max-w-[1440px] pb-6" : "max-w-[1280px] pb-12"
+          className={`mx-auto w-full flex-1 ${
+            isInboxRoute
+              ? "max-w-[1440px] px-0 pb-0 pt-0 lg:px-10 lg:pb-6 lg:pt-5"
+              : "max-w-[1280px] px-4 pb-12 pt-3 sm:px-6 lg:px-10 lg:pt-5"
           }`}
         >
           {children}

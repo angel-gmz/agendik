@@ -83,7 +83,7 @@ export function UnderlineTabs<T extends string = string>({
   return (
     <div
       role="tablist"
-      className={`no-scrollbar flex items-center gap-7 overflow-x-auto overflow-y-hidden border-b border-app-divider ${className}`}
+      className={`no-scrollbar flex items-center gap-5 overflow-x-auto overflow-y-hidden border-b border-app-divider sm:gap-7 ${className}`}
     >
       {tabs.map((tab) => {
         const active = tab.id === activeTab;

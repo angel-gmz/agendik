@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { getSiteUrl, SITE_NAME } from "@/lib/site-url";
+import { ThemeSync } from "@/components/ThemeSync";
 import "./globals.css";
 
 const inter = Inter({
@@ -68,7 +69,7 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var k="atendik-theme";var t=localStorage.getItem(k);var d=t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d){document.documentElement.classList.add("dark");}else{document.documentElement.classList.remove("dark");}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var p=window.location.pathname||"";var a=p==="/dashboard"||p.indexOf("/dashboard/")===0||p==="/superadmin"||p.indexOf("/superadmin/")===0;var k=a?"atendik-theme":"atendik-public-theme";var t=localStorage.getItem(k);var d=a?(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)):(t==="dark");if(d){document.documentElement.classList.add("dark");}else{document.documentElement.classList.remove("dark");}}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -85,7 +86,10 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen bg-app-bg font-sans text-app-ink antialiased">{children}</body>
+      <body className="min-h-screen bg-app-bg font-sans text-app-ink antialiased">
+        <ThemeSync />
+        {children}
+      </body>
     </html>
   );
 }
