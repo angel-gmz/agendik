@@ -37,6 +37,7 @@ services:
       - 'traefik.http.routers.atendik-wildcard.rule=HostRegexp(`^[a-z0-9-]+\.atendik\.com$$`)'
       - "traefik.http.routers.atendik-wildcard.entrypoints=websecure"
       - "traefik.http.routers.atendik-wildcard.tls=true"
+      - "traefik.http.routers.atendik-wildcard.service=atendik-wildcard"
       - "traefik.http.services.atendik-wildcard.loadbalancer.server.port=3000"
     environment:
       NODE_ENV: production
