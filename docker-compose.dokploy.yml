@@ -31,6 +31,13 @@ services:
     networks:
       - default
       - dokploy-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - 'traefik.http.routers.atendik-wildcard.rule=HostRegexp(`^[a-z0-9-]+\.atendik\.com$$`)'
+      - "traefik.http.routers.atendik-wildcard.entrypoints=websecure"
+      - "traefik.http.routers.atendik-wildcard.tls=true"
+      - "traefik.http.services.atendik-wildcard.loadbalancer.server.port=3000"
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-agente_ia}?schema=public&connection_limit=15&pool_timeout=15
