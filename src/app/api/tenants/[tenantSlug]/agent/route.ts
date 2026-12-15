@@ -64,6 +64,7 @@ export async function GET(
             tone: config.tone,
             greetingMessage: config.greetingMessage,
             handoffMessage: config.handoffMessage,
+            offlineHandoffMessage: config.offlineHandoffMessage,
             provider: effectiveProvider,
             model: effectiveModel,
             temperature: config.temperature,
@@ -244,6 +245,9 @@ export async function PUT(
           tone: ac.tone || "profesional",
           greetingMessage: ac.greetingMessage || "¡Hola!",
           handoffMessage: ac.handoffMessage || "Te transfiero con un asesor.",
+          ...(ac.offlineHandoffMessage !== undefined
+            ? { offlineHandoffMessage: ac.offlineHandoffMessage }
+            : {}),
           provider: nextProvider,
           model: nextModel,
           temperature: Number(ac.temperature ?? 0.3),
@@ -257,6 +261,9 @@ export async function PUT(
           tone: ac.tone,
           greetingMessage: ac.greetingMessage,
           handoffMessage: ac.handoffMessage,
+          ...(ac.offlineHandoffMessage !== undefined
+            ? { offlineHandoffMessage: ac.offlineHandoffMessage }
+            : {}),
           provider: nextProvider,
           model: nextModel,
           temperature: Number(ac.temperature ?? 0.3),

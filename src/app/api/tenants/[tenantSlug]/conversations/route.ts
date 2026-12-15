@@ -11,16 +11,25 @@ export async function GET(
 ) {
   try {
     const { tenantSlug } = await context.params;
-    const { tenant } = await requireTenantAccess(tenantSlug);
+    const { tenant, session } = await requireTenantAccess(tenantSlug);
 
     const channel = request.nextUrl.searchParams.get("channel") as ChannelType | null;
     const status = request.nextUrl.searchParams.get("status") as ConversationStatus | null;
+    const assignment = request.nextUrl.searchParams.get("assignment");
+
+    const assignmentWhere =
+      assignment === "mine"
+        ? { assignedUserId: session.userId }
+        : assignment === "unassigned"
+        ? { assignedUserId: null, needsHumanAttention: true, status: { not: ConversationStatus.RESOLVED } }
+        : {};
 
     const conversations = await prisma.conversation.findMany({
       where: {
         tenantId: tenant.id,
         ...(channel && Object.values(ChannelType).includes(channel) ? { channel } : {}),
         ...(status && Object.values(ConversationStatus).includes(status) ? { status } : {}),
+        ...assignmentWhere,
       },
       include: {
         contact: true,
@@ -35,7 +44,7 @@ export async function GET(
       take: 100,
     });
 
-    return NextResponse.json({ conversations });
+    return NextResponse.json({ conversations, currentUserId: session.userId });
   } catch (err) {
     if (err instanceof AuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

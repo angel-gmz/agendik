@@ -4,6 +4,8 @@
 
 :root {
   color-scheme: light;
+  --font-sans: "Inter";
+  --font-mono: "JetBrains Mono";
   --bg: #ffffff;
   --fg: #1b1b1b;
   --ease-unslop: cubic-bezier(0.22, 1, 0.36, 1);

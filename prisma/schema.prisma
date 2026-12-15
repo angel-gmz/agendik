@@ -29,6 +29,12 @@ enum TenantRole {
   AGENT
 }
 
+enum AgentAvailabilityStatus {
+  ONLINE
+  AWAY
+  OFFLINE
+}
+
 enum AiProvider {
   OPENAI
   GOOGLE
@@ -193,17 +199,22 @@ model User {
 }
 
 model TenantMembership {
-  id        String     @id @default(cuid())
-  tenantId  String
-  userId    String
-  role      TenantRole @default(AGENT)
-  createdAt DateTime   @default(now())
+  id                 String                  @id @default(cuid())
+  tenantId           String
+  userId             String
+  role               TenantRole              @default(AGENT)
+  availabilityStatus AgentAvailabilityStatus @default(OFFLINE)
+  lastSeenAt         DateTime?
+  lastAssignedAt     DateTime?
+  maxConcurrentChats Int                     @default(5)
+  createdAt          DateTime                @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([tenantId, userId])
   @@index([userId])
+  @@index([tenantId, availabilityStatus, lastSeenAt])
 }
 
 model AgentConfig {
@@ -214,6 +225,7 @@ model AgentConfig {
   tone                  String     @default("profesional y cercano")
   greetingMessage       String     @default("¡Hola! Soy tu asistente virtual. ¿En qué te puedo ayudar hoy? Puedo resolver tus dudas o ayudarte a agendar una cita.")
   handoffMessage        String     @default("Entendido, estoy transfiriendo tu conversación con un asesor humano del equipo. En breve te atenderán.")
+  offlineHandoffMessage String     @default("En este momento no hay un asesor humano conectado, pero ya registré un ticket pendiente para que el equipo te contacte en cuanto esté disponible. Mientras tanto, puedo seguir ayudándote por aquí.")
   provider              AiProvider @default(OPENAI)
   model                 String     @default("gpt-4o-mini")
   temperature           Float      @default(0.3)
@@ -331,6 +343,9 @@ model Conversation {
   needsHumanAttention Boolean            @default(false)
   handoffReason       String?
   assignedUserId      String?
+  ticketNumber        Int?
+  assignedAt          DateTime?
+  resolvedAt          DateTime?
   lastMessageAt       DateTime           @default(now())
   createdAt           DateTime           @default(now())
   updatedAt           DateTime           @updatedAt
@@ -344,6 +359,7 @@ model Conversation {
   @@index([tenantId, lastMessageAt])
   @@index([tenantId, status])
   @@index([tenantId, externalThreadId])
+  @@index([tenantId, assignedUserId, status])
 }
 
 model Message {

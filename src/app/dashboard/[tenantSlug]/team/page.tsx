@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Check, Copy, Loader2, Trash2 } from "lucide-react";
+import { Check, Copy, Crown, Headphones, Loader2, Minus, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  ALL_ROLES,
+  INVITABLE_ROLES,
+  ROLE_METADATA,
+  TenantRoleKey,
+  getRoleLabel,
+} from "@/lib/roles";
 import {
   CalloutBanner,
   PageHeader,
@@ -19,6 +26,10 @@ interface MemberRow {
   id: string;
   role: "OWNER" | "ADMIN" | "AGENT";
   createdAt: string;
+  availabilityStatus?: "ONLINE" | "AWAY" | "OFFLINE";
+  isOnline?: boolean;
+  activeChats?: number;
+  maxConcurrentChats?: number;
   user: {
     id: string;
     name: string;
@@ -113,6 +124,23 @@ export default function TeamPage() {
     }
   }
 
+  async function handleMaxChatsChange(membershipId: string, maxConcurrentChats: number) {
+    setMsg("");
+    setErr("");
+    const res = await fetch(`/api/tenants/${tenantSlug}/team`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ membershipId, maxConcurrentChats }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setErr(data.error || "No se pudo actualizar el límite");
+    } else {
+      setMsg("Capacidad actualizada.");
+      loadTeam();
+    }
+  }
+
   async function handleDelete(params: { membershipId?: string; invitationId?: string }) {
     setMsg("");
     setErr("");
@@ -150,7 +178,7 @@ export default function TeamPage() {
             en plan {planName})
           </>
         }
-        badge={<StatusBadge tone="neutral">Tu rol: {currentRole}</StatusBadge>}
+        badge={<StatusBadge tone="neutral">Tu rol: {getRoleLabel(currentRole)}</StatusBadge>}
       />
 
       {msg && <CalloutBanner tone="success">{msg}</CalloutBanner>}
@@ -162,28 +190,91 @@ export default function TeamPage() {
           className="space-y-4 rounded-2xl border border-app-border bg-white p-6"
         >
           <h2 className="text-[16px] font-semibold text-app-ink">Invitar nuevo miembro</h2>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-2">
-              <label className={labelClass}>Correo electrónico</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="asesor@clinica.mx"
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <label className={labelClass}>Rol</label>
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value as "ADMIN" | "AGENT")}
-                className={inputClass}
-              >
-                <option value="AGENT">AGENT (Inbox, citas y contactos)</option>
-                <option value="ADMIN">ADMIN (Configuración, canales y plan)</option>
-              </select>
+          <div>
+            <label className={labelClass}>Correo electrónico</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="asesor@clinica.mx"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <span className={labelClass}>Selecciona el rol y sus permisos</span>
+            <div
+              role="radiogroup"
+              aria-label="Rol del nuevo miembro"
+              className="mt-1.5 grid gap-3 sm:grid-cols-2"
+            >
+              {INVITABLE_ROLES.map((r) => {
+                const meta = ROLE_METADATA[r];
+                const selected = role === r;
+                const Icon = r === "ADMIN" ? ShieldCheck : Headphones;
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setRole(r)}
+                    className={`flex flex-col rounded-xl border p-4 text-left transition-colors ${
+                      selected
+                        ? "border-brand-600 bg-brand-50/60 ring-1 ring-brand-600"
+                        : "border-app-border bg-white hover:bg-app-raised/50"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Icon
+                          strokeWidth={1.75}
+                          className={`h-4 w-4 ${selected ? "text-brand-700" : "text-app-secondary"}`}
+                        />
+                        <span className="text-[14px] font-semibold text-app-ink">
+                          {meta.label}
+                        </span>
+                      </div>
+                      <span
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                          selected
+                            ? "border-brand-600 bg-brand-600 text-white"
+                            : "border-app-input bg-white"
+                        }`}
+                      >
+                        {selected && <Check strokeWidth={2.5} className="h-2.5 w-2.5" />}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[12px] text-app-secondary">{meta.shortDescription}</p>
+                    <ul className="mt-2.5 space-y-1">
+                      {meta.permissions.map((perm) => (
+                        <li
+                          key={perm}
+                          className="flex items-start gap-1.5 text-[12px] text-app-ink"
+                        >
+                          <Check
+                            strokeWidth={2}
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600"
+                          />
+                          <span>{perm}</span>
+                        </li>
+                      ))}
+                      {meta.restrictions?.map((rest) => (
+                        <li
+                          key={rest}
+                          className="flex items-start gap-1.5 text-[12px] text-app-muted"
+                        >
+                          <Minus
+                            strokeWidth={2}
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-app-muted"
+                          />
+                          <span>{rest}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </button>
+                );
+              })}
             </div>
           </div>
           <button type="submit" disabled={submitting} className={btnPrimary}>
@@ -215,6 +306,56 @@ export default function TeamPage() {
         </form>
       )}
 
+      {/* Permissions guide */}
+      <div className="space-y-3">
+        <h2 className="text-[16px] font-semibold text-app-ink">Permisos por rol</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {ALL_ROLES.map((roleKey: TenantRoleKey) => {
+            const meta = ROLE_METADATA[roleKey];
+            const Icon =
+              roleKey === "OWNER" ? Crown : roleKey === "ADMIN" ? ShieldCheck : Headphones;
+            return (
+              <div
+                key={roleKey}
+                className="rounded-2xl border border-app-border bg-white p-5"
+              >
+                <div className="flex items-center gap-2">
+                  <Icon strokeWidth={1.75} className="h-4 w-4 text-brand-700" />
+                  <h3 className="text-[15px] font-semibold text-app-ink">{meta.label}</h3>
+                </div>
+                <p className="mt-1 text-[13px] text-app-secondary">{meta.shortDescription}</p>
+                <ul className="mt-3 space-y-1.5">
+                  {meta.permissions.map((perm) => (
+                    <li
+                      key={perm}
+                      className="flex items-start gap-2 text-[13px] text-app-ink"
+                    >
+                      <Check
+                        strokeWidth={2}
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600"
+                      />
+                      <span>{perm}</span>
+                    </li>
+                  ))}
+                  {meta.restrictions?.map((rest) => (
+                    <li
+                      key={rest}
+                      className="flex items-start gap-2 text-[13px] text-app-muted"
+                    >
+                      <Minus
+                        strokeWidth={2}
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-app-muted"
+                      />
+                      <span>{rest}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Active members */}
       <div className="space-y-3">
         <h2 className="text-[16px] font-semibold text-app-ink">Miembros activos</h2>
@@ -224,6 +365,8 @@ export default function TeamPage() {
               <tr>
                 <th className="px-5 py-3.5 font-semibold">Nombre</th>
                 <th className="px-5 py-3.5 font-semibold">Correo</th>
+                <th className="px-5 py-3.5 font-semibold">Estado</th>
+                <th className="px-5 py-3.5 font-semibold">Carga / Máx.</th>
                 <th className="px-5 py-3.5 font-semibold">Rol</th>
                 {canManage && <th className="px-5 py-3.5 text-right font-semibold">Acción</th>}
               </tr>
@@ -234,18 +377,54 @@ export default function TeamPage() {
                   <td className="px-5 py-4 font-medium text-app-ink">{m.user.name}</td>
                   <td className="px-5 py-4 text-[13px] text-app-secondary">{m.user.email}</td>
                   <td className="px-5 py-4">
+                    {m.isOnline ? (
+                      <StatusBadge tone="active" dot>
+                        Disponible
+                      </StatusBadge>
+                    ) : m.availabilityStatus === "AWAY" ? (
+                      <StatusBadge tone="warning" dot>
+                        Ausente
+                      </StatusBadge>
+                    ) : (
+                      <StatusBadge tone="neutral" dot>
+                        Desconectado
+                      </StatusBadge>
+                    )}
+                  </td>
+                  <td className="px-5 py-4 text-[13px] tabular-nums text-app-secondary">
+                    <div className="flex items-center gap-1.5">
+                      <span>{m.activeChats ?? 0} /</span>
+                      {canManage ? (
+                        <select
+                          aria-label={`Máximo de chats para ${m.user.name}`}
+                          value={m.maxConcurrentChats ?? 5}
+                          onChange={(e) => handleMaxChatsChange(m.id, Number(e.target.value))}
+                          className="h-8 rounded-lg border border-app-input bg-white px-2 text-[12px] font-medium text-app-ink focus:border-brand-600 focus:outline-none"
+                        >
+                          {[1, 2, 3, 5, 8, 10, 15, 20].map((n) => (
+                            <option key={n} value={n}>
+                              {n}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span>{m.maxConcurrentChats ?? 5}</span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-5 py-4">
                     {canManage ? (
                       <select
                         value={m.role}
                         onChange={(e) => handleRoleChange(m.id, e.target.value)}
                         className="h-9 rounded-lg border border-app-input bg-white px-2.5 text-[13px] font-medium text-app-ink focus:border-brand-600 focus:outline-none"
                       >
-                        <option value="OWNER">OWNER</option>
-                        <option value="ADMIN">ADMIN</option>
-                        <option value="AGENT">AGENT</option>
+                        <option value="OWNER">Propietario</option>
+                        <option value="ADMIN">Administrador</option>
+                        <option value="AGENT">Asesor</option>
                       </select>
                     ) : (
-                      <StatusBadge tone="neutral">{m.role}</StatusBadge>
+                      <StatusBadge tone="neutral">{getRoleLabel(m.role)}</StatusBadge>
                     )}
                   </td>
                   {canManage && (
@@ -288,7 +467,7 @@ export default function TeamPage() {
                   <tr key={inv.id} className="hover:bg-app-raised/50">
                     <td className="px-5 py-4 font-medium text-app-ink">{inv.email}</td>
                     <td className="px-5 py-4">
-                      <StatusBadge tone="neutral">{inv.role}</StatusBadge>
+                      <StatusBadge tone="neutral">{getRoleLabel(inv.role)}</StatusBadge>
                     </td>
                     {canManage && (
                       <td className="px-5 py-4 text-right">

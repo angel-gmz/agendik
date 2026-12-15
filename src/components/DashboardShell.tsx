@@ -110,7 +110,71 @@ export default function DashboardShell({
   const [newWsError, setNewWsError] = useState("");
   const [creatingWs, setCreatingWs] = useState(false);
   const [sessionRevoked, setSessionRevoked] = useState(false);
+  const [presenceStatus, setPresenceStatus] = useState<"ONLINE" | "AWAY" | "OFFLINE">("ONLINE");
+  const presenceRef = useRef<"ONLINE" | "AWAY" | "OFFLINE">("ONLINE");
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
+
+  presenceRef.current = presenceStatus;
+
+  async function handlePresenceChange(nextStatus: "ONLINE" | "AWAY" | "OFFLINE") {
+    setPresenceStatus(nextStatus);
+    presenceRef.current = nextStatus;
+    try {
+      await fetch(`/api/tenants/${currentTenant.slug}/presence`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+    } catch {
+      // Ignore transient presence errors
+    }
+  }
+
+  useEffect(() => {
+    const slug = currentTenant.slug;
+    if (!slug) return;
+
+    fetch(`/api/tenants/${slug}/presence`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "ONLINE" }),
+    }).catch(() => {});
+
+    const sendHeartbeat = () => {
+      if (presenceRef.current !== "ONLINE") return;
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      fetch(`/api/tenants/${slug}/presence`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ touchOnly: true }),
+      }).catch(() => {});
+    };
+
+    const timer = setInterval(sendHeartbeat, 25_000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        sendHeartbeat();
+      }
+    };
+    const handleUnload = () => {
+      if (typeof navigator !== "undefined" && navigator.sendBeacon) {
+        navigator.sendBeacon(
+          `/api/tenants/${slug}/presence`,
+          JSON.stringify({ status: "OFFLINE" })
+        );
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("pagehide", handleUnload);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("pagehide", handleUnload);
+    };
+  }, [currentTenant.slug]);
 
   const base = `/dashboard/${currentTenant.slug}`;
   const showSupportWidget = Boolean(
@@ -651,12 +715,27 @@ export default function DashboardShell({
             <button
               type="button"
               onClick={() => setAccountMenuOpen((v) => !v)}
-              title={userName || userEmail}
+              title={`${userName || userEmail} (${
+                presenceStatus === "ONLINE"
+                  ? "Disponible"
+                  : presenceStatus === "AWAY"
+                  ? "Ausente"
+                  : "Desconectado"
+              })`}
               aria-label="Menú de cuenta"
               aria-expanded={accountMenuOpen}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-app-ink text-[12px] font-semibold tracking-wide text-white transition-colors duration-150 hover:bg-app-inkHover dark:text-[#0e1211]"
+              className="relative flex h-9 w-9 items-center justify-center rounded-full bg-app-ink text-[12px] font-semibold tracking-wide text-white transition-colors duration-150 hover:bg-app-inkHover dark:text-[#0e1211]"
             >
               {initials}
+              <span
+                className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-app-rail ${
+                  presenceStatus === "ONLINE"
+                    ? "bg-emerald-500"
+                    : presenceStatus === "AWAY"
+                    ? "bg-amber-500"
+                    : "bg-slate-400"
+                }`}
+              />
             </button>
 
             {accountMenuOpen && (
@@ -668,6 +747,35 @@ export default function DashboardShell({
                   <div className="truncate text-[12px] text-app-muted">{userEmail}</div>
                   <div className="mt-1.5 inline-flex rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-medium text-brand-700">
                     Plan {currentTenant.planName || formatPlanName(currentTenant.planCode)}
+                  </div>
+                </div>
+
+                <div className="border-b border-app-divider px-2 py-2.5">
+                  <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-app-muted">
+                    Estado en atención
+                  </div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {(
+                      [
+                        { key: "ONLINE", label: "Disponible", dot: "bg-emerald-500" },
+                        { key: "AWAY", label: "Ausente", dot: "bg-amber-500" },
+                        { key: "OFFLINE", label: "Offline", dot: "bg-slate-400" },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => handlePresenceChange(opt.key)}
+                        className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors ${
+                          presenceStatus === opt.key
+                            ? "bg-brand-50 text-brand-800 ring-1 ring-brand-600/40"
+                            : "text-app-secondary hover:bg-app-raised"
+                        }`}
+                      >
+                        <span className={`h-2 w-2 rounded-full ${opt.dot}`} />
+                        <span>{opt.label}</span>
+                      </button>
+                    ))}
                   </div>
                 </div>
 

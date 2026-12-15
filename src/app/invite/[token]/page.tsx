@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { AtendikLogo } from "@/components/AtendikLogo";
 import { CalloutBanner, btnPrimary, inputClass, labelClass } from "@/components/ui/brevo";
+import { getRoleLabel } from "@/lib/roles";
 
 interface InviteInfo {
   email: string;
@@ -100,7 +101,7 @@ export default function AcceptInvitePage() {
             <CalloutBanner tone="info">
               Has sido invitado a{" "}
               <span className="font-semibold text-app-ink">{info.tenantName}</span> como{" "}
-              <span className="font-medium text-app-ink">{info.role}</span> con el correo{" "}
+              <span className="font-medium text-app-ink">{getRoleLabel(info.role)}</span> con el correo{" "}
               <span className="font-medium text-app-ink">{info.email}</span>.
             </CalloutBanner>
 

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { AuthError, requireTenantAccess } from "@/lib/auth";
 import { requireTenantRole } from "@/lib/rbac";
 import { canInviteMember } from "@/lib/billing/entitlements";
+import { getTenantAgentsWithLoad } from "@/lib/presence";
 
 export async function GET(
   _request: NextRequest,
@@ -14,7 +15,7 @@ export async function GET(
     const { tenantSlug } = await context.params;
     const { tenant, role } = await requireTenantAccess(tenantSlug);
 
-    const [members, invitations] = await Promise.all([
+    const [members, invitations, agentsLoad] = await Promise.all([
       prisma.tenantMembership.findMany({
         where: { tenantId: tenant.id },
         include: {
@@ -38,18 +39,29 @@ export async function GET(
         },
         orderBy: { createdAt: "desc" },
       }),
+      getTenantAgentsWithLoad(tenant.id),
     ]);
+
+    const loadByMembershipId = new Map(agentsLoad.map((a) => [a.membershipId, a]));
 
     return NextResponse.json({
       currentRole: role,
       maxTeamMembers: tenant.plan.maxTeamMembers,
       planName: tenant.plan.name,
-      members: members.map((m) => ({
-        id: m.id,
-        role: m.role,
-        createdAt: m.createdAt,
-        user: m.user,
-      })),
+      members: members.map((m) => {
+        const load = loadByMembershipId.get(m.id);
+        return {
+          id: m.id,
+          role: m.role,
+          createdAt: m.createdAt,
+          availabilityStatus: m.availabilityStatus,
+          lastSeenAt: m.lastSeenAt,
+          maxConcurrentChats: m.maxConcurrentChats,
+          isOnline: load?.isOnline ?? false,
+          activeChats: load?.activeChats ?? 0,
+          user: m.user,
+        };
+      }),
       invitations,
     });
   } catch (err) {
@@ -76,7 +88,10 @@ export async function POST(
       return NextResponse.json({ error: "Correo inválido" }, { status: 400 });
     }
     if (!["ADMIN", "AGENT"].includes(role)) {
-      return NextResponse.json({ error: "Rol inválido (usa ADMIN o AGENT)" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Rol inválido (usa Administrador o Asesor)" },
+        { status: 400 }
+      );
     }
 
     const entitlement = await canInviteMember(tenant.id, tenant.plan);
@@ -137,10 +152,15 @@ export async function PATCH(
     const body = await request.json();
 
     const membershipId = String(body.membershipId || "");
-    const role = String(body.role || "").toUpperCase() as TenantRole;
+    const hasRole = body.role !== undefined;
+    const hasMaxConcurrentChats = body.maxConcurrentChats !== undefined;
+    const role = hasRole ? (String(body.role || "").toUpperCase() as TenantRole) : undefined;
 
-    if (!membershipId || !Object.values(TenantRole).includes(role)) {
+    if (!membershipId || (!hasRole && !hasMaxConcurrentChats)) {
       return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
+    }
+    if (role && !Object.values(TenantRole).includes(role)) {
+      return NextResponse.json({ error: "Rol inválido" }, { status: 400 });
     }
 
     const target = await prisma.tenantMembership.findFirst({
@@ -150,21 +170,30 @@ export async function PATCH(
       return NextResponse.json({ error: "Miembro no encontrado" }, { status: 404 });
     }
 
-    if (target.role === TenantRole.OWNER && role !== TenantRole.OWNER) {
+    if (role && target.role === TenantRole.OWNER && role !== TenantRole.OWNER) {
       const ownersCount = await prisma.tenantMembership.count({
         where: { tenantId: tenant.id, role: TenantRole.OWNER },
       });
       if (ownersCount <= 1) {
         return NextResponse.json(
-          { error: "No puedes cambiar el rol del único propietario (OWNER)." },
+          { error: "No puedes cambiar el rol del único Propietario." },
           { status: 400 }
         );
       }
     }
 
+    const nextMaxConcurrentChats = hasMaxConcurrentChats
+      ? Math.max(1, Math.min(50, Math.round(Number(body.maxConcurrentChats) || 5)))
+      : undefined;
+
     await prisma.tenantMembership.update({
       where: { id: target.id },
-      data: { role },
+      data: {
+        ...(role ? { role } : {}),
+        ...(nextMaxConcurrentChats !== undefined
+          ? { maxConcurrentChats: nextMaxConcurrentChats }
+          : {}),
+      },
     });
 
     return NextResponse.json({ ok: true });

@@ -9,6 +9,12 @@ export interface InboxMessagePayload {
   tokensOutput: number;
 }
 
+export interface InboxAssignedUserPayload {
+  id: string;
+  name: string;
+  email: string;
+}
+
 export type InboxRealtimeEvent =
   | {
       type: "message.created";
@@ -18,6 +24,8 @@ export type InboxRealtimeEvent =
       lastMessageAt: string;
       status?: "AI_ACTIVE" | "HUMAN_HANDOFF" | "RESOLVED";
       needsHumanAttention?: boolean;
+      ticketNumber?: number | null;
+      assignedUser?: InboxAssignedUserPayload | null;
       message: InboxMessagePayload;
     }
   | {
@@ -28,6 +36,8 @@ export type InboxRealtimeEvent =
       needsHumanAttention: boolean;
       handoffReason?: string | null;
       lastMessageAt?: string;
+      ticketNumber?: number | null;
+      assignedUser?: InboxAssignedUserPayload | null;
     }
   | {
       type: "contact.updated";
@@ -38,6 +48,13 @@ export type InboxRealtimeEvent =
         email?: string | null;
         phone?: string | null;
       };
+    }
+  | {
+      type: "presence.updated";
+      tenantId: string;
+      userId: string;
+      availabilityStatus: "ONLINE" | "AWAY" | "OFFLINE";
+      lastSeenAt: string;
     };
 
 const globalForRealtime = globalThis as unknown as {

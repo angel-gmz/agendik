@@ -61,6 +61,7 @@ export default function AgentConfigPage() {
     tone: "",
     greetingMessage: "",
     handoffMessage: "",
+    offlineHandoffMessage: "",
     provider: "OPENAI",
     model: "gpt-4o-mini",
     temperature: 0.3,
@@ -318,6 +319,22 @@ export default function AgentConfigPage() {
               onChange={(e) => setAgent({ ...agent, handoffMessage: e.target.value })}
               className={textareaClass}
             />
+          </div>
+
+          <div>
+            <label className={labelClass}>
+              Mensaje cuando no hay asesores en línea (ticket pendiente)
+            </label>
+            <textarea
+              rows={2}
+              value={agent.offlineHandoffMessage}
+              onChange={(e) => setAgent({ ...agent, offlineHandoffMessage: e.target.value })}
+              placeholder="En este momento no hay un asesor humano conectado, pero ya registré un ticket pendiente..."
+              className={textareaClass}
+            />
+            <p className="mt-1 text-[12px] text-app-muted">
+              Si no hay ningún asesor disponible, la IA registra un ticket pendiente sin desconectarse y sigue atendiendo al cliente.
+            </p>
           </div>
         </div>
       )}

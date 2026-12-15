@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { ConversationStatus, MessageRole } from "@prisma/client";
 import { dispatchChannelOutbound } from "@/lib/integrations/meta";
 import { publishInboxEvent } from "@/lib/realtime";
+import { getNextTicketNumber } from "@/lib/handoff";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ export async function GET(
             },
           },
         },
+        assignedUser: { select: { id: true, name: true, email: true } },
         messages: {
           orderBy: { createdAt: "asc" },
         },
@@ -82,15 +84,27 @@ export async function POST(
     });
 
     const now = new Date();
+    const ticketNumber =
+      conversation.ticketNumber ??
+      (await prisma.$transaction((tx) => getNextTicketNumber(tx, tenant.id)));
+
     await prisma.conversation.update({
       where: { id: conversation.id },
       data: {
         status: ConversationStatus.HUMAN_HANDOFF,
         needsHumanAttention: false,
         assignedUserId: session.userId,
+        assignedAt: conversation.assignedAt ?? now,
+        ticketNumber,
         lastMessageAt: now,
       },
     });
+
+    const assignedUser = {
+      id: session.userId,
+      name: session.name,
+      email: session.email,
+    };
 
     publishInboxEvent({
       type: "message.created",
@@ -100,6 +114,8 @@ export async function POST(
       lastMessageAt: now.toISOString(),
       status: ConversationStatus.HUMAN_HANDOFF,
       needsHumanAttention: false,
+      ticketNumber,
+      assignedUser,
       message: {
         id: message.id,
         role: message.role,
@@ -128,7 +144,7 @@ export async function POST(
       });
     }
 
-    return NextResponse.json({ message });
+    return NextResponse.json({ message, assignedUser, ticketNumber });
   } catch (err) {
     if (err instanceof AuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
@@ -138,7 +154,7 @@ export async function POST(
 }
 
 /**
- * Toggle AI_ACTIVE / HUMAN_HANDOFF / RESOLVED
+ * Toggle AI_ACTIVE / HUMAN_HANDOFF / RESOLVED and/or reassign conversation
  */
 export async function PATCH(
   request: NextRequest,
@@ -149,33 +165,95 @@ export async function PATCH(
     const { tenant, session } = await requireTenantAccess(tenantSlug);
     const body = await request.json();
 
-    const status = body.status as ConversationStatus;
-    if (!Object.values(ConversationStatus).includes(status)) {
-      return NextResponse.json({ error: "Estado inválido" }, { status: 400 });
-    }
-
-    const updated = await prisma.conversation.updateMany({
+    const existing = await prisma.conversation.findFirst({
       where: { id: conversationId, tenantId: tenant.id },
-      data: {
-        status,
-        needsHumanAttention: status === ConversationStatus.HUMAN_HANDOFF ? false : false,
-        assignedUserId: status === ConversationStatus.HUMAN_HANDOFF ? session.userId : null,
-      },
+      select: { id: true, status: true, assignedUserId: true, ticketNumber: true },
     });
-
-    if (updated.count === 0) {
+    if (!existing) {
       return NextResponse.json({ error: "Conversación no encontrada" }, { status: 404 });
     }
+
+    const hasStatus = body.status !== undefined;
+    const hasAssignedUser = body.assignedUserId !== undefined;
+
+    if (!hasStatus && !hasAssignedUser) {
+      return NextResponse.json({ error: "Nada que actualizar" }, { status: 400 });
+    }
+
+    let nextStatus = existing.status;
+    if (hasStatus) {
+      const requestedStatus = body.status as ConversationStatus;
+      if (!Object.values(ConversationStatus).includes(requestedStatus)) {
+        return NextResponse.json({ error: "Estado inválido" }, { status: 400 });
+      }
+      nextStatus = requestedStatus;
+    } else if (hasAssignedUser && body.assignedUserId) {
+      nextStatus = ConversationStatus.HUMAN_HANDOFF;
+    }
+
+    let nextAssignedUserId: string | null = existing.assignedUserId;
+    if (hasAssignedUser) {
+      if (body.assignedUserId === null || body.assignedUserId === "") {
+        nextAssignedUserId = null;
+      } else {
+        const candidateId = String(body.assignedUserId);
+        const member = await prisma.tenantMembership.findUnique({
+          where: {
+            tenantId_userId: { tenantId: tenant.id, userId: candidateId },
+          },
+        });
+        if (!member) {
+          return NextResponse.json({ error: "Asesor no pertenece al equipo" }, { status: 400 });
+        }
+        nextAssignedUserId = candidateId;
+      }
+    } else if (nextStatus === ConversationStatus.HUMAN_HANDOFF) {
+      nextAssignedUserId = existing.assignedUserId ?? session.userId;
+    } else if (
+      nextStatus === ConversationStatus.AI_ACTIVE ||
+      nextStatus === ConversationStatus.RESOLVED
+    ) {
+      nextAssignedUserId = null;
+    }
+
+    const now = new Date();
+    const ticketNumber =
+      existing.ticketNumber ??
+      (nextStatus === ConversationStatus.HUMAN_HANDOFF || nextAssignedUserId
+        ? await prisma.$transaction((tx) => getNextTicketNumber(tx, tenant.id))
+        : null);
+
+    const updated = await prisma.conversation.update({
+      where: { id: existing.id },
+      data: {
+        status: nextStatus,
+        needsHumanAttention: false,
+        assignedUserId: nextAssignedUserId,
+        assignedAt: nextAssignedUserId ? now : null,
+        resolvedAt: nextStatus === ConversationStatus.RESOLVED ? now : null,
+        ticketNumber,
+      },
+      include: {
+        assignedUser: { select: { id: true, name: true, email: true } },
+      },
+    });
 
     publishInboxEvent({
       type: "conversation.updated",
       tenantId: tenant.id,
-      conversationId,
-      status,
-      needsHumanAttention: false,
+      conversationId: updated.id,
+      status: updated.status,
+      needsHumanAttention: updated.needsHumanAttention,
+      ticketNumber: updated.ticketNumber,
+      assignedUser: updated.assignedUser,
     });
 
-    return NextResponse.json({ ok: true, status });
+    return NextResponse.json({
+      ok: true,
+      status: updated.status,
+      assignedUser: updated.assignedUser,
+      ticketNumber: updated.ticketNumber,
+    });
   } catch (err) {
     if (err instanceof AuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

@@ -23,6 +23,23 @@ import {
 } from "@/components/ui/brevo";
 
 type ConversationStatus = "AI_ACTIVE" | "HUMAN_HANDOFF" | "RESOLVED";
+type QueueFilter = "all" | "mine" | "unassigned" | "resolved";
+
+interface AssignedUserInfo {
+  id: string;
+  name: string;
+  email: string;
+}
+
+interface AgentOption {
+  userId: string;
+  name: string;
+  email: string;
+  availabilityStatus: "ONLINE" | "AWAY" | "OFFLINE";
+  isOnline: boolean;
+  activeChats: number;
+  maxConcurrentChats: number;
+}
 
 interface ConversationItem {
   id: string;
@@ -30,6 +47,8 @@ interface ConversationItem {
   status: ConversationStatus;
   needsHumanAttention: boolean;
   handoffReason: string | null;
+  ticketNumber: number | null;
+  assignedUser: AssignedUserInfo | null;
   lastMessageAt: string;
   contact: { id: string; name: string | null; email: string | null; phone: string | null };
   messages: Array<{ content: string; role: string }>;
@@ -41,6 +60,8 @@ interface ConversationDetail {
   status: ConversationStatus;
   needsHumanAttention: boolean;
   handoffReason: string | null;
+  ticketNumber: number | null;
+  assignedUser: AssignedUserInfo | null;
   contact: {
     name: string | null;
     email: string | null;
@@ -101,6 +122,8 @@ export default function InboxPage() {
   const [mobileView, setMobileView] = useState<"list" | "chat">(initialId ? "chat" : "list");
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [channelFilter, setChannelFilter] = useState<string>(channelParam);
+  const [queueFilter, setQueueFilter] = useState<QueueFilter>("all");
+  const [agents, setAgents] = useState<AgentOption[]>([]);
   const [unreadIds, setUnreadIds] = useState<Set<string>>(() => new Set());
   const [refreshing, setRefreshing] = useState(false);
 
@@ -129,6 +152,7 @@ export default function InboxPage() {
   const selectedIdRef = useRef<string | null>(selectedId);
   const mobileViewRef = useRef<"list" | "chat">(mobileView);
   const channelFilterRef = useRef<string>(channelFilter);
+  const queueFilterRef = useRef<QueueFilter>(queueFilter);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const isNearBottomRef = useRef<boolean>(true);
   const prevDetailIdRef = useRef<string | null>(null);
@@ -136,6 +160,7 @@ export default function InboxPage() {
   selectedIdRef.current = selectedId;
   mobileViewRef.current = mobileView;
   channelFilterRef.current = channelFilter;
+  queueFilterRef.current = queueFilter;
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
     const el = messagesContainerRef.current;
@@ -143,9 +168,26 @@ export default function InboxPage() {
     el.scrollTo({ top: el.scrollHeight, behavior });
   }, []);
 
+  const loadAgents = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/tenants/${tenantSlug}/presence`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setAgents(data.agents || []);
+    } catch {
+      // Ignore transient network errors
+    }
+  }, [tenantSlug]);
+
   const loadList = useCallback(async () => {
     const filter = channelFilterRef.current;
-    const qs = filter ? `?channel=${encodeURIComponent(filter)}` : "";
+    const queue = queueFilterRef.current;
+    const params = new URLSearchParams();
+    if (filter) params.set("channel", filter);
+    if (queue === "mine") params.set("assignment", "mine");
+    else if (queue === "unassigned") params.set("assignment", "unassigned");
+    else if (queue === "resolved") params.set("status", "RESOLVED");
+    const qs = params.toString() ? `?${params.toString()}` : "";
     try {
       const res = await fetch(`/api/tenants/${tenantSlug}/conversations${qs}`, {
         cache: "no-store",
@@ -184,7 +226,11 @@ export default function InboxPage() {
 
   useEffect(() => {
     loadList();
-  }, [loadList, channelFilter]);
+  }, [loadList, channelFilter, queueFilter]);
+
+  useEffect(() => {
+    loadAgents();
+  }, [loadAgents]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -247,6 +293,10 @@ export default function InboxPage() {
                 event.needsHumanAttention !== undefined
                   ? event.needsHumanAttention
                   : prev.needsHumanAttention,
+              ticketNumber:
+                event.ticketNumber !== undefined ? event.ticketNumber : prev.ticketNumber,
+              assignedUser:
+                event.assignedUser !== undefined ? event.assignedUser : prev.assignedUser,
               messages: nextMessages,
             };
           });
@@ -267,6 +317,10 @@ export default function InboxPage() {
                     event.needsHumanAttention !== undefined
                       ? event.needsHumanAttention
                       : c.needsHumanAttention,
+                  ticketNumber:
+                    event.ticketNumber !== undefined ? event.ticketNumber : c.ticketNumber,
+                  assignedUser:
+                    event.assignedUser !== undefined ? event.assignedUser : c.assignedUser,
                   messages: [{ content: event.message.content, role: event.message.role }],
                 }
               : c
@@ -300,6 +354,10 @@ export default function InboxPage() {
                     needsHumanAttention: event.needsHumanAttention,
                     handoffReason:
                       event.handoffReason !== undefined ? event.handoffReason : c.handoffReason,
+                    ticketNumber:
+                      event.ticketNumber !== undefined ? event.ticketNumber : c.ticketNumber,
+                    assignedUser:
+                      event.assignedUser !== undefined ? event.assignedUser : c.assignedUser,
                     lastMessageAt: event.lastMessageAt ?? c.lastMessageAt,
                   }
                 : c
@@ -316,10 +374,15 @@ export default function InboxPage() {
                   needsHumanAttention: event.needsHumanAttention,
                   handoffReason:
                     event.handoffReason !== undefined ? event.handoffReason : prev.handoffReason,
+                  ticketNumber:
+                    event.ticketNumber !== undefined ? event.ticketNumber : prev.ticketNumber,
+                  assignedUser:
+                    event.assignedUser !== undefined ? event.assignedUser : prev.assignedUser,
                 }
               : prev
           );
         }
+        loadAgents();
       } catch {
         // Ignore malformed SSE payload
       }
@@ -352,10 +415,15 @@ export default function InboxPage() {
       }
     };
 
+    const handlePresenceUpdated = () => {
+      loadAgents();
+    };
+
     es.addEventListener("connected", handleConnected);
     es.addEventListener("message.created", handleMessageCreated);
     es.addEventListener("conversation.updated", handleConversationUpdated);
     es.addEventListener("contact.updated", handleContactUpdated);
+    es.addEventListener("presence.updated", handlePresenceUpdated);
     es.onerror = () => {
       setStreamStatus("reconnecting");
     };
@@ -365,9 +433,10 @@ export default function InboxPage() {
       es.removeEventListener("message.created", handleMessageCreated);
       es.removeEventListener("conversation.updated", handleConversationUpdated);
       es.removeEventListener("contact.updated", handleContactUpdated);
+      es.removeEventListener("presence.updated", handlePresenceUpdated);
       es.close();
     };
-  }, [tenantSlug, loadList, loadDetail]);
+  }, [tenantSlug, loadList, loadDetail, loadAgents]);
 
   useEffect(() => {
     const intervalMs = streamStatus === "live" ? 30_000 : 5_000;
@@ -458,9 +527,12 @@ export default function InboxPage() {
               ...prev,
               status: "HUMAN_HANDOFF",
               needsHumanAttention: false,
+              ticketNumber: data.ticketNumber ?? prev.ticketNumber,
+              assignedUser: data.assignedUser ?? prev.assignedUser,
               messages: [...prev.messages, data.message],
             };
           });
+          loadAgents();
         }
       }
     } finally {
@@ -476,17 +548,78 @@ export default function InboxPage() {
       body: JSON.stringify({ status }),
     });
     if (res.ok) {
+      const data = await res.json().catch(() => ({}));
       markRead(selectedId);
       setDetail((prev) =>
-        prev && prev.id === selectedId ? { ...prev, status, needsHumanAttention: false } : prev
+        prev && prev.id === selectedId
+          ? {
+              ...prev,
+              status,
+              needsHumanAttention: false,
+              ticketNumber: data.ticketNumber !== undefined ? data.ticketNumber : prev.ticketNumber,
+              assignedUser: data.assignedUser !== undefined ? data.assignedUser : prev.assignedUser,
+            }
+          : prev
       );
       setConversations((prev) =>
         sortConversations(
           prev.map((c) =>
-            c.id === selectedId ? { ...c, status, needsHumanAttention: false } : c
+            c.id === selectedId
+              ? {
+                  ...c,
+                  status,
+                  needsHumanAttention: false,
+                  ticketNumber:
+                    data.ticketNumber !== undefined ? data.ticketNumber : c.ticketNumber,
+                  assignedUser:
+                    data.assignedUser !== undefined ? data.assignedUser : c.assignedUser,
+                }
+              : c
           )
         )
       );
+      loadAgents();
+    }
+  }
+
+  async function handleAssignUser(nextUserId: string) {
+    if (!selectedId) return;
+    const res = await fetch(`/api/tenants/${tenantSlug}/conversations/${selectedId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ assignedUserId: nextUserId || null }),
+    });
+    if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setDetail((prev) =>
+        prev && prev.id === selectedId
+          ? {
+              ...prev,
+              status: data.status ?? prev.status,
+              needsHumanAttention: false,
+              ticketNumber: data.ticketNumber !== undefined ? data.ticketNumber : prev.ticketNumber,
+              assignedUser: data.assignedUser !== undefined ? data.assignedUser : prev.assignedUser,
+            }
+          : prev
+      );
+      setConversations((prev) =>
+        sortConversations(
+          prev.map((c) =>
+            c.id === selectedId
+              ? {
+                  ...c,
+                  status: data.status ?? c.status,
+                  needsHumanAttention: false,
+                  ticketNumber:
+                    data.ticketNumber !== undefined ? data.ticketNumber : c.ticketNumber,
+                  assignedUser:
+                    data.assignedUser !== undefined ? data.assignedUser : c.assignedUser,
+                }
+              : c
+          )
+        )
+      );
+      loadAgents();
     }
   }
 
@@ -575,9 +708,33 @@ export default function InboxPage() {
         {/* Conversation list */}
         <div
           className={`${
-            mobileView === "chat" ? "hidden lg:block" : "block"
-          } min-h-0 min-w-0 overflow-x-hidden overflow-y-auto lg:col-span-4 lg:border-r lg:border-app-divider`}
+            mobileView === "chat" ? "hidden lg:flex" : "flex"
+          } min-h-0 min-w-0 flex-col overflow-hidden lg:col-span-4 lg:border-r lg:border-app-divider`}
         >
+          <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-app-divider bg-app-card px-3 py-2">
+            {(
+              [
+                { id: "all", label: "Todos" },
+                { id: "mine", label: "Mis tickets" },
+                { id: "unassigned", label: "Sin asignar" },
+                { id: "resolved", label: "Resueltos" },
+              ] as const
+            ).map((q) => (
+              <button
+                key={q.id}
+                type="button"
+                onClick={() => setQueueFilter(q.id)}
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                  queueFilter === q.id
+                    ? "bg-brand-600 text-white"
+                    : "text-app-secondary hover:bg-app-raised hover:text-app-ink"
+                }`}
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
+          <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
           {conversations.length === 0 ? (
             <div className="p-8 text-center text-[14px] text-app-muted">
               No hay conversaciones en este canal
@@ -619,6 +776,7 @@ export default function InboxPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-[14px] font-semibold text-app-ink">
+                        {c.ticketNumber ? `#${c.ticketNumber} · ` : ""}
                         {c.contact.name || "Visitante"}
                       </span>
                       <div className="flex shrink-0 items-center gap-1.5">
@@ -658,7 +816,11 @@ export default function InboxPage() {
                         <span className="font-medium text-brand-600">IA activa</span>
                       )}
                       <StatusBadge tone="neutral" className="!px-2 !py-0 text-[10px]">
-                        {c.channel}
+                        {c.assignedUser
+                          ? c.assignedUser.name.split(" ")[0]
+                          : c.needsHumanAttention
+                          ? "Sin asignar"
+                          : c.channel}
                       </StatusBadge>
                     </div>
                   </div>
@@ -666,6 +828,7 @@ export default function InboxPage() {
               );
             })
           )}
+          </div>
         </div>
 
         {/* Chat view */}
@@ -697,6 +860,7 @@ export default function InboxPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate text-[14px] font-semibold text-app-ink sm:text-[15px]">
+                        {detail.ticketNumber ? `#${detail.ticketNumber} · ` : ""}
                         {detail.contact.name || "Visitante"}
                       </span>
                       <StatusBadge tone="neutral" className="shrink-0">
@@ -709,7 +873,21 @@ export default function InboxPage() {
                     </div>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
+                  <select
+                    aria-label="Asignar conversación"
+                    value={detail.assignedUser?.id ?? ""}
+                    onChange={(e) => handleAssignUser(e.target.value)}
+                    className="h-8 max-w-[170px] rounded-full border border-app-input bg-app-card px-2.5 text-[12px] font-medium text-app-ink focus:border-brand-600 focus:outline-none sm:h-9"
+                  >
+                    <option value="">Sin asignar</option>
+                    {agents.map((a) => (
+                      <option key={a.userId} value={a.userId}>
+                        {a.isOnline ? "●" : a.availabilityStatus === "AWAY" ? "◐" : "○"}{" "}
+                        {a.name} ({a.activeChats}/{a.maxConcurrentChats})
+                      </option>
+                    ))}
+                  </select>
                   {detail.status !== "HUMAN_HANDOFF" ? (
                     <button
                       type="button"
