@@ -346,6 +346,11 @@ export async function revokeGoogleCalendarToken(tenantId: string): Promise<void>
   }
 }
 
+export interface CreateGoogleEventResult {
+  eventId: string;
+  meetUrl: string | null;
+}
+
 export async function createGoogleCalendarEvent(params: {
   tenantId: string;
   summary: string;
@@ -353,13 +358,15 @@ export async function createGoogleCalendarEvent(params: {
   startsAt: Date;
   endsAt: Date;
   attendeeEmail?: string | null;
-}): Promise<string | null> {
+  generateMeetLink?: boolean;
+}): Promise<CreateGoogleEventResult | null> {
   const auth = await getValidAccessToken(params.tenantId);
   if (!auth) return null;
 
   try {
+    const query = params.generateMeetLink ? "?conferenceDataVersion=1" : "";
     const res = await fetch(
-      `${GOOGLE_CALENDAR_API}/calendars/${encodeURIComponent(auth.calendarId)}/events`,
+      `${GOOGLE_CALENDAR_API}/calendars/${encodeURIComponent(auth.calendarId)}/events${query}`,
       {
         method: "POST",
         headers: {
@@ -372,13 +379,57 @@ export async function createGoogleCalendarEvent(params: {
           start: { dateTime: params.startsAt.toISOString() },
           end: { dateTime: params.endsAt.toISOString() },
           attendees: params.attendeeEmail ? [{ email: params.attendeeEmail }] : undefined,
+          ...(params.generateMeetLink
+            ? {
+                conferenceData: {
+                  createRequest: {
+                    requestId: crypto.randomUUID(),
+                    conferenceSolutionKey: { type: "hangoutsMeet" },
+                  },
+                },
+              }
+            : {}),
         }),
       }
     );
 
     if (!res.ok) return null;
-    const data = (await res.json()) as { id?: string };
-    return data.id ?? null;
+    const data = (await res.json()) as {
+      id?: string;
+      hangoutLink?: string;
+      conferenceData?: {
+        entryPoints?: Array<{ entryPointType?: string; uri?: string }>;
+      };
+    };
+    if (!data.id) return null;
+
+    const meetUrl =
+      data.hangoutLink ||
+      data.conferenceData?.entryPoints?.find((ep) => ep.entryPointType === "video")?.uri ||
+      null;
+
+    if (meetUrl) {
+      // Also append the Meet link into the event description for easy visibility
+      try {
+        await fetch(
+          `${GOOGLE_CALENDAR_API}/calendars/${encodeURIComponent(auth.calendarId)}/events/${encodeURIComponent(data.id)}`,
+          {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${auth.accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              description: `${params.description}\n\nEnlace de Google Meet: ${meetUrl}`,
+            }),
+          }
+        );
+      } catch {
+        // Non-blocking: the event and Meet link were already created
+      }
+    }
+
+    return { eventId: data.id, meetUrl };
   } catch {
     return null;
   }

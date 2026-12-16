@@ -10,10 +10,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Copy,
   Loader2,
   Plus,
   RefreshCw,
   Trash2,
+  Video,
   X,
 } from "lucide-react";
 import {
@@ -41,6 +43,9 @@ import type {
 } from "@/lib/scheduling/appointments-query";
 
 const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+const WEEK_DISPLAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const WEEKDAY_NUMS = [1, 2, 3, 4, 5];
+const WEEKEND_NUMS = [6, 0];
 const FETCH_TIMEOUT_MS = 10_000;
 
 interface Service {
@@ -51,6 +56,7 @@ interface Service {
   priceCents: number;
   currency: string;
   isActive: boolean;
+  generateMeetLink: boolean;
 }
 
 interface AvailabilityRule {
@@ -80,6 +86,7 @@ export interface AppointmentsClientProps {
     services: Service[];
     availabilityRules: AvailabilityRule[];
     exceptions: AvailabilityException[];
+    googleCalendarConnected?: boolean;
     timezone: string;
   };
 }
@@ -180,6 +187,9 @@ export default function AppointmentsClient({
   const [services, setServices] = useState<Service[]>(initialActiveServices);
   const [rules, setRules] = useState<AvailabilityRule[]>(initialData.availabilityRules);
   const [exceptions, setExceptions] = useState<AvailabilityException[]>(initialData.exceptions);
+  const [googleCalendarConnected, setGoogleCalendarConnected] = useState<boolean>(
+    Boolean(initialData.googleCalendarConnected)
+  );
   const [tenantTimezone, setTenantTimezone] = useState<string | undefined>(
     initialData.timezone || undefined
   );
@@ -191,6 +201,8 @@ export default function AppointmentsClient({
   const [msgTone, setMsgTone] = useState<"info" | "success" | "danger">("info");
   const [manualFormError, setManualFormError] = useState("");
   const [rulesError, setRulesError] = useState("");
+  const [copySourceDay, setCopySourceDay] = useState<number | null>(null);
+  const [copyNote, setCopyNote] = useState("");
   const [submittingManual, setSubmittingManual] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -205,6 +217,7 @@ export default function AppointmentsClient({
   const [svcName, setSvcName] = useState("");
   const [svcDuration, setSvcDuration] = useState(30);
   const [svcPrice, setSvcPrice] = useState(0);
+  const [svcGenerateMeet, setSvcGenerateMeet] = useState(false);
 
   // New Manual Appointment form
   const [apptServiceId, setApptServiceId] = useState(initialActiveServices[0]?.id || "");
@@ -323,6 +336,7 @@ export default function AppointmentsClient({
         services: Service[];
         availabilityRules: AvailabilityRule[];
         exceptions: AvailabilityException[];
+        googleCalendarConnected?: boolean;
         timezone?: string;
       }>(`/api/tenants/${tenantSlug}/appointments?section=meta`, controller.signal);
 
@@ -331,6 +345,9 @@ export default function AppointmentsClient({
       setServices(activeServices);
       setRules(data.availabilityRules || []);
       setExceptions(data.exceptions || []);
+      if (data.googleCalendarConnected !== undefined) {
+        setGoogleCalendarConnected(Boolean(data.googleCalendarConnected));
+      }
       if (data.timezone) {
         setTenantTimezone(data.timezone);
       }
@@ -553,6 +570,7 @@ export default function AppointmentsClient({
         name: svcName,
         durationMinutes: svcDuration,
         price: svcPrice,
+        generateMeetLink: svcGenerateMeet,
       }),
     });
     if (res.status === 401) {
@@ -561,11 +579,59 @@ export default function AppointmentsClient({
     }
     setSvcName("");
     setSvcPrice(0);
+    setSvcGenerateMeet(false);
     fetchMeta();
+  }
+
+  async function toggleServiceMeet(serviceId: string, nextValue: boolean) {
+    setServices((prev) =>
+      prev.map((s) => (s.id === serviceId ? { ...s, generateMeetLink: nextValue } : s))
+    );
+    const res = await fetch(`/api/tenants/${tenantSlug}/appointments`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "toggle_service_meet",
+        serviceId,
+        generateMeetLink: nextValue,
+      }),
+    });
+    if (res.status === 401) {
+      window.location.replace("/login");
+      return;
+    }
+    if (!res.ok) {
+      fetchMeta();
+    }
   }
 
   function isRuleRangeInvalid(r: AvailabilityRule): boolean {
     return r.isActive && !isValidTimeRange(r.startTime, r.endTime);
+  }
+
+  function applyScheduleToDays(
+    source: AvailabilityRule,
+    targetDays: number[],
+    label: string
+  ) {
+    const targetSet = new Set(targetDays);
+    setRules((prev) =>
+      prev.map((rule) =>
+        targetSet.has(rule.dayOfWeek)
+          ? {
+              ...rule,
+              isActive: source.isActive,
+              startTime: source.startTime,
+              endTime: source.endTime,
+            }
+          : rule
+      )
+    );
+    setRulesError("");
+    setCopySourceDay(null);
+    setCopyNote(
+      `Horario de ${DAYS[source.dayOfWeek]} (${source.startTime}–${source.endTime}) copiado a ${label}. Haz clic en "Guardar horarios" para aplicar.`
+    );
   }
 
   async function saveRules() {
@@ -879,6 +945,17 @@ export default function AppointmentsClient({
                             {formatAppointmentStatus(a.status)}
                           </StatusBadge>
                           {a.googleEventId && <StatusBadge tone="neutral">Google Sync</StatusBadge>}
+                          {a.meetUrl && (
+                            <a
+                              href={a.meetUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-[12px] font-medium text-brand-700 transition-colors hover:bg-brand-100"
+                            >
+                              <Video strokeWidth={1.75} className="h-3.5 w-3.5" />
+                              <span>Google Meet</span>
+                            </a>
+                          )}
                         </div>
                         <div className="mt-1.5 text-[13px] tabular-nums text-app-secondary">
                           {new Date(a.startsAt).toLocaleString("es-MX", {
@@ -1121,10 +1198,18 @@ export default function AppointmentsClient({
               services.map((s) => (
                 <div
                   key={s.id}
-                  className="flex items-center justify-between rounded-2xl border border-app-border bg-white px-5 py-4"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-app-border bg-white px-5 py-4"
                 >
                   <div>
-                    <div className="text-[15px] font-semibold text-app-ink">{s.name}</div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[15px] font-semibold text-app-ink">{s.name}</span>
+                      {s.generateMeetLink && (
+                        <StatusBadge tone="active">
+                          <Video strokeWidth={1.75} className="mr-1 inline h-3 w-3" />
+                          Google Meet
+                        </StatusBadge>
+                      )}
+                    </div>
                     <div className="mt-0.5 text-[13px] tabular-nums text-app-secondary">
                       {s.durationMinutes} min ·{" "}
                       {s.priceCents > 0
@@ -1132,24 +1217,39 @@ export default function AppointmentsClient({
                         : "Gratis / A cotizar"}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const res = await fetch(
-                        `/api/tenants/${tenantSlug}/appointments?kind=service&id=${s.id}`,
-                        { method: "DELETE" }
-                      );
-                      if (res.status === 401) {
-                        window.location.replace("/login");
-                        return;
-                      }
-                      fetchMeta();
-                    }}
-                    aria-label="Eliminar servicio"
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-app-muted transition-colors hover:bg-red-50 hover:text-red-700"
-                  >
-                    <Trash2 strokeWidth={1.6} className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleServiceMeet(s.id, !s.generateMeetLink)}
+                      className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-colors ${
+                        s.generateMeetLink
+                          ? "border-brand-200 bg-brand-50 text-brand-800 hover:bg-brand-100"
+                          : "border-app-input bg-white text-app-secondary hover:bg-app-raised"
+                      }`}
+                      title="Activar o desactivar enlace automático de Google Meet"
+                    >
+                      <Video strokeWidth={1.75} className="h-3.5 w-3.5" />
+                      <span>{s.generateMeetLink ? "Meet activo" : "Agregar Meet"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await fetch(
+                          `/api/tenants/${tenantSlug}/appointments?kind=service&id=${s.id}`,
+                          { method: "DELETE" }
+                        );
+                        if (res.status === 401) {
+                          window.location.replace("/login");
+                          return;
+                        }
+                        fetchMeta();
+                      }}
+                      aria-label="Eliminar servicio"
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-app-muted transition-colors hover:bg-red-50 hover:text-red-700"
+                    >
+                      <Trash2 strokeWidth={1.6} className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))
             )}
@@ -1203,6 +1303,24 @@ export default function AppointmentsClient({
                 />
               </div>
             </div>
+            <div className="rounded-xl border border-app-border bg-app-raised/40 p-3.5">
+              <label className="flex cursor-pointer items-start gap-2.5 text-[13px] font-medium text-app-ink">
+                <input
+                  type="checkbox"
+                  checked={svcGenerateMeet}
+                  onChange={(e) => setSvcGenerateMeet(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-app-input text-brand-600 focus:ring-brand-600"
+                />
+                <span>
+                  Generar enlace de Google Meet automáticamente
+                  <span className="mt-0.5 block text-[12px] font-normal text-app-muted">
+                    {googleCalendarConnected
+                      ? "Se creará el Meet en Google Calendar, se agregará a la descripción y se enviará al cliente."
+                      : "Requiere conectar Google Calendar en Canales para generar el enlace."}
+                  </span>
+                </span>
+              </label>
+            </div>
             <button type="submit" className={`${btnPrimary} w-full`}>
               <Plus strokeWidth={1.75} className="h-4 w-4" />
               <span>Agregar servicio</span>
@@ -1214,10 +1332,42 @@ export default function AppointmentsClient({
       {tab === "availability" && (
         <div className="grid gap-8 pt-2 lg:grid-cols-2">
           <div className="rounded-2xl border border-app-border bg-white p-6">
-            <h2 className="mb-5 flex items-center gap-2 text-[16px] font-semibold text-app-ink">
-              <Clock strokeWidth={1.75} className="h-4 w-4 text-brand-600" />
-              <span>Horario semanal</span>
-            </h2>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-[16px] font-semibold text-app-ink">
+                <Clock strokeWidth={1.75} className="h-4 w-4 text-brand-600" />
+                <span>Horario semanal</span>
+              </h2>
+              {rules.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const monday = rules.find((r) => r.dayOfWeek === 1) ?? rules[0];
+                      if (monday) applyScheduleToDays(monday, WEEKDAY_NUMS, "Lunes a Viernes");
+                    }}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-app-input bg-white px-3 text-[12px] font-medium text-app-ink transition-colors hover:bg-app-raised"
+                  >
+                    <Copy strokeWidth={1.75} className="h-3.5 w-3.5 text-brand-600" />
+                    <span>Copiar Lunes a Lun–Vie</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const monday = rules.find((r) => r.dayOfWeek === 1) ?? rules[0];
+                      if (monday) applyScheduleToDays(monday, WEEK_DISPLAY_ORDER, "toda la semana");
+                    }}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-app-input bg-white px-3 text-[12px] font-medium text-app-secondary transition-colors hover:bg-app-raised hover:text-app-ink"
+                  >
+                    <span>A toda la semana</span>
+                  </button>
+                </div>
+              )}
+            </div>
+            {copyNote && (
+              <div className="mb-4 rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-2 text-[12px] text-brand-900">
+                {copyNote}
+              </div>
+            )}
             <div className="space-y-3">
               {metaLoading && rules.length === 0 ? (
                 <div
@@ -1229,14 +1379,31 @@ export default function AppointmentsClient({
                   <span>Cargando horarios...</span>
                 </div>
               ) : (
-                rules.map((r, idx) => {
+                [...rules]
+                  .sort(
+                    (a, b) =>
+                      WEEK_DISPLAY_ORDER.indexOf(a.dayOfWeek) -
+                      WEEK_DISPLAY_ORDER.indexOf(b.dayOfWeek)
+                  )
+                  .map((r) => {
+                  const idx = rules.findIndex((item) => item.dayOfWeek === r.dayOfWeek);
                   const invalidRange = isRuleRangeInvalid(r);
                   const timeBorderClass = invalidRange
                     ? "border-red-500 focus:border-red-600 focus:outline-none"
                     : "border-app-input";
+                  const isCopyOpen = copySourceDay === r.dayOfWeek;
                   return (
-                    <div key={r.dayOfWeek} className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-3 text-[14px]">
+                    <div
+                      key={r.dayOfWeek}
+                      className={`space-y-2 rounded-xl border p-2.5 transition-colors ${
+                        r.dayOfWeek === 6 && "mt-3"
+                      } ${
+                        r.isActive
+                          ? "border-app-border/70 bg-white"
+                          : "border-transparent bg-app-raised/40"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-2.5 text-[14px]">
                         <input
                           id={`rule-active-${r.dayOfWeek}`}
                           type="checkbox"
@@ -1246,12 +1413,13 @@ export default function AppointmentsClient({
                             next[idx] = { ...r, isActive: e.target.checked };
                             setRules(next);
                             setRulesError("");
+                            setCopyNote("");
                           }}
                           className="h-4 w-4 rounded border-app-input accent-brand-600"
                         />
                         <label
                           htmlFor={`rule-active-${r.dayOfWeek}`}
-                          className="w-24 cursor-pointer font-medium text-app-ink"
+                          className="w-22 min-w-[5.5rem] cursor-pointer font-medium text-app-ink"
                         >
                           {DAYS[r.dayOfWeek]}
                         </label>
@@ -1266,8 +1434,9 @@ export default function AppointmentsClient({
                             next[idx] = { ...r, startTime: e.target.value };
                             setRules(next);
                             setRulesError("");
+                            setCopyNote("");
                           }}
-                          className={`h-9 rounded-xl border ${timeBorderClass} bg-white px-3 text-[13px] tabular-nums text-app-ink disabled:opacity-40`}
+                          className={`h-9 rounded-xl border ${timeBorderClass} bg-white px-2.5 text-[13px] tabular-nums text-app-ink disabled:opacity-40`}
                         />
                         <span className="text-[13px] text-app-muted">a</span>
                         <input
@@ -1281,10 +1450,72 @@ export default function AppointmentsClient({
                             next[idx] = { ...r, endTime: e.target.value };
                             setRules(next);
                             setRulesError("");
+                            setCopyNote("");
                           }}
-                          className={`h-9 rounded-xl border ${timeBorderClass} bg-white px-3 text-[13px] tabular-nums text-app-ink disabled:opacity-40`}
+                          className={`h-9 rounded-xl border ${timeBorderClass} bg-white px-2.5 text-[13px] tabular-nums text-app-ink disabled:opacity-40`}
                         />
+                        {r.isActive ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCopySourceDay(isCopyOpen ? null : r.dayOfWeek)
+                            }
+                            title={`Copiar horario de ${DAYS[r.dayOfWeek]} a otros días`}
+                            className={`ml-auto inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[12px] font-medium transition-colors ${
+                              isCopyOpen
+                                ? "border-brand-600 bg-brand-50 text-brand-800"
+                                : "border-app-input bg-white text-app-secondary hover:bg-app-raised hover:text-app-ink"
+                            }`}
+                          >
+                            <Copy strokeWidth={1.75} className="h-3 w-3" />
+                            <span>Copiar</span>
+                          </button>
+                        ) : (
+                          <span className="ml-auto text-[12px] text-app-muted">Cerrado</span>
+                        )}
                       </div>
+                      {isCopyOpen && (
+                        <div className="flex flex-wrap items-center gap-1.5 border-t border-app-divider pt-2 pl-6 text-[12px]">
+                          <span className="mr-1 text-app-muted">Copiar a:</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              applyScheduleToDays(r, WEEKDAY_NUMS, "Lunes a Viernes")
+                            }
+                            className="rounded-full border border-app-input bg-white px-2.5 py-0.5 font-medium text-app-ink hover:bg-brand-50 hover:border-brand-300"
+                          >
+                            Lun–Vie
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              applyScheduleToDays(r, WEEKEND_NUMS, "fin de semana")
+                            }
+                            className="rounded-full border border-app-input bg-white px-2.5 py-0.5 font-medium text-app-ink hover:bg-brand-50 hover:border-brand-300"
+                          >
+                            Sáb–Dom
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              applyScheduleToDays(r, WEEK_DISPLAY_ORDER, "todos los días")
+                            }
+                            className="rounded-full border border-app-input bg-white px-2.5 py-0.5 font-medium text-app-ink hover:bg-brand-50 hover:border-brand-300"
+                          >
+                            Todos
+                          </button>
+                          {WEEK_DISPLAY_ORDER.filter((d) => d !== r.dayOfWeek).map((d) => (
+                            <button
+                              key={d}
+                              type="button"
+                              onClick={() => applyScheduleToDays(r, [d], DAYS[d])}
+                              className="rounded-full border border-app-border bg-app-raised/60 px-2 py-0.5 text-app-secondary hover:bg-brand-50 hover:text-brand-800"
+                            >
+                              {DAYS[d].slice(0, 3)}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       {invalidRange && (
                         <p role="alert" className="pl-7 text-[12px] font-medium text-red-700">
                           {DAYS[r.dayOfWeek]}: la hora de fin debe ser posterior a la hora de

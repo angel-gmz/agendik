@@ -13,6 +13,7 @@ export interface SerializedAppointment {
   status: string;
   notes: string | null;
   googleEventId: string | null;
+  meetUrl: string | null;
   contact: { name: string | null; email: string | null; phone: string | null };
   service: { name: string; durationMinutes: number };
 }
@@ -34,7 +35,9 @@ export interface AppointmentsMetaData {
     priceCents: number;
     currency: string;
     isActive: boolean;
+    generateMeetLink: boolean;
   }>;
+  googleCalendarConnected: boolean;
   availabilityRules: Array<{
     dayOfWeek: number;
     startTime: string;
@@ -61,6 +64,7 @@ const APPOINTMENT_LIST_SELECT = {
   status: true,
   notes: true,
   googleEventId: true,
+  meetUrl: true,
   contact: { select: { name: true, email: true, phone: true } },
   service: { select: { name: true, durationMinutes: true } },
 } as const;
@@ -359,7 +363,7 @@ export async function queryTenantAppointments(params: {
 }
 
 export async function queryTenantAgendaMeta(tenantId: string): Promise<AppointmentsMetaData> {
-  const [services, availabilityRules, exceptions] = await Promise.all([
+  const [services, availabilityRules, exceptions, gcalConn] = await Promise.all([
     prisma.service.findMany({
       where: { tenantId },
       select: {
@@ -370,6 +374,7 @@ export async function queryTenantAgendaMeta(tenantId: string): Promise<Appointme
         priceCents: true,
         currency: true,
         isActive: true,
+        generateMeetLink: true,
       },
       orderBy: { createdAt: "asc" },
     }),
@@ -395,7 +400,16 @@ export async function queryTenantAgendaMeta(tenantId: string): Promise<Appointme
       },
       orderBy: { date: "asc" },
     }),
+    prisma.googleCalendarConnection.findUnique({
+      where: { tenantId },
+      select: { syncEnabled: true },
+    }),
   ]);
 
-  return { services, availabilityRules, exceptions };
+  return {
+    services,
+    availabilityRules,
+    exceptions,
+    googleCalendarConnected: Boolean(gcalConn?.syncEnabled),
+  };
 }

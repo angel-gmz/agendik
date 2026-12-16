@@ -290,7 +290,7 @@ export async function processDueAppointmentReminders() {
         tenantId: rule.tenantId,
         type: NotificationType.REMINDER,
         subject: `Recordatorio de cita — ${rule.tenant.name}`,
-        body: `Hola ${attendeeName}, te recordamos tu cita de "${appt.service.name}" el ${dateStr}. Si necesitas reprogramar o cancelar, escríbenos por el chat.`,
+        body: `Hola ${attendeeName}, te recordamos tu cita de "${appt.service.name}" el ${dateStr}.${appt.meetUrl ? `\nEnlace de Google Meet: ${appt.meetUrl}` : ""} Si necesitas reprogramar o cancelar, escríbenos por el chat.`,
         extraEmail: appt.contact.email,
         extraWhatsapp: appt.contact.phone || appt.contact.whatsappId,
         ...(reminderTemplateName

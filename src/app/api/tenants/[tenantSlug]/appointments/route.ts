@@ -113,6 +113,7 @@ export async function POST(
           priceCents: Math.round(Number(body.price || 0) * 100),
           currency: body.currency || "MXN",
           color: body.color || "#4f46e5",
+          generateMeetLink: Boolean(body.generateMeetLink),
         },
       });
       return NextResponse.json({ service });
@@ -282,6 +283,20 @@ export async function PATCH(
         newStartsAtIso: newStartsAt,
       });
       return NextResponse.json({ appointment: updated });
+    }
+
+    if (body.action === "toggle_service_meet") {
+      const { role } = await requireTenantAccess(tenantSlug, ["OWNER", "ADMIN"]);
+      void role;
+      const serviceId = String(body.serviceId || "");
+      if (!serviceId) {
+        return NextResponse.json({ error: "serviceId requerido" }, { status: 400 });
+      }
+      await prisma.service.updateMany({
+        where: { id: serviceId, tenantId: tenant.id },
+        data: { generateMeetLink: Boolean(body.generateMeetLink) },
+      });
+      return NextResponse.json({ ok: true });
     }
 
     if (body.status && Object.values(AppointmentStatus).includes(body.status)) {

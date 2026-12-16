@@ -890,6 +890,7 @@ ${humanAvailabilityLine}`;
               service: appt.service.name,
               startsAt: appt.startsAt.toISOString(),
               status: appt.status,
+              meetUrl: appt.meetUrl ?? null,
             };
           } catch (err) {
             return { ok: false, error: err instanceof Error ? err.message : "Error al agendar" };
@@ -992,7 +993,7 @@ ${humanAvailabilityLine}`;
         },
       }),
       book_appointment: tool({
-        description: "Agenda una nueva cita confirmada en el calendario del negocio.",
+        description: "Agenda una nueva cita confirmada en el calendario del negocio. Si devuelve meetUrl, compártelo con el cliente en tu respuesta.",
         parameters: z.object({
           serviceId: z.string().optional().describe("ID del servicio"),
           startsAtIso: z.string().describe("Fecha y hora de inicio en formato ISO 8601 devuelto por get_available_slots"),
@@ -1015,6 +1016,7 @@ ${humanAvailabilityLine}`;
               service: appt.service.name,
               startsAt: appt.startsAt.toISOString(),
               status: appt.status,
+              meetUrl: appt.meetUrl ?? null,
             };
           } catch (err) {
             return {

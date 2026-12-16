@@ -551,14 +551,18 @@ export async function bookAppointment(params: {
   const bookedPhone = validatedPhone || contact.phone || undefined;
 
   // Sync to Google Calendar if connected
-  const googleEventId = await createGoogleCalendarEvent({
+  const gcalResult = await createGoogleCalendarEvent({
     tenantId: params.tenantId,
     summary: `${service.name} — ${bookedName}`,
     description: `Cita agendada vía Atendik.\nContacto: ${bookedName}\nEmail: ${bookedEmail || "N/A"}\nTeléfono: ${bookedPhone || "N/A"}\nNotas: ${params.notes || ""}`,
     startsAt,
     endsAt,
     attendeeEmail: bookedEmail,
+    generateMeetLink: service.generateMeetLink,
   });
+
+  const googleEventId = gcalResult?.eventId ?? null;
+  const meetUrl = gcalResult?.meetUrl ?? null;
 
   const appointment = await prisma.appointment.create({
     data: {
@@ -572,6 +576,7 @@ export async function bookAppointment(params: {
       status: AppointmentStatus.CONFIRMED,
       notes: params.notes,
       googleEventId,
+      meetUrl,
     },
     include: {
       service: true,
@@ -591,7 +596,7 @@ export async function bookAppointment(params: {
     tenantId: params.tenantId,
     type: NotificationType.BOOKING,
     subject: `Nueva cita agendada: ${service.name}`,
-    body: `Cliente: ${bookedName}\nEmail: ${bookedEmail || "N/A"}\nTeléfono: ${bookedPhone || "N/A"}\nServicio: ${service.name}\nFecha: ${dateLabel}\nID de cita: ${appointment.id}`,
+    body: `Cliente: ${bookedName}\nEmail: ${bookedEmail || "N/A"}\nTeléfono: ${bookedPhone || "N/A"}\nServicio: ${service.name}\nFecha: ${dateLabel}${meetUrl ? `\nEnlace de Google Meet: ${meetUrl}` : ""}\nID de cita: ${appointment.id}`,
     extraEmail: bookedEmail,
   });
 
