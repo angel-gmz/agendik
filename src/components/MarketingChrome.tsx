@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MessageCircle } from "lucide-react";
 import { AtendikMark } from "@/components/AtendikLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { SITE_EMAIL, SITE_LAST_UPDATED_LABEL } from "@/lib/site-url";
+import { getSiteWhatsAppUrl, SITE_EMAIL, SITE_LAST_UPDATED_LABEL } from "@/lib/site-url";
 
 export function MarketingHeader({ onHomepage = false }: { onHomepage?: boolean }) {
   const prefix = onHomepage ? "" : "/";
@@ -61,11 +61,29 @@ export function MarketingHeader({ onHomepage = false }: { onHomepage?: boolean }
   );
 }
 
+function WhatsAppFloatingButton({ href }: { href: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Escríbenos por WhatsApp (se abre en otra pestaña)"
+      className="fixed bottom-5 right-5 z-30 inline-flex h-14 w-14 items-center justify-center gap-2 rounded-full bg-brand-600 text-[15px] font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.22)] transition-[background-color,transform] duration-150 hover:bg-brand-700 active:scale-[0.98] sm:h-12 sm:w-auto sm:px-5"
+    >
+      <MessageCircle aria-hidden="true" strokeWidth={1.75} className="h-6 w-6 sm:h-5 sm:w-5" />
+      <span className="hidden sm:inline">Escríbenos por WhatsApp</span>
+    </a>
+  );
+}
+
 export function MarketingFooter({ onHomepage = false }: { onHomepage?: boolean }) {
   const prefix = onHomepage ? "" : "/";
+  const whatsAppUrl = getSiteWhatsAppUrl();
 
   return (
-    <footer className="bg-[#161a18] py-20 text-white lg:py-24">
+    <footer
+      className={`bg-[#161a18] pt-20 text-white lg:pt-24 ${whatsAppUrl ? "pb-28" : "pb-20 lg:pb-24"}`}
+    >
       <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
         {/* Row 1: Closing CTA */}
         <div className="flex flex-col justify-between gap-8 border-b border-white/10 pb-14 lg:flex-row lg:items-end">
@@ -203,6 +221,7 @@ export function MarketingFooter({ onHomepage = false }: { onHomepage?: boolean }
           <span className="font-mono text-[12px]">{SITE_EMAIL}</span>
         </div>
       </div>
+      {whatsAppUrl && <WhatsAppFloatingButton href={whatsAppUrl} />}
     </footer>
   );
 }

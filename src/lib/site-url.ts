@@ -26,6 +26,19 @@ export function getSiteUrl(): string {
 
 export const SITE_NAME = "Atendik";
 export const SITE_EMAIL = "soporte@atendik.com";
+
+/**
+ * WhatsApp de ventas: solo dígitos con lada de país (ej. 52 + 10 dígitos).
+ * Vacío = el botón y el enlace de WhatsApp no se muestran.
+ */
+export const SITE_WHATSAPP_NUMBER: string = "527141084662";
+export const SITE_WHATSAPP_MESSAGE =
+  "Hola, vi Atendik y quiero saber cómo funcionaría en mi negocio.";
+
+export function getSiteWhatsAppUrl(): string | null {
+  if (!/^\d{10,15}$/.test(SITE_WHATSAPP_NUMBER)) return null;
+  return `https://wa.me/${SITE_WHATSAPP_NUMBER}?text=${encodeURIComponent(SITE_WHATSAPP_MESSAGE)}`;
+}
 export const SITE_LAST_UPDATED = "2026-12-05";
 export const SITE_LAST_UPDATED_LABEL = "Diciembre 2026";
 
