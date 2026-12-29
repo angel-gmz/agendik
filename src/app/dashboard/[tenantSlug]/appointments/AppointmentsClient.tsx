@@ -781,7 +781,7 @@ export default function AppointmentsClient({
       )}
 
       {tab === "appointments" && (
-        <div className="grid gap-8 pt-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-8 pt-2 lg:grid-cols-3">
           <div className="space-y-3 lg:col-span-2">
             {(totalAppointments > 0 || hasActiveFilters) && (
               <div className="flex flex-wrap items-center gap-2.5 pb-1">
@@ -792,7 +792,7 @@ export default function AppointmentsClient({
                     setPage(1);
                   }}
                   placeholder="Buscar por nombre, correo, teléfono o servicio"
-                  className="min-w-[220px] flex-1"
+                  className="w-full min-w-[220px] sm:w-auto sm:flex-1"
                 />
                 <select
                   aria-label="Filtrar por estado"
@@ -801,7 +801,7 @@ export default function AppointmentsClient({
                     setStatusFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="h-10 rounded-xl border border-app-input bg-white px-3 text-[13px] font-medium text-app-ink focus:border-brand-600 focus:outline-none"
+                  className="h-10 min-w-[9rem] flex-1 rounded-xl border border-app-input bg-white px-3 text-[13px] font-medium text-app-ink focus:border-brand-600 focus:outline-none sm:min-w-0 sm:flex-none"
                 >
                   {APPOINTMENT_STATUS_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -817,7 +817,7 @@ export default function AppointmentsClient({
                     setDateFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="h-10 rounded-xl border border-app-input bg-white px-3 text-[13px] text-app-ink focus:border-brand-600 focus:outline-none"
+                  className="h-10 min-w-[9rem] flex-1 rounded-xl border border-app-input bg-white px-3 text-[13px] text-app-ink focus:border-brand-600 focus:outline-none sm:min-w-0 sm:flex-none"
                 />
                 <select
                   aria-label="Ordenar citas"
@@ -826,7 +826,7 @@ export default function AppointmentsClient({
                     setSort(e.target.value as AppointmentSort);
                     setPage(1);
                   }}
-                  className="h-10 rounded-xl border border-app-input bg-white px-3 text-[13px] font-medium text-app-ink focus:border-brand-600 focus:outline-none"
+                  className="h-10 min-w-[9rem] flex-1 rounded-xl border border-app-input bg-white px-3 text-[13px] font-medium text-app-ink focus:border-brand-600 focus:outline-none sm:min-w-0 sm:flex-none"
                 >
                   <option value="desc">Futuras y recientes</option>
                   <option value="upcoming">Próximas (desde hoy)</option>
@@ -868,7 +868,7 @@ export default function AppointmentsClient({
                       className="inline-flex h-8 items-center gap-1 rounded-full border border-app-input bg-white px-2.5 text-[12px] font-medium text-app-ink transition-colors hover:bg-app-raised disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <ChevronLeft strokeWidth={1.75} className="h-3.5 w-3.5" />
-                      <span>Anterior</span>
+                      <span className="max-[359px]:hidden">Anterior</span>
                     </button>
                     <span className="px-1.5 tabular-nums text-[12px] text-app-muted">
                       Página {pagination.page} de {pagination.totalPages}
@@ -879,7 +879,7 @@ export default function AppointmentsClient({
                       onClick={() => setPage(Math.min(pagination.totalPages, pagination.page + 1))}
                       className="inline-flex h-8 items-center gap-1 rounded-full border border-app-input bg-white px-2.5 text-[12px] font-medium text-app-ink transition-colors hover:bg-app-raised disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      <span>Siguiente</span>
+                      <span className="max-[359px]:hidden">Siguiente</span>
                       <ChevronRight strokeWidth={1.75} className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -935,7 +935,7 @@ export default function AppointmentsClient({
                       key={a.id}
                       className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-app-border bg-white p-5 transition-colors hover:bg-app-raised/30"
                     >
-                      <div>
+                      <div className="min-w-0 [overflow-wrap:anywhere]">
                         <div className="flex flex-wrap items-center gap-2.5">
                           <Calendar strokeWidth={1.6} className="h-4 w-4 text-brand-600" />
                           <span className="text-[15px] font-semibold text-app-ink">
@@ -1179,7 +1179,7 @@ export default function AppointmentsClient({
       )}
 
       {tab === "services" && (
-        <div className="grid gap-8 pt-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-8 pt-2 lg:grid-cols-3">
           <div className="space-y-3 lg:col-span-2">
             {metaLoading && services.length === 0 ? (
               <div
@@ -1330,8 +1330,8 @@ export default function AppointmentsClient({
       )}
 
       {tab === "availability" && (
-        <div className="grid gap-8 pt-2 lg:grid-cols-2">
-          <div className="rounded-2xl border border-app-border bg-white p-6">
+        <div className="grid grid-cols-1 gap-8 pt-2 lg:grid-cols-2">
+          <div className="rounded-2xl border border-app-border bg-white p-4 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="flex items-center gap-2 text-[16px] font-semibold text-app-ink">
                 <Clock strokeWidth={1.75} className="h-4 w-4 text-brand-600" />
@@ -1419,7 +1419,7 @@ export default function AppointmentsClient({
                         />
                         <label
                           htmlFor={`rule-active-${r.dayOfWeek}`}
-                          className="w-22 min-w-[5.5rem] cursor-pointer font-medium text-app-ink"
+                          className="w-22 min-w-[5.5rem] flex-1 cursor-pointer sm:flex-none font-medium text-app-ink"
                         >
                           {DAYS[r.dayOfWeek]}
                         </label>
@@ -1436,9 +1436,9 @@ export default function AppointmentsClient({
                             setRulesError("");
                             setCopyNote("");
                           }}
-                          className={`h-9 rounded-xl border ${timeBorderClass} bg-white px-2.5 text-[13px] tabular-nums text-app-ink disabled:opacity-40`}
+                          className={`order-3 h-10 min-w-0 flex-1 rounded-xl border sm:order-none sm:h-9 sm:flex-none ${timeBorderClass} bg-white px-2 text-[13px] tabular-nums text-app-ink disabled:opacity-40 sm:px-2.5`}
                         />
-                        <span className="text-[13px] text-app-muted">a</span>
+                        <span className="order-3 text-[13px] text-app-muted sm:order-none">a</span>
                         <input
                           type="time"
                           aria-label={`Hora de fin ${DAYS[r.dayOfWeek]}`}
@@ -1452,7 +1452,7 @@ export default function AppointmentsClient({
                             setRulesError("");
                             setCopyNote("");
                           }}
-                          className={`h-9 rounded-xl border ${timeBorderClass} bg-white px-2.5 text-[13px] tabular-nums text-app-ink disabled:opacity-40`}
+                          className={`order-3 h-10 min-w-0 flex-1 rounded-xl border sm:order-none sm:h-9 sm:flex-none ${timeBorderClass} bg-white px-2 text-[13px] tabular-nums text-app-ink disabled:opacity-40 sm:px-2.5`}
                         />
                         {r.isActive ? (
                           <button
@@ -1461,7 +1461,7 @@ export default function AppointmentsClient({
                               setCopySourceDay(isCopyOpen ? null : r.dayOfWeek)
                             }
                             title={`Copiar horario de ${DAYS[r.dayOfWeek]} a otros días`}
-                            className={`ml-auto inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[12px] font-medium transition-colors ${
+                            className={`order-1 ml-auto inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[12px] sm:order-none font-medium transition-colors ${
                               isCopyOpen
                                 ? "border-brand-600 bg-brand-50 text-brand-800"
                                 : "border-app-input bg-white text-app-secondary hover:bg-app-raised hover:text-app-ink"
@@ -1471,8 +1471,9 @@ export default function AppointmentsClient({
                             <span>Copiar</span>
                           </button>
                         ) : (
-                          <span className="ml-auto text-[12px] text-app-muted">Cerrado</span>
+                          <span className="order-1 ml-auto text-[12px] text-app-muted sm:order-none">Cerrado</span>
                         )}
+                        <span aria-hidden="true" className="order-2 -mt-2.5 h-0 basis-full sm:hidden" />
                       </div>
                       {isCopyOpen && (
                         <div className="flex flex-wrap items-center gap-1.5 border-t border-app-divider pt-2 pl-6 text-[12px]">

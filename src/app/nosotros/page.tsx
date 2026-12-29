@@ -84,7 +84,7 @@ export default function AboutPage() {
               / <span className="text-app-ink">Nosotros</span>
             </nav>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3.5 py-1 text-[12px] font-medium text-brand-700">
+            <span className="inline-flex items-center gap-1.5 rounded-2xl bg-brand-50 px-3.5 py-1 text-[12px] font-medium text-brand-700">
               <ShieldCheck strokeWidth={1.75} className="h-3.5 w-3.5" />
               <span>Plataforma SaaS en México · Actualizado: {SITE_LAST_UPDATED_LABEL}</span>
             </span>
@@ -111,7 +111,7 @@ export default function AboutPage() {
 
             <div className="mt-8 overflow-hidden rounded-2xl border border-app-border bg-white">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[600px] text-left text-[13px]">
+                <table className="stack-table w-full min-w-[600px] text-left text-[13px]">
                   <thead className="border-b border-app-divider bg-[#f8fbf9] text-[12px] font-semibold text-app-secondary">
                     <tr>
                       <th className="px-5 py-3.5">Pilar</th>
@@ -124,7 +124,7 @@ export default function AboutPage() {
                         <th scope="row" className="px-5 py-4 font-medium text-app-ink">
                           {item.layer}
                         </th>
-                        <td className="px-5 py-4 leading-relaxed">{item.implementation}</td>
+                        <td data-label="Implementación verificable" className="px-5 py-4 leading-relaxed">{item.implementation}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -132,7 +132,7 @@ export default function AboutPage() {
               </div>
             </div>
 
-            <div className="mt-10 grid gap-6 md:grid-cols-3">
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
               {[
                 {
                   label: "Modelo de precios",

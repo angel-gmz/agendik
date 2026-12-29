@@ -940,7 +940,7 @@ export default function BillingPage() {
               </div>
             </div>
 
-            <div className="grid gap-6 pt-2 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-6 pt-2 sm:grid-cols-2 lg:grid-cols-4">
               {meters.map((m) => {
                 const pct = Math.min(100, Math.round((m.used / Math.max(1, m.limit)) * 100));
                 return (
@@ -966,7 +966,7 @@ export default function BillingPage() {
           </div>
 
           {/* Plans Catalog */}
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {data.plans.map((plan) => {
               const hasLiveSubscription =
                 data.subscription.status === "ACTIVE" ||
@@ -1102,7 +1102,7 @@ export default function BillingPage() {
       {activeTab === "history" && (
         <div className="pt-2">
           <TableShell>
-            <table className="w-full text-left text-[14px]">
+            <table className="stack-table w-full text-left text-[14px]">
               <thead className="border-b border-app-divider bg-white text-[13px] font-semibold text-app-secondary">
                 <tr>
                   <th className="px-5 py-3.5 font-semibold">Evento</th>
@@ -1129,7 +1129,7 @@ export default function BillingPage() {
                         <td className="px-5 py-4 font-medium text-app-ink">
                           {formatBillingEventType(ev.eventType)}
                         </td>
-                        <td className="px-5 py-4 text-[13px] text-app-secondary">
+                        <td data-label="Plan y proveedor" className="px-5 py-4 text-[13px] text-app-secondary">
                           <div className="flex items-center gap-2">
                             {ev.planCode && (
                               <StatusBadge tone="neutral">
@@ -1139,17 +1139,17 @@ export default function BillingPage() {
                             <span>{formatBillingProvider(ev.provider)}</span>
                           </div>
                         </td>
-                        <td className="px-5 py-4 text-right font-medium tabular-nums text-app-ink">
+                        <td data-label="Monto" className="px-5 py-4 text-right font-medium tabular-nums text-app-ink">
                           {ev.amountCents > 0
                             ? `$${(ev.amountCents / 100).toLocaleString("es-MX")} ${ev.currency}`
                             : "$0"}
                         </td>
-                        <td className="px-5 py-4">
+                        <td data-label="Estado" className="px-5 py-4">
                           <StatusBadge tone={getBillingStatusTone(ev.status)}>
                             {formatBillingStatus(ev.status, ev.eventType)}
                           </StatusBadge>
                         </td>
-                        <td className="px-5 py-4 text-[13px]">
+                        <td data-label="Factura" className="px-5 py-4 text-[13px]">
                           {hostedInvoiceUrl || invoicePdf ? (
                             <div className="flex items-center gap-3">
                               {hostedInvoiceUrl && (
@@ -1179,7 +1179,7 @@ export default function BillingPage() {
                             <span className="text-app-muted">—</span>
                           )}
                         </td>
-                        <td className="px-5 py-4 text-right tabular-nums text-app-muted">
+                        <td data-label="Fecha" className="px-5 py-4 text-right tabular-nums text-app-muted">
                           {new Date(ev.createdAt).toLocaleDateString("es-MX")}
                         </td>
                       </tr>

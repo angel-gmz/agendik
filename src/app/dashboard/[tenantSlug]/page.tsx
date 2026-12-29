@@ -214,11 +214,11 @@ export default function DashboardOverviewPage() {
           if (doneCount === steps.length) return null;
           return (
             <section className="rounded-2xl border border-app-border bg-white p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <button
                   type="button"
                   onClick={() => setShowOnboarding((v) => !v)}
-                  className="flex flex-1 items-center justify-between text-left"
+                  className="flex w-full items-center justify-between gap-3 text-left sm:w-auto sm:flex-1"
                 >
                   <div>
                     <h2 className="text-[16px] font-semibold text-app-ink">
@@ -232,20 +232,20 @@ export default function DashboardOverviewPage() {
                     </p>
                   </div>
                   {showOnboarding ? (
-                    <ChevronUp strokeWidth={1.75} className="h-4 w-4 text-app-muted" />
+                    <ChevronUp strokeWidth={1.75} className="h-5 w-5 shrink-0 sm:h-4 sm:w-4 text-app-muted" />
                   ) : (
-                    <ChevronDown strokeWidth={1.75} className="h-4 w-4 text-app-muted" />
+                    <ChevronDown strokeWidth={1.75} className="h-5 w-5 shrink-0 sm:h-4 sm:w-4 text-app-muted" />
                   )}
                 </button>
                 <Link
                   href={`/dashboard/${tenantSlug}/onboarding`}
-                  className="shrink-0 rounded-full bg-brand-50 px-3.5 py-1.5 text-[12px] font-medium text-brand-700 transition-colors hover:bg-brand-100"
+                  className="shrink-0 rounded-full bg-brand-50 px-3.5 py-2 text-[13px] sm:py-1.5 sm:text-[12px] font-medium text-brand-700 transition-colors hover:bg-brand-100"
                 >
                   Abrir guía paso a paso
                 </Link>
               </div>
               {showOnboarding && (
-                <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {steps.map((s) => (
                     <Link
                       key={s.label}
@@ -274,7 +274,7 @@ export default function DashboardOverviewPage() {
         })()}
 
       {/* KPI Grid */}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {[
           {
             label: "Conversaciones totales",
@@ -303,17 +303,17 @@ export default function DashboardOverviewPage() {
         ].map((card) => (
           <div
             key={card.label}
-            className="rounded-2xl border border-app-border bg-white p-6"
+            className="rounded-2xl border border-app-border bg-white p-4 sm:p-6"
           >
-            <div className="text-[13px] font-medium text-app-secondary">{card.label}</div>
+            <div className="min-h-[36px] text-[13px] font-medium leading-snug text-app-secondary sm:min-h-0">{card.label}</div>
             <div
-              className={`mt-3 text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums ${
+              className={`mt-2 text-[26px] sm:mt-3 sm:text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums ${
                 card.accent ? "text-brand-700" : "text-app-ink"
               }`}
             >
               {card.value}
             </div>
-            <div className="mt-2.5 text-[13px] text-app-muted">{card.sub}</div>
+            <div className="mt-2 text-[12px] leading-snug text-app-muted sm:mt-2.5 sm:text-[13px]">{card.sub}</div>
           </div>
         ))}
       </section>
@@ -329,9 +329,9 @@ export default function DashboardOverviewPage() {
           </div>
           <StatusBadge tone="active">{data.tenant.plan.code}</StatusBadge>
         </div>
-        <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
           <div>
-            <div className="mb-2 flex justify-between text-[13px] text-app-secondary">
+            <div className="mb-2 flex flex-wrap justify-between gap-x-3 text-[13px] text-app-secondary">
               <span>Mensajes procesados</span>
               <span className="font-medium tabular-nums text-app-ink">
                 {data.usage.messagesCount.toLocaleString("es-MX")} /{" "}
@@ -346,7 +346,7 @@ export default function DashboardOverviewPage() {
             </div>
           </div>
           <div>
-            <div className="mb-2 flex justify-between text-[13px] text-app-secondary">
+            <div className="mb-2 flex flex-wrap justify-between gap-x-3 text-[13px] text-app-secondary">
               <span>Tokens IA consumidos</span>
               <span className="font-medium tabular-nums text-app-ink">
                 {data.usage.totalTokens.toLocaleString("es-MX")} /{" "}
@@ -364,7 +364,7 @@ export default function DashboardOverviewPage() {
       </section>
 
       {/* Bottom 2 columns */}
-      <section className="grid gap-6 lg:grid-cols-12">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="rounded-2xl border border-app-border bg-white p-6 lg:col-span-7">
           <div className="mb-5 flex items-center justify-between gap-2">
             <h2 className="text-[16px] font-semibold text-app-ink">
@@ -372,7 +372,7 @@ export default function DashboardOverviewPage() {
             </h2>
             <Link
               href={`/dashboard/${tenantSlug}/inbox`}
-              className="inline-flex items-center gap-1 text-[13px] font-medium text-brand-700 hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1 text-[13px] font-medium text-brand-700 hover:underline"
             >
               <span>Ver inbox</span>
               <ArrowRight strokeWidth={1.75} className="h-3.5 w-3.5" />
@@ -391,10 +391,10 @@ export default function DashboardOverviewPage() {
                   className="-mx-2 block rounded-xl px-2 py-3.5 transition-colors duration-150 first:pt-2 last:pb-2 hover:bg-app-raised/60"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[14px] font-medium text-app-ink">
+                    <span className="min-w-0 truncate text-[14px] font-medium text-app-ink">
                       {c.contact.name || "Visitante"}
                     </span>
-                    <StatusBadge tone="warning">{c.channel}</StatusBadge>
+                    <StatusBadge tone="warning" className="shrink-0">{c.channel}</StatusBadge>
                   </div>
                   <p className="mt-1 truncate text-[13px] text-app-secondary">
                     {c.handoffReason || c.messages[0]?.content}
@@ -410,7 +410,7 @@ export default function DashboardOverviewPage() {
             <h2 className="text-[16px] font-semibold text-app-ink">Próximas citas</h2>
             <Link
               href={`/dashboard/${tenantSlug}/appointments`}
-              className="inline-flex items-center gap-1 text-[13px] font-medium text-brand-700 hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1 text-[13px] font-medium text-brand-700 hover:underline"
             >
               <span>Ver agenda</span>
               <ArrowRight strokeWidth={1.75} className="h-3.5 w-3.5" />
@@ -439,7 +439,7 @@ export default function DashboardOverviewPage() {
                       </span>
                     </div>
                   </div>
-                  <StatusBadge tone={getAppointmentStatusTone(a.status)}>
+                  <StatusBadge tone={getAppointmentStatusTone(a.status)} className="shrink-0">
                     {formatAppointmentStatus(a.status)}
                   </StatusBadge>
                 </div>

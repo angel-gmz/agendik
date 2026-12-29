@@ -494,7 +494,7 @@ export default function OnboardingWizardPage() {
                 key={s.id}
                 type="button"
                 onClick={() => goToStep(s.id)}
-                className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-[12px] font-medium transition-colors ${
+                className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-[12px] font-medium leading-tight transition-colors last:col-span-2 sm:last:col-span-1 ${
                   active
                     ? "border-brand-600 bg-brand-50 text-brand-800"
                     : passed
@@ -514,7 +514,7 @@ export default function OnboardingWizardPage() {
                   {passed ? <Check strokeWidth={2.2} className="h-3 w-3" /> : s.id}
                 </span>
                 <Icon strokeWidth={1.75} className="hidden h-3.5 w-3.5 shrink-0 sm:block" />
-                <span className="truncate">{s.title}</span>
+                <span className="min-w-0 sm:truncate">{s.title}</span>
               </button>
             );
           })}
@@ -540,7 +540,7 @@ export default function OnboardingWizardPage() {
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className={labelClass}>Nombre del asistente virtual</label>
               <input
@@ -564,7 +564,7 @@ export default function OnboardingWizardPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className={labelClass}>Teléfono del negocio (opcional)</label>
               <input
@@ -692,7 +692,7 @@ export default function OnboardingWizardPage() {
           {/* Weekly availability */}
           <div className="space-y-3">
             <h3 className="text-[14px] font-semibold text-app-ink">Horarios de atención</h3>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {rules.map((rule) => (
                 <div
                   key={rule.dayOfWeek}
@@ -1077,7 +1077,7 @@ export default function OnboardingWizardPage() {
               .
             </p>
             <div className="mt-3 flex items-center gap-2 rounded-xl border border-app-border bg-[#141a21] p-3 font-mono text-[12px] text-emerald-300 dark:border-[#2e3a47] dark:bg-[#0d1217]">
-              <code className="flex-1 overflow-x-auto">{embedSnippet}</code>
+              <code className="min-w-0 flex-1 overflow-x-auto [overflow-wrap:anywhere]">{embedSnippet}</code>
               <button
                 type="button"
                 onClick={() => {

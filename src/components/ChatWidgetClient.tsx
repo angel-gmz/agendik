@@ -421,14 +421,14 @@ export default function ChatWidgetClient({
           ? "h-full w-full"
           : embedded
           ? "h-[100dvh] w-full"
-          : "mx-auto h-[100dvh] w-full max-w-2xl overflow-hidden sm:h-[calc(100dvh-3rem)] sm:rounded-2xl sm:border sm:border-app-border sm:shadow-[0_12px_32px_rgba(17,24,39,0.06)]"
+          : "mx-auto w-full max-w-2xl overflow-hidden max-sm:min-h-0 max-sm:flex-1 sm:h-[calc(100dvh-3rem)] sm:rounded-2xl sm:border sm:border-app-border sm:shadow-[0_12px_32px_rgba(17,24,39,0.06)]"
       }`}
     >
       {/* Top accent strip */}
       <div className="h-[3px] w-full shrink-0" style={{ backgroundColor: accent }} />
 
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-app-border bg-app-card px-4 py-3.5 sm:px-5">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-app-border bg-app-card px-4 py-3 sm:py-3.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           <div
             className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
@@ -447,7 +447,7 @@ export default function ChatWidgetClient({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
           {status === "HUMAN_HANDOFF" ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-mono text-[11px] font-medium text-amber-800 dark:border-amber-500/30">
               <Headphones strokeWidth={1.5} className="h-3 w-3" />
@@ -507,7 +507,7 @@ export default function ChatWidgetClient({
             <span>Un asesor humano está revisando tu caso. Puedes seguir escribiendo aquí.</span>
           </div>
           {!contactSaved && conversationId && (
-            <form onSubmit={handleSaveLead} className="mt-2 grid gap-2 sm:grid-cols-3">
+            <form onSubmit={handleSaveLead} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
               <input
                 type="text"
                 value={leadName}
@@ -549,7 +549,7 @@ export default function ChatWidgetClient({
           className={
             embedded
               ? "no-scrollbar flex gap-2 overflow-x-auto border-b border-app-divider bg-app-card px-4 py-2.5"
-              : "flex flex-wrap gap-2 border-b border-app-divider bg-app-card px-4 py-2.5 sm:px-5"
+              : "no-scrollbar flex shrink-0 gap-2 overflow-x-auto border-b border-app-divider bg-app-card px-4 py-2.5 sm:flex-wrap sm:px-5"
           }
         >
           {quickPrompts.map((q) => (
@@ -557,7 +557,7 @@ export default function ChatWidgetClient({
               key={q}
               type="button"
               onClick={() => sendMessage(q)}
-              className="shrink-0 rounded-full border border-app-border bg-app-bg px-3.5 py-1.5 text-xs font-medium text-app-secondary transition-colors duration-150 ease-unslop hover:border-brand-500/50 hover:bg-brand-50/60 hover:text-app-ink"
+              className="shrink-0 rounded-full border border-app-border bg-app-bg px-3.5 py-2 text-[13px] font-medium text-app-secondary sm:py-1.5 sm:text-xs transition-colors duration-150 ease-unslop hover:border-brand-500/50 hover:bg-brand-50/60 hover:text-app-ink"
             >
               {q}
             </button>
@@ -587,7 +587,7 @@ export default function ChatWidgetClient({
                   className={
                     embedded
                       ? "no-scrollbar flex gap-2 overflow-x-auto pb-1"
-                      : "flex flex-wrap gap-2"
+                      : "no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0"
                   }
                 >
                   {tenant.services.slice(0, 5).map((s) => (
@@ -760,7 +760,7 @@ export default function ChatWidgetClient({
                   sendMessage();
                 }
               }}
-              placeholder="Escribe tu duda o pide agendar una cita"
+              placeholder="Escribe tu duda o agenda una cita"
               className="max-h-28 flex-1 resize-none !border-0 !bg-transparent px-1 py-1 text-sm text-app-ink placeholder:text-app-muted focus:outline-none"
             />
             <button

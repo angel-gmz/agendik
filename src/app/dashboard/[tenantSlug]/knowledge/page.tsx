@@ -222,7 +222,7 @@ export default function KnowledgePage() {
       {msg && <CalloutBanner tone="info">{msg}</CalloutBanner>}
 
       {activeTab === "faqs" && (
-        <div className="grid gap-8 pt-2 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-8 pt-2 lg:grid-cols-12">
           <form
             onSubmit={addFaq}
             className="h-fit space-y-4 rounded-2xl border border-app-border bg-white p-6 lg:col-span-5"
@@ -325,8 +325,8 @@ export default function KnowledgePage() {
                       </div>
                     </form>
                   ) : (
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
+                    <div className="relative flex items-start justify-between gap-3">
+                      <div className="min-w-0">
                         <StatusBadge tone="neutral">{f.category}</StatusBadge>
                         <h3 className="mt-2.5 text-[15px] font-semibold text-app-ink">
                           {f.question}
@@ -335,7 +335,7 @@ export default function KnowledgePage() {
                           {f.answer}
                         </p>
                       </div>
-                      <div className="flex shrink-0 items-center gap-1">
+                      <div className="absolute -right-2 -top-2 flex shrink-0 items-center gap-1 sm:static">
                         <button
                           type="button"
                           onClick={() => startEditFaq(f)}
@@ -363,7 +363,7 @@ export default function KnowledgePage() {
       )}
 
       {activeTab === "documents" && (
-        <div className="grid gap-8 pt-2 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-8 pt-2 lg:grid-cols-12">
           <form
             onSubmit={addDocument}
             className="h-fit space-y-4 rounded-2xl border border-app-border bg-white p-6 lg:col-span-5"
@@ -467,7 +467,7 @@ export default function KnowledgePage() {
 
           <div className="lg:col-span-7">
             <TableShell>
-              <table className="w-full text-left text-[14px]">
+              <table className="stack-table w-full text-left text-[14px]">
                 <thead className="border-b border-app-divider bg-white text-[13px] font-semibold text-app-secondary">
                   <tr>
                     <th className="px-5 py-3.5 font-semibold">Documento</th>
@@ -500,19 +500,19 @@ export default function KnowledgePage() {
                                 className="h-4 w-4 shrink-0 text-app-muted"
                               />
                             )}
-                            <span className="truncate">{d.title}</span>
+                            <span className="min-w-0 sm:truncate">{d.title}</span>
                           </div>
                         </td>
-                        <td className="px-5 py-4 text-[13px] text-app-secondary">
+                        <td data-label="Tipo" className="px-5 py-4 text-[13px] text-app-secondary">
                           {d.sourceType}
                         </td>
-                        <td className="px-5 py-4 text-right tabular-nums text-app-secondary">
+                        <td data-label="Fragmentos" className="px-5 py-4 text-right tabular-nums text-app-secondary">
                           {d.chunkCount}
                         </td>
-                        <td className="px-5 py-4">
+                        <td data-label="Estado" className="px-5 py-4">
                           <StatusBadge tone="active">{d.status}</StatusBadge>
                         </td>
-                        <td className="px-5 py-4 text-right">
+                        <td data-label="Acción" className="stack-corner px-5 py-4 text-right">
                           <button
                             type="button"
                             onClick={() => removeItem("document", d.id)}

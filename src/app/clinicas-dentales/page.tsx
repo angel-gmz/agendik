@@ -103,7 +103,7 @@ export default function DentalClinicsPage() {
               / <span className="text-app-ink">Clínicas dentales</span>
             </nav>
 
-            <span className="inline-flex rounded-full bg-brand-50 px-3.5 py-1 text-[12px] font-medium text-brand-700">
+            <span className="inline-flex rounded-2xl bg-brand-50 px-3.5 py-1 text-[12px] font-medium text-brand-700">
               Odontología y clínicas dentales en México · Actualizado: {SITE_LAST_UPDATED_LABEL}
             </span>
 
@@ -145,7 +145,7 @@ export default function DentalClinicsPage() {
             <h2 className="text-2xl font-semibold tracking-[-0.02em] text-app-ink sm:text-3xl">
               Qué resuelve en el día a día de un consultorio dental
             </h2>
-            <div className="mt-8 grid gap-6 md:grid-cols-3">
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
               {[
                 {
                   title: "Valoraciones y primera vez",
@@ -199,7 +199,7 @@ export default function DentalClinicsPage() {
                 </h2>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[620px] text-left text-[13px]">
+                <table className="stack-table w-full min-w-[620px] text-left text-[13px]">
                   <thead className="border-b border-app-divider bg-[#f8fbf9] text-[12px] font-semibold text-app-secondary">
                     <tr>
                       <th className="px-5 py-3.5">Escenario en clínica dental</th>
@@ -213,8 +213,8 @@ export default function DentalClinicsPage() {
                         <th scope="row" className="px-5 py-3.5 font-medium text-app-ink">
                           {row.scenario}
                         </th>
-                        <td className="px-5 py-3.5">{row.manual}</td>
-                        <td className="px-5 py-3.5 font-medium text-brand-800">{row.atendik}</td>
+                        <td data-label="Atención manual" className="px-5 py-3.5">{row.manual}</td>
+                        <td data-label="Con Atendik" className="px-5 py-3.5 font-medium text-brand-800">{row.atendik}</td>
                       </tr>
                     ))}
                   </tbody>

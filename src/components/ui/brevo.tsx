@@ -94,7 +94,7 @@ export function UnderlineTabs<T extends string = string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(tab.id)}
-            className={`relative shrink-0 whitespace-nowrap pb-3 text-[14px] transition-colors duration-150 ${
+            className={`relative shrink-0 whitespace-nowrap pb-3 pt-2 text-[14px] sm:pt-0 transition-colors duration-150 ${
               active
                 ? "font-semibold text-brand-700"
                 : "font-medium text-app-secondary hover:text-app-ink"
@@ -180,20 +180,20 @@ export function CalloutBanner({
 
   return (
     <div
-      className={`flex flex-wrap items-start justify-between gap-4 rounded-xl px-5 py-4 ${s.wrapper} ${className}`}
+      className={`flex flex-col items-start justify-between gap-4 rounded-xl px-4 py-4 sm:flex-row sm:px-5 ${s.wrapper} ${className}`}
     >
-      <div className="flex min-w-0 flex-1 items-start gap-3.5">
+      <div className="flex w-full min-w-0 items-start gap-3.5 sm:w-auto sm:flex-1">
         <span
           className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${s.iconBg}`}
         >
           <Icon strokeWidth={2} className="h-3.5 w-3.5" />
         </span>
-        <div className="min-w-0 text-[14px] leading-relaxed">
+        <div className="min-w-0 text-[14px] leading-relaxed [overflow-wrap:anywhere]">
           {title && <div className={`font-semibold ${s.title}`}>{title}</div>}
           {children && <div className={`${title ? "mt-0.5" : ""} ${s.body}`}>{children}</div>}
         </div>
       </div>
-      {action && <div className="shrink-0 self-center">{action}</div>}
+      {action && <div className="shrink-0 sm:self-center">{action}</div>}
     </div>
   );
 }
@@ -229,7 +229,7 @@ export function StatusBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ${BADGE_STYLES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${BADGE_STYLES[tone]} ${className}`}
     >
       {dot && <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} />}
       {children}
@@ -280,7 +280,7 @@ export function TableShell({
   return (
     <div className={`overflow-hidden rounded-2xl border border-app-border bg-app-card ${className}`}>
       <div className="overflow-x-auto">{children}</div>
-      {footer && <div className="border-t border-app-divider bg-app-card px-5 py-3">{footer}</div>}
+      {footer && <div className="border-t border-app-divider bg-app-card px-4 py-3 sm:px-5">{footer}</div>}
     </div>
   );
 }
@@ -306,7 +306,7 @@ export function TablePagination({
   const end = Math.min(totalItems, safePage * pageSize);
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-4 text-[13px] text-app-secondary">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 text-[13px] sm:justify-end text-app-secondary">
       <div className="flex items-center gap-2">
         <select
           aria-label="Filas por página"
@@ -327,7 +327,7 @@ export function TablePagination({
         {start}–{end} de {totalItems}
       </span>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex w-full items-center gap-1.5 sm:w-auto">
         <select
           aria-label="Página actual"
           value={safePage}
@@ -340,17 +340,17 @@ export function TablePagination({
             </option>
           ))}
         </select>
-        <span>de {totalPages}</span>
+        <span className="whitespace-nowrap">de {totalPages}</span>
 
         <button
           type="button"
           disabled={safePage <= 1}
           onClick={() => onPageChange(safePage - 1)}
           aria-label="Página anterior"
-          className="ml-1 inline-flex h-8 items-center gap-1 rounded-full border border-app-input bg-app-card px-2.5 text-[12px] font-medium text-app-ink transition-colors hover:bg-app-raised disabled:cursor-not-allowed disabled:opacity-40"
+          className="ml-auto inline-flex h-8 sm:ml-1 items-center gap-1 rounded-full border border-app-input bg-app-card px-2.5 text-[12px] font-medium text-app-ink transition-colors hover:bg-app-raised disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronLeft strokeWidth={1.75} className="h-3.5 w-3.5" />
-          <span>Anterior</span>
+          <span className="max-[359px]:hidden">Anterior</span>
         </button>
         <button
           type="button"
@@ -359,7 +359,7 @@ export function TablePagination({
           aria-label="Página siguiente"
           className="inline-flex h-8 items-center gap-1 rounded-full border border-app-input bg-app-card px-2.5 text-[12px] font-medium text-app-ink transition-colors hover:bg-app-raised disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <span>Siguiente</span>
+          <span className="max-[359px]:hidden">Siguiente</span>
           <ChevronRight strokeWidth={1.75} className="h-3.5 w-3.5" />
         </button>
       </div>

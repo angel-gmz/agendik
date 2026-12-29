@@ -79,16 +79,16 @@ export function HeroCollageVisual() {
 
           <div className="min-w-0 flex-1">
             {/* Window Top Chrome */}
-            <div className="flex items-center justify-between border-b border-app-divider bg-white px-4 py-3 pr-12">
-              <div className="flex items-center gap-2.5">
+            <div className="flex items-center justify-between gap-2 border-b border-app-divider bg-white px-3 py-3 pr-9 sm:px-4 sm:pr-12">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-[10px] font-semibold text-white sm:hidden">
                   CS
                 </span>
-                <span className="text-[13px] font-semibold text-app-ink">
-                  Clínica Dental Sonrisa · Inbox
+                <span className="truncate text-[13px] font-semibold text-app-ink">
+                  Clínica Dental Sonrisa<span className="hidden sm:inline"> · Inbox</span>
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-100 px-2.5 py-0.5 text-[11px] font-medium text-brand-700">
+              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-100 px-2.5 py-0.5 text-[11px] font-medium text-brand-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-brand-600" />
                 IA activa
               </span>
@@ -397,7 +397,7 @@ export function AppFrameShowcase() {
             </span>
           </div>
 
-          <div className="flex-1 space-y-3.5 bg-[#fafbfc] p-6">
+          <div className="flex-1 space-y-3.5 bg-[#fafbfc] p-4 sm:p-6">
             {active.messages.map((m, i) => (
               <div
                 key={i}
@@ -579,7 +579,7 @@ export function PinnedChaptersSection() {
                 En línea
               </span>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {[
                 { name: "WhatsApp Business", status: "Conectado · +52 55" },
                 { name: "Google Calendar", status: "Sincronización bidireccional" },

@@ -82,7 +82,7 @@ export default function LoginPage() {
               </label>
               <Link
                 href="/forgot-password"
-                className="text-[13px] font-medium text-brand-700 hover:underline"
+                className="-my-2 py-2 text-[13px] font-medium text-brand-700 hover:underline"
               >
                 ¿Olvidaste tu contraseña?
               </Link>

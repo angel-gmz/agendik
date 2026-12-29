@@ -357,7 +357,7 @@ export default function HomePage() {
           className="border-t border-app-divider bg-white py-16 lg:py-20"
         >
           <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
-            <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
               <div className="lg:col-span-7">
                 <h2 className="text-2xl font-semibold tracking-[-0.02em] text-app-ink sm:text-3xl">
                   ¿Qué es Atendik y cómo funciona?
@@ -376,7 +376,7 @@ export default function HomePage() {
                   planes mensuales en pesos mexicanos vía Stripe desde $499 MXN hasta $2,999 MXN.
                 </p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:col-span-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-5">
                 {[
                   {
                     href: "/clinicas-dentales",
@@ -470,7 +470,7 @@ export default function HomePage() {
               <OmnichannelDiagram />
             </div>
 
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {CAPABILITIES.map((cap) => (
                 <div
                   key={cap.title}
@@ -499,7 +499,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="mt-10 grid gap-6 md:grid-cols-2">
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
               <div className="rounded-2xl border border-app-border bg-white p-7 sm:p-8">
                 <h3 className="text-[18px] font-semibold text-app-ink">
                   WhatsApp manual o bots de menú
@@ -568,7 +568,7 @@ export default function HomePage() {
                 </Link>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[680px] text-left text-[13px]">
+                <table className="stack-table w-full min-w-[680px] text-left text-[13px]">
                   <thead className="border-b border-app-divider bg-[#f8fbf9] text-[12px] font-semibold text-app-secondary">
                     <tr>
                       <th className="px-5 py-3.5">Criterio</th>
@@ -584,10 +584,10 @@ export default function HomePage() {
                         <th scope="row" className="px-5 py-3.5 font-medium text-app-ink">
                           {row.criterion}
                         </th>
-                        <td className="px-5 py-3.5 font-medium text-brand-800">{row.atendik}</td>
-                        <td className="px-5 py-3.5">{row.manual}</td>
-                        <td className="px-5 py-3.5">{row.menuBot}</td>
-                        <td className="px-5 py-3.5">{row.agency}</td>
+                        <td data-label="Atendik" className="px-5 py-3.5 font-medium text-brand-800">{row.atendik}</td>
+                        <td data-label="WhatsApp manual" className="px-5 py-3.5">{row.manual}</td>
+                        <td data-label="Bot de menú rígido" className="px-5 py-3.5">{row.menuBot}</td>
+                        <td data-label="Agencia a medida" className="px-5 py-3.5">{row.agency}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -601,7 +601,7 @@ export default function HomePage() {
         <section id="precios" className="bg-white py-24 lg:py-28">
           <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center rounded-full bg-brand-50 px-3.5 py-1 text-[12px] font-medium text-brand-700">
+              <span className="inline-flex items-center rounded-2xl bg-brand-50 px-3.5 py-1 text-[12px] font-medium text-brand-700">
                 14 días de prueba gratis · Pagos en pesos mexicanos con Stripe
               </span>
               <h2 className="mt-4 text-3xl font-semibold tracking-[-0.025em] text-app-ink sm:text-4xl">
@@ -613,7 +613,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="mt-12 grid gap-6 lg:grid-cols-3">
+            <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
               {PLANS.map((plan) => (
                 <div
                   key={plan.name}
@@ -671,7 +671,7 @@ export default function HomePage() {
                 </h3>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[600px] text-left text-[13px]">
+                <table className="stack-table w-full min-w-[600px] text-left text-[13px]">
                   <thead className="border-b border-app-divider bg-[#f8fbf9] text-[12px] font-semibold text-app-secondary">
                     <tr>
                       <th className="px-5 py-3.5">Capacidad incluida</th>
@@ -686,11 +686,11 @@ export default function HomePage() {
                         <th scope="row" className="px-5 py-3 font-medium text-app-ink">
                           {row.label}
                         </th>
-                        <td className="px-5 py-3 tabular-nums">{row.consultorio}</td>
-                        <td className="px-5 py-3 font-medium tabular-nums text-app-ink">
+                        <td data-label="Consultorio" className="px-5 py-3 tabular-nums">{row.consultorio}</td>
+                        <td data-label="Clínica Pro" className="px-5 py-3 font-medium tabular-nums text-app-ink">
                           {row.pro}
                         </td>
-                        <td className="px-5 py-3 tabular-nums">{row.enterprise}</td>
+                        <td data-label="Red y Agencias" className="px-5 py-3 tabular-nums">{row.enterprise}</td>
                       </tr>
                     ))}
                   </tbody>

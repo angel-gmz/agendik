@@ -151,7 +151,7 @@ export default function ContactsPage() {
             setPage(1);
           }}
           placeholder="Busca contactos por nombre, correo o teléfono"
-          className="w-full max-w-xs"
+          className="w-full sm:max-w-xs"
         />
       </div>
 
@@ -169,7 +169,7 @@ export default function ContactsPage() {
           />
         }
       >
-        <table className="w-full text-left text-[14px]">
+        <table className="stack-table w-full text-left text-[14px]">
           <thead className="border-b border-app-divider bg-white text-[13px] font-semibold text-app-secondary">
             <tr>
               <th className="px-5 py-3.5 font-semibold">Contacto</th>
@@ -202,11 +202,11 @@ export default function ContactsPage() {
                       </div>
                     )}
                   </td>
-                  <td className="px-5 py-4 text-[13px] text-app-secondary">
+                  <td data-label="Correo y teléfono" className="px-5 py-4 text-[13px] text-app-secondary">
                     <div>{c.email || "—"}</div>
                     <div className="mt-0.5 tabular-nums text-app-muted">{c.phone || "—"}</div>
                   </td>
-                  <td className="px-5 py-4">
+                  <td data-label="Canales" className="px-5 py-4">
                     <div className="flex flex-wrap gap-1.5">
                       {c.whatsappId && <StatusBadge tone="active">WhatsApp</StatusBadge>}
                       {c.instagramId && <StatusBadge tone="neutral">Instagram</StatusBadge>}
@@ -216,13 +216,13 @@ export default function ContactsPage() {
                       )}
                     </div>
                   </td>
-                  <td className="px-5 py-4 text-right tabular-nums text-app-secondary">
+                  <td data-label="Chats" className="px-5 py-4 text-right tabular-nums text-app-secondary">
                     {c._count.conversations}
                   </td>
-                  <td className="px-5 py-4 text-right font-semibold tabular-nums text-brand-700">
+                  <td data-label="Citas" className="px-5 py-4 text-right font-semibold tabular-nums text-brand-700">
                     {c._count.appointments}
                   </td>
-                  <td className="px-5 py-4 text-right">
+                  <td data-label="Acciones" className="stack-corner px-5 py-4 text-right">
                     <button
                       type="button"
                       onClick={() => openEdit(c)}

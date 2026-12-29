@@ -132,7 +132,7 @@ export default function ComparisonPage() {
               / <span className="text-app-ink">Comparativa</span>
             </nav>
 
-            <span className="inline-flex rounded-full bg-brand-50 px-3.5 py-1 text-[12px] font-medium text-brand-700">
+            <span className="inline-flex rounded-2xl bg-brand-50 px-3.5 py-1 text-[12px] font-medium text-brand-700">
               Análisis objetivo en MXN · Actualizado: {SITE_LAST_UPDATED_LABEL}
             </span>
 
@@ -161,7 +161,7 @@ export default function ComparisonPage() {
                 </h2>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[740px] text-left text-[13px]">
+                <table className="stack-table w-full min-w-[740px] text-left text-[13px]">
                   <thead className="border-b border-app-divider bg-[#f8fbf9] text-[12px] font-semibold text-app-secondary">
                     <tr>
                       <th className="px-5 py-3.5">Dimensión</th>
@@ -177,10 +177,10 @@ export default function ComparisonPage() {
                         <th scope="row" className="px-5 py-3.5 font-medium text-app-ink">
                           {row.dimension}
                         </th>
-                        <td className="px-5 py-3.5 font-medium text-brand-800">{row.atendik}</td>
-                        <td className="px-5 py-3.5">{row.manual}</td>
-                        <td className="px-5 py-3.5">{row.menuBot}</td>
-                        <td className="px-5 py-3.5">{row.agency}</td>
+                        <td data-label="Atendik" className="px-5 py-3.5 font-medium text-brand-800">{row.atendik}</td>
+                        <td data-label="WhatsApp manual" className="px-5 py-3.5">{row.manual}</td>
+                        <td data-label="Bot de menú" className="px-5 py-3.5">{row.menuBot}</td>
+                        <td data-label="Agencia a medida" className="px-5 py-3.5">{row.agency}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -188,7 +188,7 @@ export default function ComparisonPage() {
               </div>
             </div>
 
-            <div className="mt-10 grid gap-6 md:grid-cols-2">
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
               <div className="rounded-2xl border border-app-border bg-white p-6">
                 <h2 className="text-[18px] font-semibold text-app-ink">
                   Cuándo elegir Atendik

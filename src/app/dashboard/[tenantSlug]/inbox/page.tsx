@@ -711,7 +711,7 @@ export default function InboxPage() {
             mobileView === "chat" ? "hidden lg:flex" : "flex"
           } min-h-0 min-w-0 flex-col overflow-hidden lg:col-span-4 lg:border-r lg:border-app-divider`}
         >
-          <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-app-divider bg-app-card px-3 py-2">
+          <div className="no-scrollbar flex shrink-0 items-center gap-1 overflow-x-auto border-b border-app-divider bg-app-card px-3 py-2">
             {(
               [
                 { id: "all", label: "Todos" },
@@ -724,7 +724,7 @@ export default function InboxPage() {
                 key={q.id}
                 type="button"
                 onClick={() => setQueueFilter(q.id)}
-                className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                className={`inline-flex h-9 shrink-0 items-center rounded-full px-3 text-[13px] font-medium lg:h-7 lg:px-2.5 lg:text-[12px] transition-colors ${
                   queueFilter === q.id
                     ? "bg-brand-600 text-white"
                     : "text-app-secondary hover:bg-app-raised hover:text-app-ink"
@@ -757,8 +757,8 @@ export default function InboxPage() {
                     markRead(c.id);
                     setMobileView("chat");
                   }}
-                  className={`flex w-full min-w-0 items-center gap-3 overflow-hidden border-b border-app-divider px-4 py-3.5 text-left transition-colors duration-150 ${
-                    c.needsHumanAttention ? "border-l-2 border-l-amber-500" : ""
+                  className={`flex w-full min-w-0 items-center gap-3 overflow-hidden border-b border-l-2 border-b-app-divider px-4 py-3.5 text-left transition-colors duration-150 ${
+                    c.needsHumanAttention ? "border-l-amber-500" : "border-l-transparent"
                   } ${
                     active
                       ? "bg-brand-50/70"
@@ -845,7 +845,7 @@ export default function InboxPage() {
             <>
               {/* Conversation Header */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-app-divider bg-app-card px-3 py-2.5 sm:px-5 sm:py-3.5">
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:min-w-[260px]">
                   <button
                     type="button"
                     onClick={() => setMobileView("list")}
@@ -868,17 +868,17 @@ export default function InboxPage() {
                       </StatusBadge>
                     </div>
                     <div className="truncate text-[12px] text-app-muted sm:text-[13px]">
-                      {detail.contact.email || "Sin correo"} ·{" "}
-                      <span className="tabular-nums">{detail.contact.phone || "Sin teléfono"}</span>
+                      <span className="tabular-nums">{detail.contact.phone || "Sin teléfono"}</span> ·{" "}
+                      {detail.contact.email || "Sin correo"}
                     </div>
                   </div>
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
+                <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto sm:shrink-0 sm:gap-2">
                   <select
                     aria-label="Asignar conversación"
                     value={detail.assignedUser?.id ?? ""}
                     onChange={(e) => handleAssignUser(e.target.value)}
-                    className="h-8 max-w-[170px] rounded-full border border-app-input bg-app-card px-2.5 text-[12px] font-medium text-app-ink focus:border-brand-600 focus:outline-none sm:h-9"
+                    className="h-9 min-w-[7rem] flex-1 truncate rounded-full sm:max-w-[170px] sm:flex-none border border-app-input bg-app-card px-2.5 text-[12px] font-medium text-app-ink focus:border-brand-600 focus:outline-none"
                   >
                     <option value="">Sin asignar</option>
                     {agents.map((a) => (
@@ -892,7 +892,7 @@ export default function InboxPage() {
                     <button
                       type="button"
                       onClick={() => updateStatus("HUMAN_HANDOFF")}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-amber-100/80 px-2.5 text-[12px] font-medium text-amber-900 transition-colors hover:bg-amber-200/80 sm:h-9 sm:px-3.5 sm:text-[13px]"
+                      className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-100/80 px-2.5 text-[12px] font-medium text-amber-900 transition-colors hover:bg-amber-200/80 sm:px-3.5 sm:text-[13px]"
                     >
                       <Headphones strokeWidth={1.75} className="h-3.5 w-3.5" />
                       <span>Tomar control</span>
@@ -901,7 +901,7 @@ export default function InboxPage() {
                     <button
                       type="button"
                       onClick={() => updateStatus("AI_ACTIVE")}
-                      className={`${btnSoft} !h-8 !px-2.5 !text-[12px] sm:!h-9 sm:!px-4 sm:!text-[14px]`}
+                      className={`${btnSoft} !h-9 !px-2.5 !text-[12px] sm:!px-4 sm:!text-[14px]`}
                     >
                       <Bot strokeWidth={1.75} className="h-3.5 w-3.5" />
                       <span>Devolver a IA</span>
@@ -910,7 +910,7 @@ export default function InboxPage() {
                   <button
                     type="button"
                     onClick={() => updateStatus("RESOLVED")}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-app-input bg-app-card px-2.5 text-[12px] font-medium text-app-ink transition-colors hover:bg-app-raised sm:h-9 sm:px-3.5 sm:text-[13px]"
+                    className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-app-input bg-app-card px-2.5 text-[12px] font-medium text-app-ink transition-colors hover:bg-app-raised sm:px-3.5 sm:text-[13px]"
                   >
                     <CheckCircle2 strokeWidth={1.75} className="h-3.5 w-3.5 text-brand-600" />
                     <span>Resolver</span>
@@ -919,9 +919,9 @@ export default function InboxPage() {
               </div>
 
               {detail.needsHumanAttention && detail.handoffReason && (
-                <div className="flex items-center gap-2 border-b border-amber-200/70 bg-amber-50/80 px-3.5 py-2 text-[12px] text-amber-950 dark:border-amber-800/40 dark:bg-amber-950/35 dark:text-amber-200 sm:px-5">
-                  <AlertCircle strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                  <span className="truncate">
+                <div className="flex items-start gap-2 border-b border-amber-200/70 sm:items-center bg-amber-50/80 px-3.5 py-2 text-[12px] text-amber-950 dark:border-amber-800/40 dark:bg-amber-950/35 dark:text-amber-200 sm:px-5">
+                  <AlertCircle strokeWidth={1.75} className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 sm:mt-0 dark:text-amber-400" />
+                  <span className="min-w-0 sm:truncate">
                     <span className="font-semibold">Motivo:</span> {detail.handoffReason}
                   </span>
                 </div>

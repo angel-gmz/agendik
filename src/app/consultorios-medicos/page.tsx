@@ -103,7 +103,7 @@ export default function MedicalOfficesPage() {
               / <span className="text-app-ink">Consultorios médicos</span>
             </nav>
 
-            <span className="inline-flex rounded-full bg-brand-50 px-3.5 py-1 text-[12px] font-medium text-brand-700">
+            <span className="inline-flex rounded-2xl bg-brand-50 px-3.5 py-1 text-[12px] font-medium text-brand-700">
               Medicina, psicología y fisioterapia · Actualizado: {SITE_LAST_UPDATED_LABEL}
             </span>
 
@@ -144,7 +144,7 @@ export default function MedicalOfficesPage() {
             <h2 className="text-2xl font-semibold tracking-[-0.02em] text-app-ink sm:text-3xl">
               Controles clínicos y operativos incluidos
             </h2>
-            <div className="mt-8 grid gap-6 md:grid-cols-2">
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
               <div className="rounded-2xl border border-app-border bg-white p-6">
                 <h3 className="text-[17px] font-semibold text-app-ink">
                   Especialidades compatibles
@@ -197,7 +197,7 @@ export default function MedicalOfficesPage() {
                 </h2>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[540px] text-left text-[13px]">
+                <table className="stack-table w-full min-w-[540px] text-left text-[13px]">
                   <thead className="border-b border-app-divider bg-[#f8fbf9] text-[12px] font-semibold text-app-secondary">
                     <tr>
                       <th className="px-5 py-3.5">Capacidad</th>
@@ -210,7 +210,7 @@ export default function MedicalOfficesPage() {
                         <th scope="row" className="px-5 py-3.5 font-medium text-app-ink">
                           {row.capability}
                         </th>
-                        <td className="px-5 py-3.5">{row.detail}</td>
+                        <td data-label="Cómo opera en Atendik" className="px-5 py-3.5">{row.detail}</td>
                       </tr>
                     ))}
                   </tbody>

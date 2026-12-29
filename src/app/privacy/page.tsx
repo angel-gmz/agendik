@@ -80,23 +80,23 @@ export default function PrivacyPage() {
               </h3>
               <ul className="mt-2 list-disc space-y-1.5 pl-5">
                 <li>
-                  <span className="font-mono text-[12.5px] text-app-ink">
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">
                     https://www.googleapis.com/auth/userinfo.email
                   </span>
                   : correo electrónico de la cuenta de Google vinculada, utilizado únicamente para
                   mostrar qué cuenta está conectada dentro del panel de Atendik.
                 </li>
                 <li>
-                  <span className="font-mono text-[12.5px] text-app-ink">
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">
                     https://www.googleapis.com/auth/calendar.events.owned
                   </span>
                   : acceso al calendario principal (
-                  <span className="font-mono text-[12.5px] text-app-ink">primary</span>) de tu
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">primary</span>) de tu
                   propiedad para: (a) consultar únicamente bloques horarios ocupados (campos{" "}
-                  <span className="font-mono text-[12.5px] text-app-ink">start</span>,{" "}
-                  <span className="font-mono text-[12.5px] text-app-ink">end</span>,{" "}
-                  <span className="font-mono text-[12.5px] text-app-ink">status</span> y{" "}
-                  <span className="font-mono text-[12.5px] text-app-ink">transparency</span>)
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">start</span>,{" "}
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">end</span>,{" "}
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">status</span> y{" "}
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">transparency</span>)
                   mediante proyección parcial de campos, sin leer títulos, descripciones,
                   ubicaciones ni listas de invitados de otros eventos; y (b) crear, reprogramar
                   (actualizar) y cancelar (eliminar) eventos de citas agendadas mediante Atendik
@@ -194,23 +194,23 @@ export default function PrivacyPage() {
                 <li>
                   Cifrado en reposo mediante{" "}
                   <strong className="font-semibold text-app-ink">AES-256-GCM</strong> para el{" "}
-                  <span className="font-mono text-[12.5px] text-app-ink">access_token</span> y{" "}
-                  <span className="font-mono text-[12.5px] text-app-ink">refresh_token</span> de
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">access_token</span> y{" "}
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">refresh_token</span> de
                   Google.
                 </li>
                 <li>
                   Protección anti-CSRF mediante parámetro{" "}
-                  <span className="font-mono text-[12.5px] text-app-ink">state</span> firmado con
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">state</span> firmado con
                   HMAC-SHA256 y validación estricta de sesión y rol (
-                  <span className="font-mono text-[12.5px] text-app-ink">OWNER</span>/
-                  <span className="font-mono text-[12.5px] text-app-ink">ADMIN</span>).
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">OWNER</span>/
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">ADMIN</span>).
                 </li>
                 <li>
                   Aislamiento lógico multi-tenant por{" "}
-                  <span className="font-mono text-[12.5px] text-app-ink">tenantId</span> y
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">tenantId</span> y
                   minimización de datos: únicamente almacenamos los tokens cifrados, el correo
                   vinculado, el identificador del calendario y el{" "}
-                  <span className="font-mono text-[12.5px] text-app-ink">googleEventId</span> de
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">googleEventId</span> de
                   las citas creadas por Atendik (nunca copias completas de tu calendario).
                 </li>
               </ul>
@@ -225,7 +225,7 @@ export default function PrivacyPage() {
                   <strong className="font-semibold text-app-ink">Retención:</strong> los tokens
                   OAuth y el correo vinculado se conservan únicamente mientras la integración
                   permanezca conectada y el workspace esté activo; los identificadores{" "}
-                  <span className="font-mono text-[12.5px] text-app-ink">googleEventId</span> se
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">googleEventId</span> se
                   mantienen junto al registro de la cita para permitir reprogramaciones o
                   cancelaciones.
                 </li>
@@ -235,7 +235,7 @@ export default function PrivacyPage() {
                   </strong>{" "}
                   desde <span className="font-medium text-app-ink">Panel → Canales y alertas → Google Calendar → Desconectar</span>,
                   Atendik revoca inmediatamente el token en{" "}
-                  <span className="font-mono text-[12.5px] text-app-ink">
+                  <span className="font-mono text-[12.5px] text-app-ink [overflow-wrap:anywhere]">
                     https://oauth2.googleapis.com/revoke
                   </span>{" "}
                   y elimina de forma permanente los tokens cifrados y el registro de conexión de la
@@ -248,7 +248,7 @@ export default function PrivacyPage() {
                     href="https://myaccount.google.com/permissions"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-medium text-brand-700 underline underline-offset-2"
+                    className="[overflow-wrap:anywhere] font-medium text-brand-700 underline underline-offset-2"
                   >
                     https://myaccount.google.com/permissions
                   </a>

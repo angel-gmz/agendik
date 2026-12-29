@@ -49,7 +49,7 @@ export default async function PublicTenantChatPage({
     : null;
 
   return (
-    <div className="min-h-[100dvh] bg-app-rail dark:bg-app-bg sm:px-4 sm:py-6">
+    <div className="max-sm:flex max-sm:h-[100dvh] max-sm:flex-col sm:min-h-[100dvh] bg-app-rail dark:bg-app-bg sm:px-4 sm:py-6">
       {demoStructuredData && (
         <script
           type="application/ld+json"
@@ -57,19 +57,19 @@ export default async function PublicTenantChatPage({
         />
       )}
       {isDemo && (
-        <div className="mx-auto mb-4 max-w-2xl rounded-2xl border border-app-border bg-app-card px-5 py-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-[18px] font-semibold text-app-ink">
+        <div className="mx-auto w-full max-w-2xl shrink-0 border-app-border bg-app-card px-4 py-1.5 max-sm:border-b sm:mb-4 sm:rounded-2xl sm:border sm:px-5 sm:py-4">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-[14px] font-semibold leading-tight text-app-ink sm:text-[18px]">
               Demo en vivo: Recepcionista con IA para clínica
             </h1>
             <Link
               href="/"
-              className="text-[13px] font-medium text-brand-700 underline underline-offset-2"
+              className="shrink-0 whitespace-nowrap py-2.5 text-[13px] font-medium text-brand-700 underline sm:py-0 underline-offset-2"
             >
               Volver a Atendik
             </Link>
           </div>
-          <p className="mt-1 text-[13px] leading-relaxed text-app-secondary">
+          <p className="mt-1 hidden text-[13px] leading-relaxed text-app-secondary sm:block">
             Interactúa con el asistente virtual de ejemplo para consultar precios, validar
             horarios libres y probar el agendamiento automático de citas.
           </p>

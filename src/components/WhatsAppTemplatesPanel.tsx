@@ -401,7 +401,7 @@ export function WhatsAppTemplatesPanel({
         </div>
 
         {configured && (
-          <div className="mt-6 grid gap-6 lg:grid-cols-12">
+          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Left column: form */}
             <form
               onSubmit={handleCreate}
@@ -443,7 +443,7 @@ export function WhatsAppTemplatesPanel({
                 </div>
               )}
 
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className={labelClass}>Nombre de la plantilla</label>
                   <input
@@ -513,7 +513,7 @@ export function WhatsAppTemplatesPanel({
               </div>
 
               {placeholderCount > 0 && (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {Array.from({ length: placeholderCount }, (_, idx) => (
                     <div key={idx}>
                       <label className={labelClass}>{`Dato de ejemplo ${idx + 1} ({{${idx + 1}}})`}</label>
@@ -598,7 +598,7 @@ export function WhatsAppTemplatesPanel({
           </div>
 
           <TableShell>
-            <table className="w-full text-left text-[13px]">
+            <table className="stack-table w-full text-left text-[13px]">
               <thead className="border-b border-app-divider bg-app-raised/60 text-[12px] font-medium text-app-secondary">
                 <tr>
                   <th className="px-4 py-3">Nombre</th>
@@ -632,24 +632,24 @@ export function WhatsAppTemplatesPanel({
                         <td className="px-4 py-3 font-mono font-medium text-app-ink">
                           {tpl.name}
                         </td>
-                        <td className="px-4 py-3 text-app-secondary">
+                        <td data-label="Categoría" className="px-4 py-3 text-app-secondary">
                           {formatTemplateCategory(tpl.category)}
                         </td>
-                        <td className="px-4 py-3 text-app-secondary">
+                        <td data-label="Idioma" className="px-4 py-3 text-app-secondary">
                           {formatTemplateLanguage(tpl.language)}
                         </td>
-                        <td className="px-4 py-3">
+                        <td data-label="Estado" className="px-4 py-3">
                           <StatusBadge tone={getStatusTone(tpl.status)}>
                             {formatTemplateStatus(tpl.status)}
                           </StatusBadge>
                         </td>
-                        <td
+                        <td data-label="Contenido"
                           className="max-w-sm truncate px-4 py-3 text-app-secondary"
                           title={tpl.bodyText}
                         >
                           {tpl.bodyText || "—"}
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td data-label="Acciones" className="px-4 py-3 text-right">
                           <button
                             type="button"
                             disabled={isDeleting}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import { AtendikMark } from "@/components/AtendikLogo";
+import { MarketingMobileNav } from "@/components/MarketingMobileNav";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { getSiteWhatsAppUrl, SITE_EMAIL, SITE_LAST_UPDATED_LABEL } from "@/lib/site-url";
 
@@ -9,7 +10,7 @@ export function MarketingHeader({ onHomepage = false }: { onHomepage?: boolean }
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-app-divider bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-6 lg:px-10">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
         <Link href={onHomepage ? "#top" : "/"} className="inline-flex items-center gap-2.5">
           <AtendikMark variant="warm-green" shape="circle" className="h-7 w-7 shrink-0" />
           <span className="text-[18px] font-semibold tracking-[-0.02em] text-app-ink">
@@ -19,7 +20,7 @@ export function MarketingHeader({ onHomepage = false }: { onHomepage?: boolean }
 
         <nav
           aria-label="Navegación principal"
-          className="hidden items-center gap-7 text-[14px] font-medium text-app-secondary md:flex"
+          className="hidden items-center gap-5 whitespace-nowrap text-[14px] font-medium text-app-secondary lg:flex xl:gap-7"
         >
           <a href={`${prefix}#producto`} className="ts-link-draw hover:text-app-ink">
             Producto
@@ -41,20 +42,24 @@ export function MarketingHeader({ onHomepage = false }: { onHomepage?: boolean }
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2.5 sm:gap-3">
-          <ThemeToggle variant="icon" />
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+          <span className="hidden sm:inline-flex">
+            <ThemeToggle variant="icon" className="shrink-0" />
+          </span>
           <Link
             href="/login"
-            className="inline-flex h-9 items-center rounded-full px-3.5 text-[14px] font-medium text-app-ink transition-colors hover:bg-app-raised"
+            className="hidden h-9 items-center whitespace-nowrap rounded-full px-3.5 text-[14px] font-medium text-app-ink transition-colors hover:bg-app-raised sm:inline-flex"
           >
             Iniciar sesión
           </Link>
           <Link
             href="/register"
-            className="inline-flex h-10 items-center rounded-full bg-app-ink px-5 text-[14px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-app-inkHover active:scale-[0.98] dark:text-[#0e1211]"
+            className="inline-flex h-10 items-center whitespace-nowrap rounded-full bg-app-ink px-4 sm:px-5 text-[14px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-app-inkHover active:scale-[0.98] dark:text-[#0e1211]"
           >
-            Probar 14 días gratis
+            <span className="sm:hidden">Probar gratis</span>
+            <span className="hidden sm:inline">Probar 14 días gratis</span>
           </Link>
+          <MarketingMobileNav prefix={prefix} />
         </div>
       </div>
     </header>
@@ -113,7 +118,7 @@ export function MarketingFooter({ onHomepage = false }: { onHomepage?: boolean }
         </div>
 
         {/* Row 2: Footer columns */}
-        <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-14 grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <Link href={onHomepage ? "#top" : "/"} className="inline-flex items-center gap-2.5">
               <AtendikMark variant="warm-green" shape="circle" className="h-7 w-7 shrink-0" />
@@ -129,32 +134,32 @@ export function MarketingFooter({ onHomepage = false }: { onHomepage?: boolean }
 
           <div>
             <div className="text-[13px] font-semibold text-white">Producto y recursos</div>
-            <ul className="mt-3 space-y-2.5 text-[13px] text-neutral-400">
+            <ul className="mt-3 space-y-1 text-[14px] lg:space-y-2.5 lg:text-[13px] text-neutral-400">
               <li>
-                <a href={`${prefix}#producto`} className="ts-link-draw hover:text-white">
+                <a href={`${prefix}#producto`} className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
                   Inbox compartido
                 </a>
               </li>
               <li>
-                <Link href="/comparativa" className="ts-link-draw hover:text-white">
+                <Link href="/comparativa" className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
                   Atendik vs alternativas
                 </Link>
               </li>
               <li>
-                <a href={`${prefix}#precios`} className="ts-link-draw hover:text-white">
+                <a href={`${prefix}#precios`} className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
                   Precios en MXN
                 </a>
               </li>
               <li>
                 <Link
                   href="/recursos/guia-recepcionista-ia-clinicas"
-                  className="ts-link-draw hover:text-white"
+                  className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0"
                 >
                   Guía IA para clínicas
                 </Link>
               </li>
               <li>
-                <Link href="/chat/clinica-demo" className="ts-link-draw hover:text-white">
+                <Link href="/chat/clinica-demo" className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
                   Chat demo en vivo
                 </Link>
               </li>
@@ -163,24 +168,24 @@ export function MarketingFooter({ onHomepage = false }: { onHomepage?: boolean }
 
           <div>
             <div className="text-[13px] font-semibold text-white">Especialidades</div>
-            <ul className="mt-3 space-y-2.5 text-[13px] text-neutral-400">
+            <ul className="mt-3 space-y-1 text-[14px] lg:space-y-2.5 lg:text-[13px] text-neutral-400">
               <li>
-                <Link href="/clinicas-dentales" className="ts-link-draw hover:text-white">
+                <Link href="/clinicas-dentales" className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
                   Clínicas dentales
                 </Link>
               </li>
               <li>
-                <Link href="/consultorios-medicos" className="ts-link-draw hover:text-white">
+                <Link href="/consultorios-medicos" className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
                   Consultorios médicos y terapia
                 </Link>
               </li>
               <li>
-                <Link href="/spas-y-esteticas" className="ts-link-draw hover:text-white">
+                <Link href="/spas-y-esteticas" className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
                   Spas y clínicas estéticas
                 </Link>
               </li>
               <li>
-                <Link href="/nosotros" className="ts-link-draw hover:text-white">
+                <Link href="/nosotros" className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
                   Acerca de Atendik
                 </Link>
               </li>
@@ -189,24 +194,24 @@ export function MarketingFooter({ onHomepage = false }: { onHomepage?: boolean }
 
           <div>
             <div className="text-[13px] font-semibold text-white">Acceso y legal</div>
-            <ul className="mt-3 space-y-2.5 text-[13px] text-neutral-400">
+            <ul className="mt-3 space-y-1 text-[14px] lg:space-y-2.5 lg:text-[13px] text-neutral-400">
               <li>
-                <Link href="/login" className="ts-link-draw hover:text-white">
+                <Link href="/login" className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
                   Iniciar sesión
                 </Link>
               </li>
               <li>
-                <Link href="/register" className="ts-link-draw hover:text-white">
+                <Link href="/register" className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
                   Crear cuenta gratis
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="ts-link-draw hover:text-white">
+                <Link href="/terms" className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
                   Términos de servicio
                 </Link>
               </li>
               <li>
-                <Link href="/privacy" className="ts-link-draw hover:text-white">
+                <Link href="/privacy" className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
                   Política de privacidad
                 </Link>
               </li>

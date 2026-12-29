@@ -417,7 +417,7 @@ export default function ChannelsPage() {
 
       {/* Tab 1: Widget Web y dominio */}
       {activeTab === "widget" && (
-        <div className="grid gap-8 pt-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-8 pt-2 lg:grid-cols-5">
           <form
             onSubmit={saveWidgetConfig}
             className="space-y-5 rounded-2xl border border-app-border bg-white p-6 lg:col-span-3"
@@ -427,7 +427,7 @@ export default function ChannelsPage() {
               <span>Widget web embebible</span>
             </h2>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className={labelClass}>Texto del botón flotante</label>
                 <input
@@ -451,7 +451,7 @@ export default function ChannelsPage() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className={labelClass}>Preguntas rápidas (una por línea)</label>
                 <textarea
@@ -483,7 +483,7 @@ export default function ChannelsPage() {
                 sitio web:
               </p>
               <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-app-border bg-[#141a21] p-3.5 font-mono text-[12px] text-emerald-300 dark:border-[#2e3a47] dark:bg-[#0d1217]">
-                <code className="flex-1 overflow-x-auto">{embedSnippet}</code>
+                <code className="min-w-0 flex-1 overflow-x-auto [overflow-wrap:anywhere]">{embedSnippet}</code>
                 <button
                   type="button"
                   onClick={() => {
@@ -660,7 +660,7 @@ export default function ChannelsPage() {
                       <h3 className="text-[15px] font-semibold text-app-ink">
                         Configuración manual de canales Meta
                       </h3>
-                      <div className="grid gap-5 lg:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                         {channels
                           .filter((c) => c.type !== "WEB")
                           .map((ch) => (
@@ -697,7 +697,7 @@ export default function ChannelsPage() {
               <p className="text-[13px] text-app-secondary">
                 Prueba el flujo omnicanal e inbox sin necesitar todavía una cuenta verificada de Meta
               </p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className={labelClass}>Canal</label>
                   <select
@@ -829,7 +829,7 @@ export default function ChannelsPage() {
 
       {/* Tab 4: Alertas y logs */}
       {activeTab === "notifications" && (
-        <div className="grid gap-8 pt-2 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-8 pt-2 lg:grid-cols-12">
           <form
             onSubmit={saveNotifications}
             className="h-fit space-y-5 rounded-2xl border border-app-border bg-white p-6 lg:col-span-5"
@@ -896,7 +896,7 @@ export default function ChannelsPage() {
               Historial de notificaciones
             </h2>
             <TableShell>
-              <table className="w-full text-left text-[14px]">
+              <table className="stack-table w-full text-left text-[14px]">
                 <thead className="border-b border-app-divider bg-white text-[13px] font-semibold text-app-secondary">
                   <tr>
                     <th className="px-5 py-3.5 font-semibold">Canal y tipo</th>
@@ -925,10 +925,10 @@ export default function ChannelsPage() {
                             </div>
                           )}
                         </td>
-                        <td className="px-5 py-3.5 text-[13px] text-app-secondary">
+                        <td data-label="Destinatario" className="px-5 py-3.5 text-[13px] text-app-secondary">
                           {l.recipient}
                         </td>
-                        <td className="px-5 py-3.5">
+                        <td data-label="Estado" className="px-5 py-3.5">
                           <StatusBadge tone={getNotificationStatusTone(l.status)}>
                             {formatNotificationStatus(l.status)}
                           </StatusBadge>
@@ -979,7 +979,7 @@ function ChannelConfigCard({
           <span>Habilitado</span>
         </label>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <input
           type="text"
           placeholder={state.type === "WHATSAPP" ? "Phone Number ID" : "Page / IG Account ID"}

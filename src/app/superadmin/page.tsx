@@ -212,10 +212,10 @@ export default function SuperAdminPage() {
         {msg && <CalloutBanner tone="success">{msg}</CalloutBanner>}
 
         {/* Global KPIs */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-app-border bg-white p-6">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="rounded-2xl border border-app-border bg-white p-4 sm:p-6">
             <div className="text-[13px] font-medium text-app-secondary">Clínicas y clientes</div>
-            <div className="mt-3 text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-app-ink">
+            <div className="mt-3 text-[24px] sm:text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-app-ink">
               {data.metrics.activeTenants} / {data.metrics.totalTenants}
             </div>
             <div className="mt-2.5 text-[13px] text-app-muted">
@@ -223,17 +223,17 @@ export default function SuperAdminPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-app-border bg-white p-6">
+          <div className="rounded-2xl border border-app-border bg-white p-4 sm:p-6">
             <div className="text-[13px] font-medium text-app-secondary">MRR estimado</div>
-            <div className="mt-3 text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-brand-700">
+            <div className="mt-3 text-[24px] sm:text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-brand-700">
               ${(data.metrics.mrrCents / 100).toLocaleString("es-MX")}
             </div>
             <div className="mt-2.5 text-[13px] text-app-muted">MXN · Suscripciones activas</div>
           </div>
 
-          <div className="rounded-2xl border border-app-border bg-white p-6">
+          <div className="rounded-2xl border border-app-border bg-white p-4 sm:p-6">
             <div className="text-[13px] font-medium text-app-secondary">Mensajes del mes</div>
-            <div className="mt-3 text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-app-ink">
+            <div className="mt-3 text-[24px] sm:text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-app-ink">
               {data.metrics.totalMessagesMonth.toLocaleString("es-MX")}
             </div>
             <div className="mt-2.5 text-[13px] tabular-nums text-app-muted">
@@ -241,9 +241,9 @@ export default function SuperAdminPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-app-border bg-white p-6">
+          <div className="rounded-2xl border border-app-border bg-white p-4 sm:p-6">
             <div className="text-[13px] font-medium text-app-secondary">Costo LLM estimado</div>
-            <div className="mt-3 text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-app-ink">
+            <div className="mt-3 text-[24px] sm:text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-app-ink">
               ${data.metrics.estimatedLlmCostUsd.toFixed(4)}
             </div>
             <div className="mt-2.5 text-[13px] text-app-muted">USD · Global {data.month}</div>
@@ -285,7 +285,7 @@ export default function SuperAdminPage() {
             />
           }
         >
-          <table className="w-full text-left text-[14px]">
+          <table className="stack-table w-full text-left text-[14px]">
             <thead className="border-b border-app-divider bg-white text-[13px] font-semibold text-app-secondary">
               <tr>
                 <th className="px-5 py-3.5 font-semibold">Cliente</th>
@@ -314,7 +314,7 @@ export default function SuperAdminPage() {
                       </div>
                       {t.email && <div className="text-[12px] text-app-muted">{t.email}</div>}
                     </td>
-                    <td className="px-5 py-4">
+                    <td data-label="Plan" className="px-5 py-4">
                       <select
                         value={t.planCode}
                         onChange={(e) => updateTenant(t.id, { planCode: e.target.value })}
@@ -327,7 +327,7 @@ export default function SuperAdminPage() {
                         ))}
                       </select>
                     </td>
-                    <td className="px-5 py-4">
+                    <td data-label="Suscripción" className="px-5 py-4">
                       {renderSubscriptionBadge(t)}
                       {t.trialEndsAt && t.subscriptionStatus === "TRIALING" && (
                         <div className="mt-1 text-[12px] tabular-nums text-app-muted">
@@ -338,7 +338,7 @@ export default function SuperAdminPage() {
                         </div>
                       )}
                     </td>
-                    <td className="px-5 py-4 text-[13px] tabular-nums text-app-secondary">
+                    <td data-label="Uso del mes" className="px-5 py-4 text-[13px] tabular-nums text-app-secondary">
                       <div>
                         {t.monthUsage.messagesCount.toLocaleString("es-MX")} msgs ·{" "}
                         {t.counts.appointments} citas
@@ -348,10 +348,10 @@ export default function SuperAdminPage() {
                         {t.counts.conversations} chats
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-right font-medium tabular-nums text-app-ink">
+                    <td data-label="Costo IA" className="px-5 py-4 text-right font-medium tabular-nums text-app-ink">
                       ${t.monthUsage.estimatedCostUsd.toFixed(4)}
                     </td>
-                    <td className="px-5 py-4 text-right">
+                    <td data-label="Acciones" className="px-5 py-4 text-right">
                       <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                         <button
                           type="button"

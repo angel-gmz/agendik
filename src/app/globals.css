@@ -332,3 +332,106 @@ html.dark .text-red-800,
 html.dark .text-red-700 {
   color: #fca5a5;
 }
+
+/* Mobile: 16px fields so iOS does not zoom in on focus */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  /* The picker opens on tap; the icon only cuts off the hour */
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+}
+
+/* Mobile: tables become stacked cards; column names come from data-label */
+@media (max-width: 767px) {
+  .stack-table,
+  .stack-table tbody,
+  .stack-table tr,
+  .stack-table tbody th,
+  .stack-table td {
+    display: block;
+    min-width: 0;
+  }
+
+  .stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .stack-table tr {
+    position: relative;
+    padding: 0.875rem 1rem;
+  }
+
+  .stack-table tbody th,
+  .stack-table td {
+    padding: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .stack-table tbody th {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .stack-table td[data-label] {
+    position: relative;
+    min-height: 1.5rem;
+    margin-top: 0.5rem;
+    padding-left: 8rem;
+  }
+
+  .stack-table td[data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 7.25rem;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5rem;
+    color: rgb(var(--app-muted));
+  }
+
+  .stack-table td[data-label]:empty {
+    display: none;
+  }
+
+  .stack-table select {
+    max-width: 100%;
+  }
+
+  .stack-table .justify-end {
+    justify-content: flex-start;
+  }
+
+  .stack-table td[colspan] {
+    padding: 1.5rem 0;
+    text-align: center;
+  }
+
+  .stack-table td.stack-corner {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.625rem;
+    margin: 0;
+    padding: 0;
+  }
+
+  .stack-table td.stack-corner::before {
+    content: none;
+  }
+
+  .stack-table tr:has(.stack-corner) > td:first-child {
+    padding-right: 2.5rem;
+  }
+}

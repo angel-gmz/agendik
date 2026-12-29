@@ -270,7 +270,7 @@ export default function AgentConfigPage() {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className={labelClass}>Nombre del agente</label>
               <input
@@ -384,7 +384,7 @@ export default function AgentConfigPage() {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="business-email" className={labelClass}>
                 Correo
@@ -460,7 +460,7 @@ export default function AgentConfigPage() {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="business-timezone" className={labelClass}>
                 Zona horaria *
@@ -552,7 +552,7 @@ export default function AgentConfigPage() {
               precisión para atención médica y citas, sin necesidad de configuraciones técnicas.
             </CalloutBanner>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className={labelClass}>Proveedor (BYOK)</label>
                 <select

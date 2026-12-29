@@ -193,7 +193,7 @@ export default function ClinicAiGuidePage() {
 
                 <div className="mt-6 overflow-hidden rounded-2xl border border-app-border bg-white">
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[600px] text-left text-[13px]">
+                    <table className="stack-table w-full min-w-[600px] text-left text-[13px]">
                       <thead className="border-b border-app-divider bg-[#f8fbf9] text-[12px] font-semibold text-app-secondary">
                         <tr>
                           <th className="px-5 py-3.5">Componente</th>
@@ -207,8 +207,8 @@ export default function ClinicAiGuidePage() {
                             <th scope="row" className="px-5 py-3.5 font-medium text-app-ink">
                               {row.component}
                             </th>
-                            <td className="px-5 py-3.5">{row.role}</td>
-                            <td className="px-5 py-3.5">{row.bestPractice}</td>
+                            <td data-label="Función principal" className="px-5 py-3.5">{row.role}</td>
+                            <td data-label="Buena práctica clínica" className="px-5 py-3.5">{row.bestPractice}</td>
                           </tr>
                         ))}
                       </tbody>

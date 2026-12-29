@@ -309,7 +309,7 @@ export default function TeamPage() {
       {/* Permissions guide */}
       <div className="space-y-3">
         <h2 className="text-[16px] font-semibold text-app-ink">Permisos por rol</h2>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {ALL_ROLES.map((roleKey: TenantRoleKey) => {
             const meta = ROLE_METADATA[roleKey];
             const Icon =
@@ -360,7 +360,7 @@ export default function TeamPage() {
       <div className="space-y-3">
         <h2 className="text-[16px] font-semibold text-app-ink">Miembros activos</h2>
         <TableShell>
-          <table className="w-full text-left text-[14px]">
+          <table className="stack-table w-full text-left text-[14px]">
             <thead className="border-b border-app-divider bg-white text-[13px] font-semibold text-app-secondary">
               <tr>
                 <th className="px-5 py-3.5 font-semibold">Nombre</th>
@@ -375,8 +375,8 @@ export default function TeamPage() {
               {members.map((m) => (
                 <tr key={m.id} className="hover:bg-app-raised/50">
                   <td className="px-5 py-4 font-medium text-app-ink">{m.user.name}</td>
-                  <td className="px-5 py-4 text-[13px] text-app-secondary">{m.user.email}</td>
-                  <td className="px-5 py-4">
+                  <td data-label="Correo" className="px-5 py-4 text-[13px] text-app-secondary">{m.user.email}</td>
+                  <td data-label="Estado" className="px-5 py-4">
                     {m.isOnline ? (
                       <StatusBadge tone="active" dot>
                         Disponible
@@ -391,7 +391,7 @@ export default function TeamPage() {
                       </StatusBadge>
                     )}
                   </td>
-                  <td className="px-5 py-4 text-[13px] tabular-nums text-app-secondary">
+                  <td data-label="Carga / máx." className="px-5 py-4 text-[13px] tabular-nums text-app-secondary">
                     <div className="flex items-center gap-1.5">
                       <span>{m.activeChats ?? 0} /</span>
                       {canManage ? (
@@ -412,7 +412,7 @@ export default function TeamPage() {
                       )}
                     </div>
                   </td>
-                  <td className="px-5 py-4">
+                  <td data-label="Rol" className="px-5 py-4">
                     {canManage ? (
                       <select
                         value={m.role}
@@ -428,7 +428,7 @@ export default function TeamPage() {
                     )}
                   </td>
                   {canManage && (
-                    <td className="px-5 py-4 text-right">
+                    <td data-label="Acción" className="px-5 py-4 text-right">
                       {m.role !== "OWNER" && (
                         <button
                           type="button"
@@ -454,7 +454,7 @@ export default function TeamPage() {
         <div className="space-y-3">
           <h2 className="text-[16px] font-semibold text-app-ink">Invitaciones pendientes</h2>
           <TableShell>
-            <table className="w-full text-left text-[14px]">
+            <table className="stack-table w-full text-left text-[14px]">
               <thead className="border-b border-app-divider bg-white text-[13px] font-semibold text-app-secondary">
                 <tr>
                   <th className="px-5 py-3.5 font-semibold">Correo invitado</th>
@@ -466,11 +466,11 @@ export default function TeamPage() {
                 {invitations.map((inv) => (
                   <tr key={inv.id} className="hover:bg-app-raised/50">
                     <td className="px-5 py-4 font-medium text-app-ink">{inv.email}</td>
-                    <td className="px-5 py-4">
+                    <td data-label="Rol" className="px-5 py-4">
                       <StatusBadge tone="neutral">{getRoleLabel(inv.role)}</StatusBadge>
                     </td>
                     {canManage && (
-                      <td className="px-5 py-4 text-right">
+                      <td data-label="Acción" className="px-5 py-4 text-right">
                         <button
                           type="button"
                           onClick={() => handleDelete({ invitationId: inv.id })}
