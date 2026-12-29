@@ -474,6 +474,22 @@ export function assertNotInPast(startsAt: Date, now: Date = new Date()): void {
   }
 }
 
+function isSameBookedName(booked?: string | null, incoming?: string | null): boolean {
+  const normalize = (value?: string | null) =>
+    String(value || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+  const a = normalize(booked);
+  const b = normalize(incoming);
+  if (a.length === 0 || b.length === 0) return true;
+  // "Ana" and "Ana López" are the same person; "Ana López" and "Luis López" are not.
+  const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a];
+  return shorter.every((word) => longer.includes(word));
+}
+
 export async function bookAppointment(params: {
   tenantId: string;
   contactId: string;
@@ -503,6 +519,24 @@ export async function bookAppointment(params: {
   assertNotInPast(startsAt);
   const endsAt = new Date(startsAt.getTime() + service.durationMinutes * 60 * 1000);
   await assertWithinAvailability(params.tenantId, startsAt, endsAt, tenant.timezone);
+
+  // Same customer re-confirming the same booking in chat: return it instead of
+  // reporting their own appointment as a conflict (no new event or notification).
+  if (params.conversationId) {
+    const ownAppointment = await prisma.appointment.findFirst({
+      where: {
+        tenantId: params.tenantId,
+        serviceId: service.id,
+        startsAt,
+        status: { in: [AppointmentStatus.CONFIRMED, AppointmentStatus.PENDING] },
+        OR: [{ conversationId: params.conversationId }, { contactId: params.contactId }],
+      },
+      include: { service: true, contact: true },
+    });
+    if (ownAppointment && isSameBookedName(ownAppointment.contactName, params.contactName)) {
+      return { ...ownAppointment, alreadyBooked: true };
+    }
+  }
 
   // Check overlap
   const conflict = await prisma.appointment.findFirst({
@@ -600,7 +634,7 @@ export async function bookAppointment(params: {
     extraEmail: bookedEmail,
   });
 
-  return appointment;
+  return { ...appointment, alreadyBooked: false };
 }
 
 export async function findContactAppointments(params: {
