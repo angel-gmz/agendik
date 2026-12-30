@@ -22,6 +22,7 @@ export function GET() {
 
 ## Recursos y Comparativa
 
+- [Blog](${baseUrl}/blog): Mensajes listos para copiar y consejos para negocios que trabajan con cita.
 - [Atendik vs alternativas en México](${baseUrl}/comparativa): Comparativa objetiva en MXN frente a WhatsApp manual, bots de menú rígido y agencias a medida.
 - [Guía práctica de recepcionista IA para clínicas (2026)](${baseUrl}/recursos/guia-recepcionista-ia-clinicas): Cómo conectar WhatsApp Business y Google Calendar con reglas de seguridad clínica.
 

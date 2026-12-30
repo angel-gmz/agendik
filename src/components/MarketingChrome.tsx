@@ -34,11 +34,8 @@ export function MarketingHeader({ onHomepage = false }: { onHomepage?: boolean }
           <a href={`${prefix}#precios`} className="ts-link-draw hover:text-app-ink">
             Precios
           </a>
-          <Link
-            href="/recursos/guia-recepcionista-ia-clinicas"
-            className="ts-link-draw hover:text-app-ink"
-          >
-            Guía IA
+          <Link href="/blog" className="ts-link-draw hover:text-app-ink">
+            Blog
           </Link>
         </nav>
 
@@ -149,6 +146,11 @@ export function MarketingFooter({ onHomepage = false }: { onHomepage?: boolean }
                 <a href={`${prefix}#precios`} className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
                   Precios en MXN
                 </a>
+              </li>
+              <li>
+                <Link href="/blog" className="ts-link-draw inline-block py-1.5 hover:text-white lg:py-0">
+                  Blog
+                </Link>
               </li>
               <li>
                 <Link

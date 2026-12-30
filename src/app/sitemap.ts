@@ -1,5 +1,9 @@
 import type { MetadataRoute } from "next";
+import { getPublishedPosts } from "@/lib/blog/posts";
 import { getSiteUrl, SITE_LAST_UPDATED } from "@/lib/site-url";
+
+// Incluye los artículos del blog conforme llega su fecha de publicación.
+export const dynamic = "force-dynamic";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = getSiteUrl();
@@ -42,6 +46,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.85,
     },
+    {
+      url: `${baseUrl}/blog`,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
+    ...getPublishedPosts().map((post) => ({
+      url: `${baseUrl}/blog/${post.slug}`,
+      lastModified: new Date(post.date),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
     {
       url: `${baseUrl}/nosotros`,
       lastModified,

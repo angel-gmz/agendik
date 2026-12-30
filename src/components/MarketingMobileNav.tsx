@@ -69,12 +69,8 @@ export function MarketingMobileNav({ prefix }: { prefix: string }) {
           <a href={`${prefix}#precios`} onClick={close} className={itemClass}>
             Precios
           </a>
-          <Link
-            href="/recursos/guia-recepcionista-ia-clinicas"
-            onClick={close}
-            className={itemClass}
-          >
-            Guía IA
+          <Link href="/blog" onClick={close} className={itemClass}>
+            Blog
           </Link>
           <Link href="/chat/clinica-demo" onClick={close} className={itemClass}>
             Chat demo en vivo
